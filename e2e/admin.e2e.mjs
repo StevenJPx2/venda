@@ -802,7 +802,7 @@ async function uiChecks(browser, label, base, screenshots, files) {
 }
 
 await suite('admin', async () => {
-  const browser = await chromium.launch({ channel: 'chrome', headless: true });
+  const browser = await chromium.launch({ headless: true });
   const screenshots = await mkdtemp(join(tmpdir(), 'venda-admin-review-'));
 
   console.log(`Screenshots: ${screenshots}`);
