@@ -169,11 +169,11 @@ Answers:
 - `app.venda.stevenjohn.co` and `api.venda.stevenjohn.co`: one Worker, `venda`. `/` opens the admin.
 - `venda.stevenjohn.co`: the landing site, reading the API.
 
-GitHub Actions (`.github/workflows/ci.yml`):
+[stevenjohn.co's CI](https://github.com/StevenJPx2/web/tree/main/ci) runs on Cloudflare:
 
-- Every push and pull request runs `pnpm check` and `pnpm e2e`.
+- Every push to `main` and every pull request runs `pnpm check` and `pnpm e2e`.
 - A push to `main` that passes both deploys the Worker, then the landing.
-- Deploys need the `CLOUDFLARE_API_TOKEN` secret: an account API token from the "Edit Cloudflare Workers" template, plus D1 Edit, for this account and the `stevenjohn.co` zone. Add it with `gh secret set CLOUDFLARE_API_TOKEN`.
+- Each commit gets a `stjhn-ci/…` status with the result and a link to the run.
 
 To deploy by hand:
 
