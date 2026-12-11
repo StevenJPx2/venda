@@ -1,0 +1,436 @@
+// One simulated run: an owner sets up a collection and a team, then editor
+// tabs, scripts on API tokens, an administrator and a reader work at once
+// across the instances.
+import { Option, Schema } from 'effect';
+import { OWNER } from '../support';
+import type { Checks } from './checks';
+import type { Simulation } from './simulation';
+import { read, type Answer, type Call, type World } from './world';
+
+const COLLECTION = 'journal';
+const SLUGS = ['one', 'two', 'three', 'four', 'five', 'six'];
+const IMPORTED = SLUGS.slice(0, 4);
+const ACTIONS = 6;
+const ROLES = ['editor', 'author', 'contributor'];
+
+const CONFIG = `export default defineCollection({ name: 'Journal', kind: 'posts', fields: { title: { type: 'text', required: true }, body: { type: 'richtext' } } });`;
+
+// Refusals an editor meets in normal use, which the admin explains.
+const EXPECTED_INVALID = [/^There are no changes to publish$/];
+
+const Copy = Schema.Struct({
+  slug: Schema.String,
+  revision: Schema.Number,
+  currentSha: Schema.NullOr(Schema.String)
+});
+
+type Copy = typeof Copy.Type;
+
+const Trash = Schema.Struct({
+  items: Schema.Array(
+    Schema.Struct({ slug: Schema.String, revision: Schema.Number })
+  )
+});
+const Joined = Schema.Struct({ id: Schema.String });
+const Invited = Schema.Struct({ token: Schema.String });
+const Token = Schema.Struct({ secret: Schema.String });
+const FileText = Schema.Struct({ text: Schema.String, sha: Schema.String });
+const Written = Schema.Struct({
+  files: Schema.Array(
+    Schema.Struct({ path: Schema.String, sha: Schema.NullOr(Schema.String) })
+  )
+});
+const Site = Schema.Struct({ sha: Schema.NullOr(Schema.String) });
+
+interface Person {
+  readonly name: string;
+  readonly id: string;
+  readonly cookie: string;
+}
+
+const entry = (slug: string) =>
+  `/admin/collections/${COLLECTION}/entries/${slug}`;
+
+const expectedRefusal = (answer: Answer) =>
+  answer.status === 400 &&
+  Option.exists(answer.refusal, refusal =>
+    EXPECTED_INVALID.some(pattern => pattern.test(refusal.message ?? ''))
+  );
+
+/** An editor tab: keeps the copies it opened, which may go stale. */
+class Tab {
+  readonly #scenario: Scenario;
+  readonly #person: Person;
+  readonly #instance: number;
+  readonly #copies = new Map<string, Copy>();
+
+  constructor(scenario: Scenario, person: Person, instance: number) {
+    this.#scenario = scenario;
+    this.#person = person;
+    this.#instance = instance;
+  }
+
+  #call(path: string, method = 'GET', body?: Schema.Json) {
+    const call: Call =
+      body === undefined
+        ? { method, cookie: this.#person.cookie }
+        : { method, cookie: this.#person.cookie, body };
+
+    return this.#scenario.call(
+      [200, 401, 403, 404, 409],
+      path,
+      call,
+      this.#instance
+    );
+  }
+
+  #keep(answer: Answer): Answer {
+    if (answer.status === 200) {
+      const copy = read(Copy, answer);
+
+      this.#copies.set(copy.slug, copy);
+    }
+
+    return answer;
+  }
+
+  async act(action: number) {
+    const { random } = this.#scenario.sim;
+    const slug = random.pick(this.#scenario.slugs);
+    const copy = this.#copies.get(slug);
+    const choice = random.int(9);
+
+    if (copy === undefined || choice === 0)
+      this.#keep(await this.#call(`${entry(slug)}/copy`));
+    else if (choice <= 3) await this.#save(copy, action);
+    else if (choice === 4) await this.#publish(copy);
+    else if (choice <= 6) await this.#lifecycle(copy, choice === 6);
+    else if (choice === 7) await this.#restore();
+    else
+      this.#keep(
+        await this.#call(`/admin/collections/${COLLECTION}/entries`, 'POST', {
+          slug,
+          data: { title: `New ${slug}` }
+        })
+      );
+  }
+
+  async #save(copy: Copy, action: number) {
+    this.#keep(
+      await this.#call(`${entry(copy.slug)}/copy`, 'PUT', {
+        revision: copy.revision,
+        data: { title: `${this.#person.name} ${action}` },
+        publishedAt: null
+      })
+    );
+  }
+
+  async #publish(copy: Copy) {
+    const published = this.#keep(
+      await this.#call(`${entry(copy.slug)}/publish`, 'POST', {
+        revision: copy.revision
+      })
+    );
+
+    if (published.status === 200)
+      this.#scenario.checks.confirmed.push({
+        path: `${COLLECTION}/${copy.slug}.md`,
+        sha: read(Copy, published).currentSha,
+        by: this.#scenario.sim.current
+      });
+  }
+
+  async #lifecycle(copy: Copy, trash: boolean) {
+    const action = trash
+      ? 'trash'
+      : this.#scenario.sim.random.pick(['unpublish', 'republish']);
+    const answer = await this.#call(`${entry(copy.slug)}/${action}`, 'POST', {
+      revision: copy.revision,
+      sha: copy.currentSha ?? ''
+    });
+
+    if (trash) this.#copies.delete(copy.slug);
+    else this.#keep(answer);
+  }
+
+  async #restore() {
+    const trash = await this.#call('/admin/trash');
+
+    if (trash.status !== 200) return;
+
+    const { items } = read(Trash, trash);
+
+    if (items.length === 0) return;
+
+    const item = this.#scenario.sim.random.pick(items);
+
+    this.#keep(
+      await this.#call(`${entry(item.slug)}/restore`, 'POST', {
+        revision: item.revision
+      })
+    );
+  }
+}
+
+export class Scenario {
+  readonly #world: World;
+  readonly checks: Checks;
+  readonly #people: Array<Person> = [];
+  // Each seed runs its own mix (swarm testing): few slugs means many
+  // collisions, many means more kinds of state.
+  readonly slugs: ReadonlyArray<string>;
+  readonly #tabs: number;
+  readonly #scripts: number;
+  #secret = '';
+
+  constructor(world: World, checks: Checks) {
+    const { random } = world.sim;
+
+    this.#world = world;
+    this.checks = checks;
+    this.slugs = SLUGS.slice(0, 1 + random.int(SLUGS.length));
+    this.#tabs = 1 + random.int(5);
+    this.#scripts = random.int(4);
+  }
+
+  get sim(): Simulation {
+    return this.#world.sim;
+  }
+
+  /** A request that must answer with one of `allowed`, noted in the trace. */
+  async call(
+    allowed: ReadonlyArray<number>,
+    path: string,
+    call: Call = {},
+    instance = this.sim.random.int(this.#world.instances.length)
+  ): Promise<Answer> {
+    const answer = await this.#world.fetch(instance, path, call);
+    const method = call.method ?? 'GET';
+    const tag = Option.match(answer.refusal, {
+      onNone: () => '',
+      onSome: refusal => ` ${refusal._tag}`
+    });
+
+    this.sim.note(`${method} ${path} -> ${answer.status}${tag}`);
+
+    if (!allowed.includes(answer.status) && !expectedRefusal(answer))
+      this.sim.fail(
+        `${method} ${path} answered ${answer.status}: ${answer.text}`
+      );
+
+    return answer;
+  }
+
+  start(): void {
+    this.sim.spawn('setup', () => this.#setup());
+  }
+
+  async #signIn(email: string, password: string) {
+    const answer = await this.call([200], '/auth/sign-in', {
+      method: 'POST',
+      body: { email, password }
+    });
+
+    return answer.cookie ?? '';
+  }
+
+  async #setup() {
+    const owner = await this.#signIn(OWNER.email, OWNER.password);
+
+    await this.call([200], '/admin/import', {
+      method: 'POST',
+      cookie: owner,
+      body: {
+        files: [
+          { path: `${COLLECTION}/config.ts`, text: CONFIG },
+          ...IMPORTED.map(slug => ({
+            path: `${COLLECTION}/${slug}.md`,
+            text: `---\ntitle: ${slug}\n---\n\nBody.\n`
+          }))
+        ]
+      }
+    });
+    this.checks.ready = true;
+    this.#people.push({ name: 'owner', id: '', cookie: owner });
+
+    for (const role of ROLES) await this.#join(owner, role);
+
+    await this.#assign(owner);
+    this.#secret = read(
+      Token,
+      await this.call([200], '/tokens', {
+        method: 'POST',
+        cookie: owner,
+        body: { name: 'script' }
+      })
+    ).secret;
+    this.#spawnActors(owner);
+  }
+
+  async #join(owner: string, role: string) {
+    const email = `${role}@venda.test`;
+    const password = `${role}-password`;
+    const { token } = read(
+      Invited,
+      await this.call([200], '/invitations', {
+        method: 'POST',
+        cookie: owner,
+        body: { email, role }
+      })
+    );
+    const { id } = read(
+      Joined,
+      await this.call([200], `/join/${token}`, {
+        method: 'POST',
+        body: { name: role, password }
+      })
+    );
+
+    this.#people.push({
+      name: role,
+      id,
+      cookie: await this.#signIn(email, password)
+    });
+  }
+
+  /** The author owns one entry, so authors have something of their own. */
+  async #assign(owner: string) {
+    const author = this.#people.find(person => person.name === 'author');
+    const copy = read(
+      Copy,
+      await this.call([200], `${entry('two')}/copy`, { cookie: owner })
+    );
+
+    await this.call([200], `${entry('two')}/owner`, {
+      method: 'PUT',
+      cookie: owner,
+      body: { revision: copy.revision, ownerId: author?.id ?? null }
+    });
+  }
+
+  #spawnActors(owner: string) {
+    const { random } = this.sim;
+
+    for (let tab = 0; tab < this.#tabs; tab++) {
+      const person = random.pick(this.#people);
+      const actor = new Tab(
+        this,
+        person,
+        random.int(this.#world.instances.length)
+      );
+
+      this.sim.spawn(`tab${tab}-${person.name}`, () =>
+        this.#repeat(action => actor.act(action))
+      );
+    }
+
+    for (let script = 0; script < this.#scripts; script++) {
+      const files = new Map<string, typeof FileText.Type>();
+
+      this.sim.spawn(`script${script}`, () =>
+        this.#repeat(action => this.#script(files, action))
+      );
+    }
+
+    this.sim.spawn('admin', () =>
+      this.#repeat(action => this.#admin(owner, action))
+    );
+    this.sim.spawn('reader', () => this.#repeat(() => this.#reader()));
+  }
+
+  async #repeat(action: (index: number) => Promise<void>) {
+    for (let index = 0; index < ACTIONS; index++) {
+      await this.sim.turn('act');
+      await action(index);
+    }
+  }
+
+  /** A script on an API token, writing files from the SHAs it read, as the CLI does. */
+  async #script(known: Map<string, typeof FileText.Type>, action: number) {
+    const path = `${COLLECTION}/${this.sim.random.pick(this.slugs)}.md`;
+    const call = (url: string, body?: Schema.Json) =>
+      this.call(
+        [200, 404, 409],
+        url,
+        body === undefined
+          ? { bearer: this.#secret }
+          : { method: 'POST', bearer: this.#secret, body }
+      );
+    const before = known.get(path);
+
+    if (before === undefined || this.sim.random.chance(0.4)) {
+      const answer = await call(
+        `/admin/files/read?path=${encodeURIComponent(path)}`
+      );
+
+      if (answer.status === 200) known.set(path, read(FileText, answer));
+
+      return;
+    }
+
+    const text = before.text.replace(/^title: .*$/m, `title: script ${action}`);
+    const written = await call('/admin/files', {
+      message: 'A script edit',
+      changes: [{ path, text, baseSha: before.sha }]
+    });
+
+    if (written.status !== 200) return;
+
+    for (const file of read(Written, written).files) {
+      this.checks.confirmed.push({
+        path,
+        sha: file.sha,
+        parentSha: before.sha,
+        by: this.sim.current
+      });
+      known.set(path, { text, sha: file.sha ?? '' });
+    }
+  }
+
+  /** The owner in Settings: the site's name, and people's roles. */
+  async #admin(owner: string, action: number) {
+    if (!this.sim.random.chance(0.6)) {
+      const person = this.sim.random.pick(this.#people.slice(1));
+
+      await this.call([200], `/users/${person.id}`, {
+        method: 'PATCH',
+        cookie: owner,
+        body: { role: this.sim.random.pick(ROLES) }
+      });
+
+      return;
+    }
+
+    const { sha } = read(
+      Site,
+      await this.call([200], '/admin/site', { cookie: owner })
+    );
+    const saved = await this.call([200, 409], '/admin/site', {
+      method: 'PUT',
+      cookie: owner,
+      body: { baseSha: sha, name: `Site ${action}`, url: null, screens: {} }
+    });
+
+    if (saved.status === 200)
+      this.checks.confirmed.push({
+        path: 'site.ts',
+        sha: read(Site, saved).sha,
+        parentSha: sha,
+        by: this.sim.current
+      });
+  }
+
+  /** A site reading published content. */
+  async #reader() {
+    const slug = this.sim.random.pick(this.slugs);
+
+    await this.call(
+      [200, 404],
+      this.sim.random.pick([
+        `/content/${COLLECTION}`,
+        `/content/${COLLECTION}/${slug}`,
+        '/site'
+      ])
+    );
+  }
+}

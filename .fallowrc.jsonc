@@ -15,6 +15,16 @@
     "packages/*/test/mistakes.ts",
     "packages/*/eslint.config.mjs"
   ],
+  // The simulation tests: vitest runs them through their own config.
+  "framework": [
+    {
+      "name": "venda-simulation",
+      "enablers": ["vitest"],
+      "entryPoints": ["packages/server/test/dst/*.sim.ts"],
+      "entryPointRole": "test",
+      "configPatterns": ["packages/server/vitest.dst.config.ts"]
+    }
+  ],
   // Nitro's generated storage code imports chokidar for the fs driver's watcher,
   // so no source file does; Nitro requires the app to list it.
   "ignoreDependencies": ["chokidar"],

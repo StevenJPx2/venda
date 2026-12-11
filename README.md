@@ -221,13 +221,16 @@ pnpm lint       # Prettier check, ESLint in every package, then Oxlint (warnings
 pnpm typecheck  # tsc, plus Effect diagnostics in the Effect packages
 pnpm test
 pnpm build
+pnpm dst        # simulation: seeds 1-500 of many editors, scripts and isolates at once
+pnpm dst --seed 81234   # replay one seed and print every step
 pnpm fallow     # dead code, complexity and duplication in the gated packages
-pnpm check      # lint + typecheck + test + fallow in one go
+pnpm check      # lint + typecheck + test + dst + fallow in one go
 pnpm e2e        # live suites: the Worker built and run on local workerd and D1, with test content imported
 pnpm try        # start it and open http://localhost:8794 to try each slice by hand (--fresh: wipe its data)
 ```
 
 - `pnpm lint:fix` formats and fixes what it can in one pass.
+- The simulation (`packages/server/test/dst/`) runs the real app on two instances sharing one database. A seeded scheduler interleaves every query, and the shared state is checked after every step: no lost or missing writes, the index matches the files. A failing seed replays exactly; add it to `seeds.ts`.
 - Prettier formats everything (`.prettierrc.json`, 80 columns). Markdown, content fixtures and generated files keep their own shape (`.prettierignore`).
 - ESLint (flat config) handles code rules and blank lines. `eslint-config-prettier` stops it from disagreeing with Prettier.
   - Shared rules live in `eslint.config.shared.mjs`.

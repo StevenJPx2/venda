@@ -1,6 +1,6 @@
 # Testing: simulation, screenshots and a production check
 
-Status: **proposed**. Built before slice 6.
+Status: **in progress**; step 1 is built. All of it comes before slice 6.
 
 Venda's behavior is proved by three layers, all in CI:
 
@@ -16,61 +16,72 @@ no hand-run demo pages: these layers are the proof.
 
 ## Deterministic simulation
 
-- `pnpm dst` runs seeds 1 to 500. It finishes in under 30 seconds and runs
-  inside `pnpm check`.
-- A nightly CI job runs 20,000 fresh seeds and prints any failing seed.
+The simulation lives in `packages/server/test/dst/`.
+
+- `pnpm dst` runs seeds 1 to 500 over four shard files in parallel, in
+  about 25 seconds, inside `pnpm check`.
+- Every night, stevenjohn.co's CI (the `venda` pipeline in
+  `StevenJPx2/web`) runs 20,000 seeds that have not run before and marks any
+  failing seed on the commit.
 - `pnpm dst --seed 81234` replays one run exactly and prints every step.
-- A seed that has ever failed goes into `test/dst/seeds.ts` and runs on
-  every check.
+- A seed that has ever failed goes into `seeds.ts` and runs on every check.
 
 ### What a run is
 
-- One database (`node:sqlite` in memory, with the real migrations) and one
-  key-value store, shared by two or three app instances. Each instance stands
-  for a Worker isolate, with its own caches.
-- A seeded scheduler decides which waiting step runs next. Every database
-  query, batch and key-value call waits for its turn, so any interleaving can
-  happen, and the same seed always gives the same one.
-  - Batches stay all-or-nothing, like D1's.
-  - Key-value reads may see an older value for a while, like Workers KV.
-- Time comes from Effect's `TestClock`, and randomness from a seeded
-  `Random`. Nothing reads the real clock.
-- Every request goes through the app's `fetch`, so routes, sessions, CSRF
-  checks and the contract are exercised.
+- One `node:sqlite` database with the real migrations, shared by two app
+  instances, as Worker isolates share one D1 database. Each instance has its
+  own view of a shared key-value store.
+- A seeded scheduler runs one actor at a time. Every query, batch and
+  key-value call waits for its turn, and the scheduler picks the next one
+  only when nothing runs, so any interleaving can happen and the same seed
+  always gives the same one.
+  - Half the seeds pick the next step at random. The other half give each
+    actor a priority and demote the running one now and then, so one actor
+    can get far ahead of another.
+  - Batches run whole, like D1's.
+  - A key-value read may return what that instance read up to a minute
+    earlier, like Workers KV.
+- `Date` is fake and moves only when the scheduler steps. IDs, tokens and
+  salts come from the seed. Hashing and key derivation count as their actor
+  running.
+- Every request goes through the app's `fetch`, so routes, sessions, tokens
+  and the contract are exercised.
 
 ### Actors
 
-Each run starts 3 to 8 actors, each with a role and its own cookie jar.
-Actors make requests on any instance:
+Each seed picks its own mix: 1 to 6 slugs to work on (few means many
+collisions), 1 to 5 editor tabs and 0 to 3 scripts. The owner first imports
+a collection, invites an editor, an author and a contributor, gives the
+author an entry and makes an API token.
 
-- **An editor tab:** opens an entry, autosaves, publishes, unpublishes,
-  trashes, restores, and sometimes closes without saving. Two tabs can
-  belong to one person.
-- **The CLI:** the real `@venda/cli` code, whose fetch is the app's: `pull`,
-  `push` of changed files, `resolve` after a conflict.
-- **An administrator:** edits `site.ts`, imports a folder, changes a role,
-  disables a person. Slice 6 adds model edits.
+- **An editor tab**, as one of those four people: opens copies and keeps
+  them, so its revisions go stale; saves, publishes, unpublishes,
+  republishes, trashes, restores from Trash and creates entries.
+- **A script** on the API token: reads files and writes them back from the
+  SHAs it read, as `venda push` does.
+- **The administrator:** saves `site.ts` from the SHA it read, and changes
+  people's roles.
 - **A reader:** reads `/api/content` and `/api/site`.
 
 ### What is checked after every step
 
-- **No lost or doubled writes:** every write the app confirmed is in
-  `content_revisions` exactly once, and every refused write left nothing.
+- **No lost writes:** each revision of a file was written from the file's
+  previous SHA.
+- **No missing writes:** every write the app confirmed has its revision.
 - `content_files` holds each path's latest revision.
-- The index equals a fresh rebuild from the files.
-- A working record's revision only goes up, and `dirty` matches whether
-  its saved edits differ from its file.
-- A trashed slug stays reserved, and restore returns a draft.
-- Readers see only published entries that fit their model.
+- Every index row has its file's SHA, and every entry file is either indexed
+  or listed as a problem.
+- A working record's revision never goes back, and a trashed entry has no
+  file.
 - Every answer is a success or a declared refusal (`Conflict`,
-  `EditedElsewhere`, `IndexChanged`, ...). Any 500 fails the run.
+  `EditedElsewhere`, `Forbidden`, ...). A `400` fails the run unless it is
+  a refusal an editor meets in normal use, such as "There are no changes to
+  publish". Any 500 fails it.
+- Each statement counts against D1's limits: 100 bound parameters per query
+  and 1,000 queries per request.
 
-### Limits
-
-- Each batch is counted against D1's limits: 100 bound parameters per
-  query and 1,000 queries per request. A run fails if either is exceeded.
-- Workerd's own D1, the Nitro build and the static admin are covered by the
-  screenshot suite.
+Workerd's own D1, the Nitro build and the static admin are covered by the
+screenshot suite.
 
 ## Screenshot suite
 
@@ -105,17 +116,23 @@ localhost-only helpers.
 
 ## The gate
 
-- Before every commit: `pnpm check` (now with the DSTs) and `pnpm ui`.
-- CI: `check` and `ui` on every push and pull request; on `main`, deploy,
-  then the smoke test; DSTs nightly.
+- Before every commit: `pnpm check` (with the DSTs) and `pnpm ui`.
+- stevenjohn.co's CI: `check` and `ui` on every push to `main` and every
+  pull request; on `main`, deploy, then the smoke test; DSTs nightly.
 
 ## Delivery
 
-1. The scheduler, the shared-instance setup and the checks, with editor-tab,
-   CLI, administrator and reader actors. The existing concurrency tests in
-   `packages/core/test` stay as named cases.
-2. The screenshot suite and its first images.
-3. The smoke test and its account.
-4. `pnpm dev` in place of `pnpm try`; `try/`, `e2e/`, the pages' tunnel
+1. The scheduler, the shared instances, the actors and the checks above.
+   The existing concurrency tests in `packages/core/test` stay as named
+   cases.
+2. More of the app under simulation: the real `@venda/cli` code as the
+   script, imports and disabling people as administrator actions, and three
+   more checks: the index equals a fresh rebuild, `dirty` matches whether a
+   copy differs from its file, and readers see only published entries.
+3. The screenshot suite and its first images.
+4. The smoke test and its account.
+5. `pnpm dev` in place of `pnpm try`; `try/`, `e2e/`, the pages' tunnel
    route and the helpers `/cli/`, `/files/` and `/compile-mistakes` deleted;
-   the README, `docs/architecture.md` and CI updated to match.
+   the README and `docs/architecture.md` updated to match. The `venda`
+   pipeline in `StevenJPx2/web` runs `pnpm ui` in place of `pnpm e2e`, the
+   smoke test after deploys, and the nightly seeds.
