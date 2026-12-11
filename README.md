@@ -230,7 +230,7 @@ pnpm try        # start it and open http://localhost:8794 to try each slice by h
 ```
 
 - `pnpm lint:fix` formats and fixes what it can in one pass.
-- The simulation (`packages/server/test/dst/`) runs the real app on two instances sharing one database. A seeded scheduler interleaves every query, and the shared state is checked after every step: no lost or missing writes, the index matches the files. A failing seed replays exactly; add it to `seeds.ts`.
+- The simulation (`packages/server/test/dst/`) runs the real app on two instances sharing one database, with editor tabs, scripts, the real `venda` CLI, an administrator and a reader working at once. A seeded scheduler interleaves every query, and the shared state is checked after every step: no lost or missing writes, the index is a fresh reading of the files, readers see only what was published. A failing seed replays exactly; add it to `seeds.ts`.
 - Prettier formats everything (`.prettierrc.json`, 80 columns). Markdown, content fixtures and generated files keep their own shape (`.prettierignore`).
 - ESLint (flat config) handles code rules and blank lines. `eslint-config-prettier` stops it from disagreeing with Prettier.
   - Shared rules live in `eslint.config.shared.mjs`.

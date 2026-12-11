@@ -4,6 +4,7 @@
 import { Option, Schema } from 'effect';
 import { OWNER } from '../support';
 import type { Checks } from './checks';
+import { CliScript } from './cli-actor';
 import type { Simulation } from './simulation';
 import { read, type Answer, type Call, type World } from './world';
 
@@ -41,6 +42,11 @@ const Written = Schema.Struct({
   )
 });
 const Site = Schema.Struct({ sha: Schema.NullOr(Schema.String) });
+const PublicEntry = Schema.Struct({
+  collection: Schema.String,
+  slug: Schema.String,
+  data: Schema.Json
+});
 
 interface Person {
   readonly name: string;
@@ -181,7 +187,9 @@ export class Scenario {
   readonly slugs: ReadonlyArray<string>;
   readonly #tabs: number;
   readonly #scripts: number;
+  readonly #clis: number;
   #secret = '';
+  readonly #disabled = new Set<string>();
 
   constructor(world: World, checks: Checks) {
     const { random } = world.sim;
@@ -190,7 +198,8 @@ export class Scenario {
     this.checks = checks;
     this.slugs = SLUGS.slice(0, 1 + random.int(SLUGS.length));
     this.#tabs = 1 + random.int(5);
-    this.#scripts = random.int(4);
+    this.#scripts = random.int(3);
+    this.#clis = random.int(3);
   }
 
   get sim(): Simulation {
@@ -332,6 +341,19 @@ export class Scenario {
       );
     }
 
+    for (let cli = 0; cli < this.#clis; cli++)
+      this.sim.spawn(`cli${cli}`, async () => {
+        const script = new CliScript(
+          this.sim,
+          this.checks,
+          this.slugs.map(slug => `${COLLECTION}/${slug}.md`),
+          { url: 'http://venda.test', token: this.#secret },
+          await this.#world.folder()
+        );
+
+        await this.#repeat(action => script.act(action));
+      });
+
     this.sim.spawn('admin', () =>
       this.#repeat(action => this.#admin(owner, action))
     );
@@ -387,20 +409,17 @@ export class Scenario {
     }
   }
 
-  /** The owner in Settings: the site's name, and people's roles. */
+  /** The owner in Settings: the site's name, people, and imports. */
   async #admin(owner: string, action: number) {
-    if (!this.sim.random.chance(0.6)) {
-      const person = this.sim.random.pick(this.#people.slice(1));
+    const choice = this.sim.random.int(10);
 
-      await this.call([200], `/users/${person.id}`, {
-        method: 'PATCH',
-        cookie: owner,
-        body: { role: this.sim.random.pick(ROLES) }
-      });
+    if (choice < 4) await this.#saveSite(owner, action);
+    else if (choice < 6) await this.#changeRole(owner);
+    else if (choice < 8) await this.#toggleSomeone(owner);
+    else await this.#import(owner, action);
+  }
 
-      return;
-    }
-
+  async #saveSite(owner: string, action: number) {
     const { sha } = read(
       Site,
       await this.call([200], '/admin/site', { cookie: owner })
@@ -420,17 +439,73 @@ export class Scenario {
       });
   }
 
-  /** A site reading published content. */
+  async #changeRole(owner: string) {
+    const person = this.sim.random.pick(this.#people.slice(1));
+
+    await this.call([200], `/users/${person.id}`, {
+      method: 'PATCH',
+      cookie: owner,
+      body: { role: this.sim.random.pick(ROLES) }
+    });
+  }
+
+  /** Disables someone, or lets a disabled person back in. */
+  async #toggleSomeone(owner: string) {
+    const person = this.sim.random.pick(this.#people.slice(1));
+    const status = this.#disabled.has(person.id) ? 'active' : 'disabled';
+
+    await this.call([200], `/users/${person.id}`, {
+      method: 'PATCH',
+      cookie: owner,
+      body: { status }
+    });
+
+    if (status === 'disabled') this.#disabled.add(person.id);
+    else this.#disabled.delete(person.id);
+  }
+
+  /** Imports a folder holding new versions of a few entries. */
+  async #import(owner: string, action: number) {
+    const slugs = new Set(
+      Array.from({ length: 1 + this.sim.random.int(2) }, () =>
+        this.sim.random.pick(this.slugs)
+      )
+    );
+
+    await this.call([200, 409], '/admin/import', {
+      method: 'POST',
+      cookie: owner,
+      body: {
+        files: [...slugs].map(slug => ({
+          path: `${COLLECTION}/${slug}.md`,
+          text: `---\ntitle: imported ${action}\n---\n\nBody.\n`
+        }))
+      }
+    });
+  }
+
+  /** A site reading published content: only what was published, ever. */
   async #reader() {
     const slug = this.sim.random.pick(this.slugs);
-
-    await this.call(
+    const one = this.sim.random.chance(0.5);
+    const from = this.checks.index.mark();
+    const answer = await this.call(
       [200, 404],
-      this.sim.random.pick([
-        `/content/${COLLECTION}`,
-        `/content/${COLLECTION}/${slug}`,
-        '/site'
-      ])
+      one ? `/content/${COLLECTION}/${slug}` : `/content/${COLLECTION}`
     );
+
+    const to = this.checks.index.mark();
+
+    if (answer.status !== 200) return;
+
+    const entries = one
+      ? [read(PublicEntry, answer)]
+      : read(Schema.Array(PublicEntry), answer);
+
+    for (const entry of entries)
+      if (!this.checks.index.published(entry, from, to))
+        this.sim.fail(
+          `a reader was served ${entry.collection}/${entry.slug}, which was not published that way while it read`
+        );
   }
 }

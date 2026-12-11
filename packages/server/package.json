@@ -24,6 +24,8 @@
     "@cloudflare/workers-types": "5.20261005.1",
     "@effect/sql-sqlite-node": "4.0.1",
     "@types/node": "26.6.3",
+    "@venda/cli": "workspace:*",
+    "@venda/content": "workspace:*",
     "typescript": "5.9.3",
     "typescript-eslint": "8.70.1",
     "unstorage": "1.17.5",

@@ -1,6 +1,6 @@
 # Testing: simulation, screenshots and a production check
 
-Status: **in progress**; step 1 is built. All of it comes before slice 6.
+Status: **in progress**; steps 1 and 2 are built. All of it comes before slice 6.
 
 Venda's behavior is proved by three layers, all in CI:
 
@@ -18,8 +18,8 @@ no hand-run demo pages: these layers are the proof.
 
 The simulation lives in `packages/server/test/dst/`.
 
-- `pnpm dst` runs seeds 1 to 500 over four shard files in parallel, in
-  about 25 seconds, inside `pnpm check`.
+- `pnpm dst` runs seeds 1 to 500 over eight shard files in parallel, in
+  about 30 seconds, inside `pnpm check`.
 - Every night, stevenjohn.co's CI (the `venda` pipeline in
   `StevenJPx2/web`) runs 20,000 seeds that have not run before and marks any
   failing seed on the commit.
@@ -42,15 +42,16 @@ The simulation lives in `packages/server/test/dst/`.
   - A key-value read may return what that instance read up to a minute
     earlier, like Workers KV.
 - `Date` is fake and moves only when the scheduler steps. IDs, tokens and
-  salts come from the seed. Hashing and key derivation count as their actor
-  running.
+  salts come from the seed. Hashing, key derivation and the CLI's disk work
+  count as their actor running.
 - Every request goes through the app's `fetch`, so routes, sessions, tokens
   and the contract are exercised.
 
 ### Actors
 
 Each seed picks its own mix: 1 to 6 slugs to work on (few means many
-collisions), 1 to 5 editor tabs and 0 to 3 scripts. The owner first imports
+collisions), 1 to 5 editor tabs, 0 to 2 scripts and 0 to 2 CLIs. The owner
+first imports
 a collection, invites an editor, an author and a contributor, gives the
 author an entry and makes an API token.
 
@@ -58,10 +59,13 @@ author an entry and makes an API token.
   them, so its revisions go stale; saves, publishes, unpublishes,
   republishes, trashes, restores from Trash and creates entries.
 - **A script** on the API token: reads files and writes them back from the
-  SHAs it read, as `venda push` does.
-- **The administrator:** saves `site.ts` from the SHA it read, and changes
-  people's roles.
-- **A reader:** reads `/api/content` and `/api/site`.
+  SHAs it read.
+- **The CLI:** the real `venda` code, in a folder of its own: `pull`, edits
+  to a few files, `push`, and after a conflict `resolve` and `push` again.
+- **The administrator:** saves `site.ts` from the SHA it read, changes
+  people's roles, disables someone or lets them back in, and imports
+  entries.
+- **A reader:** reads `/api/content`.
 
 ### What is checked after every step
 
@@ -69,8 +73,13 @@ author an entry and makes an API token.
   previous SHA.
 - **No missing writes:** every write the app confirmed has its revision.
 - `content_files` holds each path's latest revision.
-- Every index row has its file's SHA, and every entry file is either indexed
-  or listed as a problem.
+- **The index is a fresh reading of the files:** each collection's model as
+  its `config.ts` declares it, and each entry file indexed with its SHA,
+  draft state, date and fields as the app's reader reads it, or listed as a
+  problem when it does not fit.
+- A copy marked clean holds the fields of the file it started from.
+- A reader is served only an entry that was published with those fields at
+  some moment while it read.
 - A working record's revision never goes back, and a trashed entry has no
   file.
 - Every answer is a success or a declared refusal (`Conflict`,
@@ -122,13 +131,11 @@ localhost-only helpers.
 
 ## Delivery
 
-1. The scheduler, the shared instances, the actors and the checks above.
-   The existing concurrency tests in `packages/core/test` stay as named
-   cases.
-2. More of the app under simulation: the real `@venda/cli` code as the
-   script, imports and disabling people as administrator actions, and three
-   more checks: the index equals a fresh rebuild, `dirty` matches whether a
-   copy differs from its file, and readers see only published entries.
+1. The scheduler, the shared instances, the editor, script, administrator
+   and reader actors, and the history and confirmation checks. The existing
+   concurrency tests in `packages/core/test` stay as named cases.
+2. The real CLI as an actor, imports and disabling people, and the index,
+   clean-copy and reader checks.
 3. The screenshot suite and its first images.
 4. The smoke test and its account.
 5. `pnpm dev` in place of `pnpm try`; `try/`, `e2e/`, the pages' tunnel

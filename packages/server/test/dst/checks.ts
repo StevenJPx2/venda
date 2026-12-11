@@ -2,6 +2,7 @@
 // while nothing runs.
 import type { DatabaseSync } from 'node:sqlite';
 import { Schema } from 'effect';
+import { IndexChecks } from './index-checks';
 
 const revisionRows = Schema.decodeUnknownSync(
   Schema.Array(
@@ -36,6 +37,11 @@ const pathShaRows = Schema.decodeUnknownSync(
 const pathRows = Schema.decodeUnknownSync(
   Schema.Array(Schema.Struct({ path: Schema.String }))
 );
+
+const changeCount = (rows: ReadonlyArray<unknown>) =>
+  Schema.decodeUnknownSync(
+    Schema.Tuple([Schema.Struct({ changes: Schema.Number })])
+  )(rows)[0].changes;
 
 const workRows = Schema.decodeUnknownSync(
   Schema.Array(
@@ -91,8 +97,13 @@ export class Checks {
   readonly confirmed: Array<Confirmed> = [];
   ready = false;
 
+  readonly index: IndexChecks;
+  #changes = -1;
+  #checkedConfirmed = 0;
+
   constructor(db: DatabaseSync) {
     this.#db = db;
+    this.index = new IndexChecks(db);
   }
 
   #all(sql: string) {
@@ -103,6 +114,19 @@ export class Checks {
   run(): Array<string> {
     // Until the first instance has migrated, there is nothing to check.
     if (!this.ready) return [];
+
+    // Every instance writes through this one connection: when nothing
+    // changed since the last step, every rule still holds.
+    const changes = changeCount(this.#all('SELECT total_changes() AS changes'));
+
+    if (
+      changes === this.#changes &&
+      this.confirmed.length === this.#checkedConfirmed
+    )
+      return [];
+
+    this.#changes = changes;
+    this.#checkedConfirmed = this.confirmed.length;
 
     const files = new Map(
       fileRows(this.#all('SELECT path, sha, text FROM content_files')).map(
@@ -118,6 +142,7 @@ export class Checks {
     return [
       ...this.#history(revisions, files),
       ...this.#index(files),
+      ...this.index.run(files, revisions),
       ...this.#work(files),
       ...this.#confirmed(revisions)
     ];

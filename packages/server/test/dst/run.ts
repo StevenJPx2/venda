@@ -8,7 +8,7 @@ import { Scenario } from './scenario';
 import { FAILED_BEFORE } from './seeds';
 import { World } from './world';
 
-const SHARDS = 4;
+const SHARDS = 8;
 
 export async function simulate(seed: number) {
   const world = new World(seed);

@@ -1,6 +1,10 @@
 // A simulated deployment: several app instances (isolates) over one shared
 // database and key-value store, with the app's clock and randomness under the
 // simulation's control. Requests go through each instance's `fetch`.
+import { promises as disk } from 'node:fs';
+import { syncBuiltinESMExports } from 'node:module';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { Option, Schema } from 'effect';
 import { createStorage, type Storage } from 'unstorage';
@@ -108,6 +112,53 @@ function seedRandomness(sim: Simulation): () => void {
   };
 }
 
+/** The CLI's disk work counts as its actor running. */
+function trackDisk(sim: Simulation): () => void {
+  const readFile = disk.readFile.bind(disk);
+  const writeFile = disk.writeFile.bind(disk);
+  const readdir = disk.readdir.bind(disk);
+  const mkdir = disk.mkdir.bind(disk);
+  const rm = disk.rm.bind(disk);
+  const replace = <R>(
+    name: 'readFile' | 'writeFile' | 'readdir' | 'mkdir' | 'rm',
+    value: (...args: Array<never>) => Promise<R>
+  ) => {
+    Object.defineProperty(disk, name, { value, configurable: true });
+    // `node:fs/promises` imports see the change too.
+    syncBuiltinESMExports();
+  };
+
+  replace('readFile', (...args: Parameters<typeof readFile>) =>
+    sim.busy(readFile(...args))
+  );
+  replace('writeFile', (...args: Parameters<typeof writeFile>) =>
+    sim.busy(writeFile(...args))
+  );
+  replace('readdir', (...args: Parameters<typeof readdir>) =>
+    sim.busy(readdir(...args))
+  );
+  replace('mkdir', (...args: Parameters<typeof mkdir>) =>
+    sim.busy(mkdir(...args))
+  );
+  replace('rm', (...args: Parameters<typeof rm>) => sim.busy(rm(...args)));
+
+  return () => {
+    replace('readFile', readFile);
+    replace('writeFile', writeFile);
+    replace('readdir', readdir);
+    replace('mkdir', mkdir);
+    replace('rm', rm);
+  };
+}
+
+// The CLI's HTTP client keeps the first `fetch` it sees, so one stays in
+// place and sends to whichever world is running.
+const realFetch = globalThis.fetch;
+let route: ((request: Request) => Promise<Response>) | null = null;
+
+globalThis.fetch = (input, init) =>
+  route === null ? realFetch(input, init) : route(new Request(input, init));
+
 type Stored = Awaited<ReturnType<KeyValueMount['getItem']>>;
 
 /** One instance's view of the shared key-value store. */
@@ -152,6 +203,7 @@ export class World {
   readonly instances: ReadonlyArray<AppLoader>;
   readonly #queries = new Map<string, number>();
   readonly #restore: ReadonlyArray<() => void>;
+  readonly #folders: Array<string> = [];
 
   constructor(seed: number, instances = 2) {
     this.sim = new Simulation(seed);
@@ -180,7 +232,24 @@ export class World {
     );
     vi.useFakeTimers({ toFake: ['Date'], now: this.sim.now });
     this.sim.onTime = now => vi.setSystemTime(now);
-    this.#restore = [trackNativeWork(this.sim), seedRandomness(this.sim)];
+    this.#restore = [
+      trackNativeWork(this.sim),
+      seedRandomness(this.sim),
+      trackDisk(this.sim)
+    ];
+    route = request =>
+      this.#serve(this.sim.random.int(this.instances.length), request);
+  }
+
+  /** An empty folder for the current actor, removed when the world closes. */
+  async folder(): Promise<string> {
+    const made = await this.sim.busy(
+      disk.mkdtemp(join(tmpdir(), 'venda-dst-'))
+    );
+
+    this.#folders.push(made);
+
+    return made;
   }
 
   #count(sql: string, parameters: number): void {
@@ -195,16 +264,30 @@ export class World {
       this.sim.fail(`more than ${MAX_QUERIES} queries in one request`);
   }
 
+  /** A request as the current actor; a server error fails the run. */
+  async #serve(instance: number, request: Request): Promise<Response> {
+    const loader = this.instances[instance];
+
+    if (loader === undefined) throw new Error(`No instance ${instance}`);
+
+    this.#queries.set(this.sim.current, 0);
+
+    const response = await (await loader.load()).fetch(request);
+
+    if (response.status >= 500)
+      this.sim.fail(
+        `${request.method} ${request.url} answered ${response.status}: ${await response.clone().text()}`
+      );
+
+    return response;
+  }
+
   /** One request to one instance, as the current actor. */
   async fetch(
     instance: number,
     path: string,
     call: Call = {}
   ): Promise<Answer> {
-    const loader = this.instances[instance];
-
-    if (loader === undefined) throw new Error(`No instance ${instance}`);
-
     const method = call.method ?? 'GET';
     const headers = new Headers({ host: 'venda.test' });
     const init: RequestInit = { method, headers };
@@ -218,16 +301,11 @@ export class World {
       init.body = JSON.stringify(call.body);
     }
 
-    this.#queries.set(this.sim.current, 0);
-
-    const app = await loader.load();
-    const response = await app.fetch(
+    const response = await this.#serve(
+      instance,
       new Request(`http://venda.test/api${path}`, init)
     );
     const text = await response.text();
-
-    if (response.status >= 500)
-      this.sim.fail(`${method} ${path} answered ${response.status}: ${text}`);
 
     return {
       status: response.status,
@@ -239,8 +317,13 @@ export class World {
 
   async close(): Promise<void> {
     await this.sim.drain();
+    route = null;
 
     for (const restore of this.#restore) restore();
+
+    await Promise.all(
+      this.#folders.map(folder => disk.rm(folder, { recursive: true }))
+    );
 
     vi.useRealTimers();
     await Promise.all(this.instances.map(loader => loader.close()));
