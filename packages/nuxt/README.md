@@ -73,7 +73,8 @@ const entry = await venda.get('blog', 'hello-venda'); // rejects with a 404 erro
 | --- | --- |
 | `useVendaCollection<T>(collection, { sortBy?, order?, limit? })` | `useAsyncData` result with `VendaEntry<T>[]` |
 | `useVendaEntry<T>(collection, slug)` | `useAsyncData` result with `VendaEntry<T> \| null` |
-| `useVenda()` | `{ list, get }` promise-based fetchers |
+| `useVendaPreview<T>(token)` | The entry's latest saved edits for a preview link's token, or `null` |
+| `useVenda()` | `{ list, get, preview }` promise-based fetchers |
 | `<VendaContent :content as?>` | Rendered rich-text document |
 | `VendaEntry<T>`, `VendaCollectionOptions<T>`, `RichTextDoc` | Types, importable from `@venda/nuxt` |
 

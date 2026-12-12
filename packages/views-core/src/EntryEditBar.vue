@@ -1,6 +1,10 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { republishesFile, type EntryActionState } from './entry-actions';
+import {
+  publishLabel,
+  republishesFile,
+  type EntryActionState
+} from './entry-actions';
 import EntryActionsMenu from './EntryActionsMenu.vue';
 
 // The status line and the entry's actions: Publish, and Discard behind a
@@ -15,6 +19,8 @@ const props = defineProps<
     changed: boolean;
     editable: boolean;
     isNew: boolean;
+    /** The copy's publish date; a future one schedules. */
+    publishAt: string | null;
     busy: boolean;
     error: string;
   }
@@ -36,9 +42,11 @@ const republish = computed(() => republishesFile(props));
       <span />{{ status }}
     </p>
 
+    <slot />
+
     <UButton
       v-if="canPublish"
-      :label="isNew || republish ? 'Publish' : 'Publish changes'"
+      :label="publishLabel(props, publishAt)"
       :disabled="!changed && !republish"
       :loading="busy"
       @click="republish ? emit('republish') : emit('publish')"

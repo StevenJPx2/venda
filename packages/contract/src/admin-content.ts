@@ -32,6 +32,8 @@ export class CollectionSummary extends Schema.Class<CollectionSummary>(
   editor: Schema.NullOr(Schema.String),
   titleField: Schema.NullOr(Schema.String),
   bodyField: Schema.NullOr(Schema.String),
+  /** The site's address for a preview, with {slug} and {token} in it. */
+  previewUrl: Schema.NullOr(Schema.String),
   /** The model's fields in config.ts order. */
   fields: Schema.Array(CollectionField)
 }) {}
@@ -47,6 +49,8 @@ export class IndexedEntry extends Schema.Class<IndexedEntry>(
   publishedAt: Schema.NullOr(Schema.String),
   data: Schema.Record(Schema.String, Schema.Json)
 }) {}
+
+export const SEARCH_LIMIT = 20;
 
 export class EntryPage extends Schema.Class<EntryPage>(
   'venda/contract/EntryPage'
@@ -78,6 +82,13 @@ export class AdminContentApi extends HttpApiGroup.make('adminContent')
       },
       success: EntryPage,
       error: CollectionNotFound
+    })
+  )
+  .add(
+    // Every collection at once, at most SEARCH_LIMIT hits.
+    HttpApiEndpoint.get('search', '/admin/search', {
+      query: { q: Schema.String },
+      success: Schema.Array(IndexedEntry)
     })
   )
   .add(

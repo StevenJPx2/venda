@@ -2,6 +2,7 @@
 import type { CollectionSummary, IndexedEntry } from '@venda/contract';
 import { entryLink } from '../entries';
 import EntryBrowser from '../EntryBrowser.vue';
+import EntryRow from '../EntryRow.vue';
 import { dayText, rowStatus } from '../text';
 
 // Posts and pages: whole-row links in the kind's order, each with its status;
@@ -32,26 +33,15 @@ const rowsOf = (items: ReadonlyArray<IndexedEntry>) =>
   >
     <template #default="{ items, busy }">
       <div class="list-surface" :aria-busy="busy">
-        <NuxtLink
+        <EntryRow
           v-for="row in rowsOf(items)"
           :key="row.slug"
           :to="row.to"
-          class="content-row"
-        >
-          <div class="min-w-0 flex-1">
-            <p class="font-medium text-highlighted break-words">
-              {{ row.title }}
-            </p>
-
-            <p class="text-xs text-muted mt-1 break-all tabular-nums">
-              {{ row.meta }}
-            </p>
-          </div>
-
-          <span class="entry-state" :data-state="row.state"
-            ><span />{{ row.status }}</span
-          >
-        </NuxtLink>
+          :title="row.title"
+          :meta="row.meta"
+          :state="row.state"
+          :status="row.status"
+        />
       </div>
     </template>
   </EntryBrowser>

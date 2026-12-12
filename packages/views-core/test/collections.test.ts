@@ -15,6 +15,7 @@ const collection = (
     editor: null,
     titleField: null,
     bodyField: null,
+    previewUrl: null,
     fields: []
   });
 

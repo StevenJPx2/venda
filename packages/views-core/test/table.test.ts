@@ -25,6 +25,7 @@ const records = (titleField: string | null) =>
     editor: null,
     titleField,
     bodyField: 'bio',
+    previewUrl: null,
     fields: [
       field('role', 'text'),
       field('name', 'text'),

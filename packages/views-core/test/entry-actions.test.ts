@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 import {
   entryActions,
+  publishLabel,
   republishesFile,
   type EntryActionState
 } from '../src/entry-actions';
@@ -41,4 +42,16 @@ it('republishes a clean file draft, and publishes a dirty copy through the write
   expect(
     republishesFile({ ...published, state: 'draft', canPublish: false })
   ).toBe(false);
+});
+
+it('says Schedule for a publish date in the future', () => {
+  const later = new Date(Date.now() + 86_400_000).toISOString();
+  const earlier = new Date(Date.now() - 86_400_000).toISOString();
+
+  expect(publishLabel({ ...published, changed: true }, later)).toBe('Schedule');
+  expect(publishLabel({ ...published, changed: true }, earlier)).toBe(
+    'Publish changes'
+  );
+  expect(publishLabel({ ...published, isNew: true }, null)).toBe('Publish');
+  expect(publishLabel({ ...published, state: 'draft' }, null)).toBe('Publish');
 });

@@ -28,3 +28,17 @@ export function entryActions(state: EntryActionState): EntryAction[] {
 /** Clean file drafts publish their file; edited copies publish the saved work. */
 export const republishesFile = (state: EntryActionState) =>
   state.canPublish && !state.isNew && !state.changed && state.state === 'draft';
+
+/**
+ * The publish button's words. A publish date in the future schedules: the
+ * site shows the entry from then on.
+ */
+export function publishLabel(
+  state: EntryActionState,
+  publishAt: string | null
+) {
+  if (publishAt !== null && Date.parse(publishAt) > Date.now())
+    return 'Schedule';
+
+  return state.isNew || republishesFile(state) ? 'Publish' : 'Publish changes';
+}

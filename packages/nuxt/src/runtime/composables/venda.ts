@@ -26,7 +26,11 @@ export function useVenda() {
     list: <TData = Record<string, unknown>>(collection: string) =>
       $fetch<VendaEntry<TData>[]>(contentUrl(apiBase, collection)),
     get: <TData = Record<string, unknown>>(collection: string, slug: string) =>
-      $fetch<VendaEntry<TData>>(contentUrl(apiBase, collection, slug))
+      $fetch<VendaEntry<TData>>(contentUrl(apiBase, collection, slug)),
+    preview: <TData = Record<string, unknown>>(token: string) =>
+      $fetch<VendaEntry<TData>>(
+        `${apiBase.replace(/\/+$/, '')}/preview/${encodeURIComponent(token)}`
+      )
   };
 }
 
@@ -62,6 +66,35 @@ export function useVendaEntry<TData = Record<string, unknown>>(
     async () => {
       try {
         return await get<TData>(toValue(collection), toValue(slug));
+      } catch (error) {
+        if (isNotFound(error)) return null;
+
+        throw error;
+      }
+    },
+    { default: () => null }
+  );
+}
+
+/**
+ * An entry's latest saved edits, from the token in a preview link (the
+ * collection's `previewUrl`). Resolves to `null` when there is no token or
+ * it expired.
+ */
+export function useVendaPreview<TData = Record<string, unknown>>(
+  token: MaybeRefOrGetter<string | null | undefined>
+): AsyncData<VendaEntry<TData> | null, NuxtError<unknown> | undefined> {
+  const { preview } = useVenda();
+
+  return useAsyncData(
+    () => `venda:preview:${toValue(token) ?? ''}`,
+    async () => {
+      const value = toValue(token);
+
+      if (!value) return null;
+
+      try {
+        return await preview<TData>(value);
       } catch (error) {
         if (isNotFound(error)) return null;
 

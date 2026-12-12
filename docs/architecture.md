@@ -623,7 +623,9 @@ simulation tests and the admin cover them.
      cannot index a snapshot taken before a concurrent change.
    - The entry's ⋯ menu and a paged Trash screen in the admin;
      `try/slice-5.html` with a practice entry and the real admin beside it.
-   Part 2 ([plan](plans/slice-5-part-2.md)): scheduling, preview and search.
+   Part 2 **done** ([plan](plans/slice-5-part-2.md)): scheduling as a future
+   publish date, preview links read by `useVendaPreview`, and search across
+   collections.
 6. **Finish and freeze the plugin API and the default preset.** Every screen
    arrives as a plugin from slice 2b on. What is left: the model editor that
    writes `config.ts`, any remaining slots, and one external test plugin

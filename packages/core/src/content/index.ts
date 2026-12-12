@@ -46,5 +46,8 @@ export {
   getIndexedEntry,
   listCollections,
   listContentProblems,
-  listIndexedEntries
+  listIndexedEntries,
+  searchIndexedEntries
 } from './admin';
+
+export { createPreview, readPreview } from './preview';

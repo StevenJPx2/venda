@@ -94,6 +94,12 @@ export class SiteDocument extends Schema.Class<SiteDocument>(
   sha: Schema.NullOr(Schema.String)
 }) {}
 
+/** A link to an entry's saved edits; the token opens `GET /api/preview/:token`. */
+export class Preview extends Schema.Class<Preview>('venda/Preview')({
+  token: Schema.String,
+  expiresAt: Schema.String
+}) {}
+
 export class ContentWriteApi extends HttpApiGroup.make('contentWrite')
   .add(
     HttpApiEndpoint.post('create', '/admin/collections/:collection/entries', {
@@ -122,6 +128,11 @@ export class ContentWriteApi extends HttpApiGroup.make('contentWrite')
     HttpApiEndpoint.get('copy', `${base}/copy`, {
       params: EntryRef,
       success: WorkingCopy,
+      error: errors
+    }),
+    HttpApiEndpoint.post('preview', `${base}/preview`, {
+      params: EntryRef,
+      success: Preview,
       error: errors
     }),
     HttpApiEndpoint.put('save', `${base}/copy`, {

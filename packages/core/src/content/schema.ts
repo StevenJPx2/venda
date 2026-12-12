@@ -139,3 +139,15 @@ export const contentProblems = sqliteTable('content_problems', {
   message: text().notNull(),
   line: integer()
 });
+
+// Preview links: a token's SHA-256 opens one entry's saved edits until it expires.
+export const contentPreviews = sqliteTable(
+  'content_previews',
+  {
+    tokenHash: text('token_hash').primaryKey(),
+    collection: text().notNull(),
+    slug: text().notNull(),
+    expiresAt: text('expires_at').notNull()
+  },
+  table => [index('content_previews_expiry').on(table.expiresAt)]
+);

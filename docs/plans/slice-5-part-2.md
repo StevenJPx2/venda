@@ -1,6 +1,6 @@
 # Slice 5, part 2: scheduling, preview and search
 
-Status: **in progress**.
+Status: **done**.
 
 ## Scheduling
 
@@ -10,7 +10,6 @@ Status: **in progress**.
 - The admin says so:
   - The state reads "Scheduled", not "Future dated".
   - Publish reads "Schedule" when the copy's publish date is in the future.
-  - The status line reads "Scheduled for <date>".
 - Not in this part: scheduled unpublishing, and telling a static site to
   rebuild when the time comes (webhooks).
 
@@ -26,7 +25,7 @@ Status: **in progress**.
   public API would (`PublicEntry`), built from the working copy's saved
   edits, so the site shows the latest saved text. An expired or unknown token
   is `PreviewNotFound` (404).
-- `@venda/nuxt` gains `usePreview(token)`, which reads that endpoint.
+- `@venda/nuxt` gains `useVendaPreview(token)`, which reads that endpoint.
 - Expired tokens are deleted when a new one is made.
 
 ## Search
@@ -43,6 +42,6 @@ Status: **in progress**.
 
 1. Scheduling words in the admin.
 2. Search: the endpoint, the core query and the screen.
-3. Preview: the table, both endpoints, the button and `usePreview`.
+3. Preview: the table, both endpoints, the button and `useVendaPreview`.
 4. The simulation reads previews and searches as it runs, and checks them
    against the index.

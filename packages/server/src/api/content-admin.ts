@@ -5,7 +5,8 @@ import {
   getIndexedEntry,
   listCollections,
   listContentProblems,
-  listIndexedEntries
+  listIndexedEntries,
+  searchIndexedEntries
 } from '@venda/core/content';
 import { Effect } from 'effect';
 import { HttpApiBuilder } from 'effect/http-api';
@@ -32,6 +33,16 @@ export const AdminContentHandlers = HttpApiBuilder.group(
             name(actor.userId, user =>
               Effect.flatMap(canBrowseContent(user), proof =>
                 listIndexedEntries(user, params.collection, query, proof)
+              )
+            )
+          )
+        ),
+      search: ({ query }) =>
+        Effect.flatMap(CurrentActor, actor =>
+          run(
+            name(actor.userId, user =>
+              Effect.flatMap(canBrowseContent(user), proof =>
+                searchIndexedEntries(user, query.q, proof)
               )
             )
           )

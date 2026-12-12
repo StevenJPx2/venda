@@ -6,6 +6,7 @@ import {
   EntryNotFound,
   EntryPage,
   IndexedEntry,
+  SEARCH_LIMIT,
   type UserId
 } from '@venda/contract';
 import { modelFrom } from '@venda/content';
@@ -56,6 +57,7 @@ export const listCollections = <U>(_access: CanBrowseContent<U>) =>
         editor: model.editor ?? null,
         titleField: model.titleField ?? null,
         bodyField: model.bodyField ?? null,
+        previewUrl: model.previewUrl ?? null,
         fields: Object.entries(model.fields).map(([key, field]) =>
           collectionField(key, field)
         )
@@ -207,6 +209,48 @@ export const listIndexedEntries = <U>(
           ? encodeCursor({ phase: 'files', key: last.sortKey, slug: last.slug })
           : null
     });
+  });
+
+/**
+ * Every collection's entries that match, as a collection's own search finds
+ * them, in collection then list order: at most SEARCH_LIMIT.
+ */
+export const searchIndexedEntries = <U>(
+  user: Named<U, UserId>,
+  q: string,
+  access: CanBrowseContent<U>
+) =>
+  Effect.gen(function* () {
+    const search = q.trim().toLowerCase();
+
+    if (!search) return [];
+
+    const db = yield* Database;
+    const now = DateTime.formatIso(yield* DateTime.now);
+    const rows = yield* db
+      .select()
+      .from(contentEntries)
+      .where(and(visibleEntries(user, access, now), searchFiles(search)))
+      .orderBy(
+        asc(contentEntries.collection),
+        asc(contentEntries.sortKey),
+        asc(contentEntries.slug)
+      )
+      .limit(SEARCH_LIMIT);
+    const changed = new Set<string>();
+
+    for (const collection of new Set(rows.map(row => row.collection))) {
+      const slugs = rows.flatMap(row =>
+        row.collection === collection ? [row.slug] : []
+      );
+
+      for (const slug of yield* changedSlugs(collection, slugs))
+        changed.add(`${collection}/${slug}`);
+    }
+
+    return rows.map(row =>
+      indexedEntry(row, now, changed.has(`${row.collection}/${row.slug}`))
+    );
   });
 
 export const getIndexedEntry = <U>(

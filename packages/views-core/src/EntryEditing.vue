@@ -6,6 +6,7 @@ import { editStateOf, editStatus } from './edit-status';
 import { useEntryEdit } from './entry-edit';
 import EntryEditBar from './EntryEditBar.vue';
 import EntryEditNotices from './EntryEditNotices.vue';
+import PreviewButton from './PreviewButton.vue';
 import { useCollectionSlots } from './slots';
 import SlotNotice from './SlotNotice.vue';
 
@@ -87,6 +88,7 @@ const writeFile = (work: () => Promise<void>) =>
       :state="entry?.state"
       :editable="!editing.readonly.value"
       :is-new="copy?.baseSha === null"
+      :publish-at="editing.publishedAt.value"
       :busy="action.busy.value"
       :error="action.error.value"
       @publish="writeFile(editing.publish)"
@@ -94,7 +96,15 @@ const writeFile = (work: () => Promise<void>) =>
       @discard="writeFile(editing.discard)"
       @unpublish="writeFile(editing.unpublish)"
       @trash="run(editing.trash)"
-    />
+    >
+      <PreviewButton
+        v-if="collection.previewUrl && copy"
+        :collection="collection.slug"
+        :slug="slug"
+        :preview-url="collection.previewUrl"
+        :flush="editing.flush"
+      />
+    </EntryEditBar>
   </div>
 
   <EntryEditNotices

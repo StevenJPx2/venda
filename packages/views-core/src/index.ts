@@ -34,6 +34,16 @@ export default {
       load: () => import('./EntryScreen.vue')
     },
     {
+      id: 'content.search',
+      path: 'search',
+      title: 'Search',
+      section: 'content',
+      access: 'signed-in',
+      load: () => import('./SearchView.vue'),
+      description: 'Entries in every collection, by their words or slug.',
+      nav: { label: 'Search', icon: 'i-lucide-search' }
+    },
+    {
       id: 'content.trash',
       path: 'trash',
       title: 'Trash',

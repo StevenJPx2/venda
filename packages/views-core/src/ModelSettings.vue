@@ -73,6 +73,18 @@ function chooseKind(value: string) {
     />
   </UFormField>
 
+  <UFormField
+    label="Preview address"
+    help="Where the site shows an entry's saved edits, with {slug} and {token} in it, like https://example.com/blog/{slug}?preview={token}. Blank: no Preview button."
+  >
+    <UInput
+      :model-value="draft.previewUrl"
+      type="url"
+      class="w-full"
+      @update:model-value="value => set({ previewUrl: String(value) })"
+    />
+  </UFormField>
+
   <div class="grid gap-4 sm:grid-cols-2">
     <UFormField label="Kind">
       <USelect

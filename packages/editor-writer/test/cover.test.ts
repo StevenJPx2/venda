@@ -23,6 +23,7 @@ const journal = (fields: CollectionField[]) =>
     editor: null,
     titleField: 'title',
     bodyField: 'body',
+    previewUrl: null,
     fields
   });
 

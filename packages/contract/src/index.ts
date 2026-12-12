@@ -24,6 +24,7 @@ export {
   CollectionNotFound,
   ContentApi,
   EntryNotFound,
+  PreviewNotFound,
   PublicEntry,
   SiteSettings
 } from './content';

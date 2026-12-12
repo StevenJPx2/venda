@@ -47,7 +47,12 @@ export default defineNuxtModule<ModuleOptions>({
 
     const composables = resolve('./runtime/composables/venda');
     addImports(
-      ['useVenda', 'useVendaCollection', 'useVendaEntry'].map(name => ({
+      [
+        'useVenda',
+        'useVendaCollection',
+        'useVendaEntry',
+        'useVendaPreview'
+      ].map(name => ({
         name,
         from: composables
       }))

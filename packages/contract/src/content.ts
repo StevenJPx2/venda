@@ -40,6 +40,13 @@ export class EntryNotFound extends Schema.TaggedError<EntryNotFound>()(
   { httpApiStatus: 404 }
 ) {}
 
+/** A preview link that expired or never existed. */
+export class PreviewNotFound extends Schema.TaggedError<PreviewNotFound>()(
+  'PreviewNotFound',
+  {},
+  { httpApiStatus: 404 }
+) {}
+
 const collection = Schema.String;
 
 export class ContentApi extends HttpApiGroup.make('content').add(
@@ -54,5 +61,11 @@ export class ContentApi extends HttpApiGroup.make('content').add(
     params: { collection, slug: Schema.String },
     success: PublicEntry,
     error: [CollectionNotFound, EntryNotFound]
+  }),
+  // An entry's latest saved edits, for anyone with its preview token.
+  HttpApiEndpoint.get('preview', '/preview/:token', {
+    params: { token: Schema.String },
+    success: PublicEntry,
+    error: PreviewNotFound
   })
 ) {}

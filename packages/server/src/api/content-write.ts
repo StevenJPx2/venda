@@ -11,6 +11,7 @@ import {
 import {
   assignEntryOwner,
   createEntry,
+  createPreview,
   discardWorkingCopy,
   getSiteDocument,
   getWorkingCopy,
@@ -80,6 +81,12 @@ export const ContentWriteHandlers = HttpApiBuilder.group(
         forEntry(run, params, (user, entry) =>
           Effect.flatMap(canEditEntry(user, entry), proof =>
             getWorkingCopy(user, entry, proof)
+          )
+        ),
+      preview: ({ params }) =>
+        forEntry(run, params, (user, entry) =>
+          Effect.flatMap(canEditEntry(user, entry), proof =>
+            createPreview(user, entry, proof)
           )
         ),
       save: ({ params, payload }) =>

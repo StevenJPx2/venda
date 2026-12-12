@@ -28,6 +28,12 @@ const Copy = Schema.Struct({
 
 type Copy = typeof Copy.Type;
 
+const Hit = Schema.Struct({
+  collection: Schema.String,
+  slug: Schema.String,
+  data: Schema.Record(Schema.String, Schema.Json)
+});
+
 const Trash = Schema.Struct({
   items: Schema.Array(
     Schema.Struct({ slug: Schema.String, revision: Schema.Number })
@@ -156,7 +162,7 @@ class Tab {
     const { random } = this.#scenario.sim;
     const slug = random.pick(this.#scenario.slugs);
     const copy = this.#copies.get(slug);
-    const choice = random.int(9);
+    const choice = random.int(11);
 
     if (copy === undefined || choice === 0)
       this.#keep(await this.#call(`${entry(slug)}/copy`));
@@ -164,6 +170,8 @@ class Tab {
     else if (choice === 4) await this.#publish(copy);
     else if (choice <= 6) await this.#lifecycle(copy, choice === 6);
     else if (choice === 7) await this.#restore();
+    else if (choice === 9) await this.#search(slug);
+    else if (choice === 10) await this.#preview(copy);
     else
       this.#keep(
         await this.#call(`/admin/collections/${COLLECTION}/entries`, 'POST', {
@@ -209,6 +217,52 @@ class Tab {
 
     if (trash) this.#copies.delete(copy.slug);
     else this.#keep(answer);
+  }
+
+  /** A preview shows the copy's saved edits, to anyone holding its token. */
+  async #preview(copy: Copy) {
+    const made = await this.#call(`${entry(copy.slug)}/preview`, 'POST');
+
+    if (made.status !== 200) return;
+
+    const { token } = read(Schema.Struct({ token: Schema.String }), made);
+    const shown = await this.#scenario.call(
+      [200, 404],
+      `/preview/${token}`,
+      {}
+    );
+
+    if (shown.status === 200 && read(Hit, shown).slug !== copy.slug)
+      this.#scenario.sim.fail(`a preview of ${copy.slug} showed another entry`);
+  }
+
+  /** Every hit matches the words, by its slug or its fields. */
+  async #search(slug: string) {
+    const words = this.#scenario.sim.random.pick([
+      slug,
+      this.#person.name,
+      'imported'
+    ]);
+    const answer = await this.#call(
+      `/admin/search?q=${encodeURIComponent(words)}`
+    );
+
+    if (answer.status !== 200) return;
+
+    const hits = read(Schema.Array(Hit), answer);
+    const q = words.toLowerCase();
+
+    if (hits.length > 20)
+      this.#scenario.sim.fail(`search answered ${hits.length} hits`);
+
+    for (const hit of hits)
+      if (
+        !hit.slug.includes(q) &&
+        !JSON.stringify(hit.data).toLowerCase().includes(q)
+      )
+        this.#scenario.sim.fail(
+          `search for "${words}" found ${hit.collection}/${hit.slug}, which does not hold it`
+        );
   }
 
   async #restore() {

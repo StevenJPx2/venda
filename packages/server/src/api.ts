@@ -1,6 +1,11 @@
 // The HTTP API: @venda/contract's endpoints, implemented by the core.
 import { HealthStatus, VendaApi } from '@venda/contract';
-import { getPublished, getSite, listPublished } from '@venda/core/content';
+import {
+  getPublished,
+  getSite,
+  listPublished,
+  readPreview
+} from '@venda/core/content';
 import { Context, Effect, Layer } from 'effect';
 import { HttpRouter, HttpServer } from 'effect/http';
 import { HttpApiBuilder } from 'effect/http-api';
@@ -44,7 +49,8 @@ const ContentHandlers = HttpApiBuilder.group(
     return handlers.handleAll({
       site: () => run(getSite),
       list: ({ params }) => run(listPublished(params.collection)),
-      get: ({ params }) => run(getPublished(params.collection, params.slug))
+      get: ({ params }) => run(getPublished(params.collection, params.slug)),
+      preview: ({ params }) => run(readPreview(params.token))
     });
   })
 );

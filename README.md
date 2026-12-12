@@ -97,7 +97,7 @@ content/
 
 - Entries are Markdown (GFM) with block tags such as `<Callout tone="info">`. Tag attributes must be plain data.
 - Writes that do not fit the model are refused. Import keeps unreadable files, lists them as problems with their line, and never serves them.
-- Drafts (`draft: true`) and entries dated in the future are not served either.
+- Drafts (`draft: true`) and entries dated in the future are not served either. Publishing with a future date schedules an entry: the admin calls it Scheduled.
 
 ## API
 
@@ -107,6 +107,7 @@ Public:
 - `GET /api/site`: the site's name, address and screen descriptions.
 - `GET /api/content/:collection`: published entries, newest first.
 - `GET /api/content/:collection/:slug`: one published entry.
+- `GET /api/preview/:token`: an entry's latest saved edits, for a preview link. Tokens last an hour; an old or unknown one is `PreviewNotFound` (404).
   - These and `/api/site` allow any origin (`Access-Control-Allow-Origin: *`), so sites can read them from the browser.
 - `GET /api/join/:token` and `POST /api/join/:token` (`{ name, password }`): see and accept an invitation.
 - `POST /api/auth/sign-in` (`{ email, password }`): sets the `venda_session` cookie.
@@ -122,6 +123,8 @@ Signed in, with the session cookie or `Authorization: Bearer <API token>`:
 - `GET /api/admin/collections`, `GET /api/admin/collections/:collection/entries` (paged; `?q=` searches) and `GET /api/admin/collections/:collection/entries/:slug`: what the admin shows.
   - Administrators and editors also see drafts and future-dated entries.
   - Authors and contributors see published entries only.
+- `GET /api/admin/search?q=`: up to 20 entries from every collection whose slug or fields hold the words, with the same visibility.
+- `POST /api/admin/collections/:collection/entries/:slug/preview`: a preview token (`{ token, expiresAt }`) for anyone who can open the entry's copy. The admin's Preview button opens the collection's `previewUrl` with it.
 - `GET /api/admin/content-problems`: files that do not fit their model, with their line. Administrators only.
 - `POST /api/admin/collections/:collection/entries/:slug/unpublish` and `/republish` (`{ revision, sha }`): take an entry off the site as a draft, or put a clean draft back.
 - `POST …/trash` (`{ revision, sha }`) removes the entry's file. Its saved edits and owner are kept, and its slug stays reserved.
@@ -212,7 +215,7 @@ To deploy by hand:
   - Migrations run at startup.
 - `packages/cli` (**`@venda/cli`**): the `venda` command. `pnpm venda --help` builds and runs it.
 - `packages/richtext` (**`@venda/richtext`**): the rich-text document format: validation, a safe HTML renderer and plain-text helpers.
-- `packages/nuxt` (**`@venda/nuxt`**): a Nuxt module any Nuxt 4 site can install to read Venda content (`useVendaCollection`, `useVendaEntry`, `<VendaContent>`). See [its README](packages/nuxt/README.md).
+- `packages/nuxt` (**`@venda/nuxt`**): a Nuxt module any Nuxt 4 site can install to read Venda content (`useVendaCollection`, `useVendaEntry`, `useVendaPreview`, `<VendaContent>`). See [its README](packages/nuxt/README.md).
 - `packages/admin` (**`@venda/admin`**): the browser SDK, the plugin contract (not final yet) and a typed client built from `VendaApi`.
 - `packages/views-core`: the content screens: collections, entries and their editing, content problems, Settings → General, and Settings → Collections (each collection's model and fields).
 - `packages/pages-core`: the account screens: people, invitations, tokens, your account, and joining.
