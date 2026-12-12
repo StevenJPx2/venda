@@ -1,5 +1,6 @@
 import type { AdminPlugin } from '@venda/admin';
 import { collectionLinks } from './collections';
+import { duplicate } from './duplicate';
 
 // The content screens, and the default view and editor for each kind of
 // collection. Another plugin listed after this one replaces a default for the
@@ -95,6 +96,7 @@ export default {
       nav: { label: 'Content problems', icon: 'i-lucide-file-warning' }
     }
   ],
+  actions: [duplicate],
   views: [
     {
       id: 'venda.list',

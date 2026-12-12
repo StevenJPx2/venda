@@ -4,7 +4,8 @@
 // it or opens its menu.
 import type { EditorSuggestionMenuItem, EditorToolbarItem } from '@nuxt/ui';
 import type { Editor } from '@tiptap/vue-3';
-import { LinkPopover, RichTextEditor } from '@venda/editor-kit';
+import { useAdminRegistry } from '@venda/admin';
+import { blockItems, LinkPopover, RichTextEditor } from '@venda/editor-kit';
 import type { RichTextDoc } from '@venda/richtext';
 import { shallowRef, useTemplateRef } from 'vue';
 import { bodyKey } from './keys';
@@ -90,6 +91,18 @@ const cardItems = [
   ]
 ] satisfies EditorSuggestionMenuItem[][];
 
+// Blocks the installed plugins write, after Venda's own.
+const registry = useAdminRegistry();
+const blockGroup = registry.blocks.length
+  ? [
+      [
+        { type: 'label' as const, label: 'Blocks' },
+        ...blockItems(registry.blocks)
+      ]
+    ]
+  : [];
+const menuItems = [...cardItems, ...blockGroup];
+
 interface BubbleContext {
   readonly editor: {
     readonly isEditable: boolean;
@@ -168,7 +181,7 @@ defineExpose({ focusStart });
           </template>
         </UEditorToolbar>
 
-        <UEditorSuggestionMenu :editor="tiptap" :items="cardItems" />
+        <UEditorSuggestionMenu :editor="tiptap" :items="menuItems" />
 
         <!-- Hovered dozens of times a minute, so it moves between blocks instantly. -->
         <UEditorDragHandle

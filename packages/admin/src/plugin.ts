@@ -1,4 +1,9 @@
-import type { CollectionField, IndexedEntry, Role } from '@venda/contract';
+import type {
+  CollectionField,
+  CollectionSummary,
+  IndexedEntry,
+  Role
+} from '@venda/contract';
 import type { Component } from 'vue';
 import type { AdminRuntime } from './runtime';
 
@@ -89,12 +94,63 @@ export interface EntryEdit {
   readonly setPublishedAt: (value: string | null) => void;
 }
 
+/** What an action runs on: one entry, as its copy holds it now. */
+export interface ActionContext {
+  readonly admin: AdminRuntime;
+  readonly collection: CollectionSummary;
+  readonly slug: string;
+  readonly data: Readonly<Record<string, FieldValue>>;
+}
+
+/** A command in an entry's ⋯ menu. A failure it throws is shown beside the entry's actions. */
+export interface AdminAction {
+  readonly id: string;
+  readonly label: string;
+  readonly icon: string;
+  /** The kinds it serves; all of them when left out. */
+  readonly kinds?: ReadonlyArray<CollectionKind>;
+  readonly run: (context: ActionContext) => Promise<void>;
+}
+
+/**
+ * A section of the editor's sidebar. Its component receives `collection` and
+ * `edit` (an EntryEdit), as an editor's does.
+ */
+export interface AdminPanel {
+  readonly id: string;
+  readonly label: string;
+  readonly kinds?: ReadonlyArray<CollectionKind>;
+  readonly load: () => Promise<{ default: Component }>;
+}
+
+/** A block tag's attributes, as the file writes them. */
+export type BlockProps = Readonly<Record<string, FieldValue>>;
+
+/**
+ * A rich-text block, written in files as a block tag such as
+ * `<Callout tone="info">…</Callout>`. Its component receives `props`,
+ * `setProps` and `readonly`; the editor puts the block's own text below it.
+ */
+export interface AdminBlock {
+  readonly id: string;
+  /** The tag's name; one plugin per name. */
+  readonly name: string;
+  readonly label: string;
+  readonly icon: string;
+  /** The attributes a new block starts with. */
+  readonly props: BlockProps;
+  readonly load: () => Promise<{ default: Component }>;
+}
+
 export interface AdminPlugin {
   readonly id: string;
   readonly pages?: ReadonlyArray<AdminPage>;
   readonly views?: ReadonlyArray<AdminView>;
   readonly editors?: ReadonlyArray<AdminEditor>;
   readonly fields?: ReadonlyArray<AdminField>;
+  readonly actions?: ReadonlyArray<AdminAction>;
+  readonly panels?: ReadonlyArray<AdminPanel>;
+  readonly blocks?: ReadonlyArray<AdminBlock>;
 }
 
 /** Everything the installed plugins contribute, checked once at build time. */
@@ -103,7 +159,18 @@ export interface AdminRegistry {
   readonly views: ReadonlyArray<AdminView>;
   readonly editors: ReadonlyArray<AdminEditor>;
   readonly fields: ReadonlyArray<AdminField>;
+  readonly actions: ReadonlyArray<AdminAction>;
+  readonly panels: ReadonlyArray<AdminPanel>;
+  readonly blocks: ReadonlyArray<AdminBlock>;
 }
+
+/** The actions or panels that serve a collection's kind. */
+export const forKind = <
+  T extends { readonly kinds?: ReadonlyArray<CollectionKind> }
+>(
+  items: ReadonlyArray<T>,
+  kind: CollectionKind
+) => items.filter(item => item.kinds?.includes(kind) ?? true);
 
 /** A field's label as config.ts gives it, or its key with a capital. */
 export const fieldLabel = (field: Pick<CollectionField, 'key' | 'label'>) =>
@@ -216,6 +283,15 @@ function claimRoutes(pages: ReadonlyArray<AdminPage>) {
   }
 }
 
+/** Two blocks may not write the same tag. */
+function claimNames(blocks: ReadonlyArray<AdminBlock>) {
+  const names = new Set<string>();
+
+  for (const block of blocks) claim(names, block.name, 'block tag');
+
+  return blocks;
+}
+
 export function registerPlugins(
   plugins: ReadonlyArray<AdminPlugin>
 ): AdminRegistry {
@@ -247,6 +323,23 @@ export function registerPlugins(
       ids,
       plugins.map(each => each.fields),
       'field'
+    ),
+    actions: gather(
+      ids,
+      plugins.map(each => each.actions),
+      'action'
+    ),
+    panels: gather(
+      ids,
+      plugins.map(each => each.panels),
+      'panel'
+    ),
+    blocks: claimNames(
+      gather(
+        ids,
+        plugins.map(each => each.blocks),
+        'block'
+      )
     )
   };
 }

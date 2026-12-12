@@ -23,6 +23,11 @@ const props = defineProps<
     publishAt: string | null;
     busy: boolean;
     error: string;
+    commands: ReadonlyArray<{
+      label: string;
+      icon: string;
+      onSelect: () => void;
+    }>;
   }
 >();
 
@@ -60,6 +65,7 @@ const republish = computed(() => republishesFile(props));
       :is-new="isNew"
       :busy="busy"
       :error="error"
+      :commands="commands"
       @discard="emit('discard')"
       @unpublish="emit('unpublish')"
       @trash="emit('trash')"

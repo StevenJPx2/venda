@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useFieldInputs, type EntryEdit, type FieldValue } from '@venda/admin';
 import type { CollectionField, CollectionSummary } from '@venda/contract';
-import { FieldList } from '@venda/editor-kit';
+import { FieldList, PanelList } from '@venda/editor-kit';
 import { computed } from 'vue';
 import { coverFieldOf } from './cover';
 import { textOf } from './text';
@@ -69,6 +69,8 @@ const setPublishedAt = (value: FieldValue | null) =>
     </UFormField>
 
     <FieldList :fields="panelFields" :edit="edit" />
+
+    <PanelList :collection="collection" :edit="edit" />
   </div>
 </template>
 

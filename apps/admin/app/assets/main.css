@@ -267,6 +267,21 @@ body {
   padding: 0 6px;
 }
 
+/* A block tag: its plugin's controls above its own text. */
+.venda-block {
+  margin-block: 0.8em;
+  padding: 8px 14px 4px;
+  border-left: 3px solid var(--ui-border-accented);
+  border-radius: 4px;
+  background: var(--ui-bg-elevated);
+}
+.venda-block[data-block='Callout'] {
+  border-left-color: var(--ui-primary);
+}
+.venda-block-head {
+  margin-bottom: 4px;
+}
+
 /* Lists: rows reach 12px past the text so their highlight has room, while text
    stays aligned with the heading. A refresh dims the list it will replace. */
 .list-surface {

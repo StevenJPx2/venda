@@ -10,6 +10,7 @@ import {
   type RichTextDoc
 } from '@venda/richtext';
 import { shallowRef, useTemplateRef, watch } from 'vue';
+import { blockHandler, fromEditor, toEditor } from './block';
 import { vendaEditorExtensions } from './extensions';
 
 // Nuxt UI's editor around a document that must survive editing unchanged.
@@ -42,13 +43,14 @@ function load(editor: Editor) {
   const doc = props.modelValue ?? emptyDoc();
 
   emitted = JSON.stringify(props.modelValue);
-  editor.commands.setContent(keepUnknown(doc, schemaOf(editor)), {
+  editor.commands.setContent(keepUnknown(toEditor(doc), schemaOf(editor)), {
     emitUpdate: false
   });
 
   const held = editor.getJSON();
 
-  faithful.value = isRichTextDoc(held) && keepsDocument(doc, restoreKept(held));
+  faithful.value =
+    isRichTextDoc(held) && keepsDocument(doc, fromEditor(restoreKept(held)));
   editor.setEditable(!props.readonly && faithful.value);
   loaded = true;
 }
@@ -81,13 +83,16 @@ watch(
 // The TipTap editor, once it exists, for callers that move the caret.
 defineExpose({ editor: () => editorRef.value?.editor });
 
+// Menu items of kind `vendaBlock` (blockItems) insert an installed block.
+const handlers = { vendaBlock: blockHandler };
+
 // Reads the editor's own document rather than the event's value, so the
 // update is the checked rich-text document the file will hold.
 function onUpdate() {
   const held = editorRef.value?.editor?.getJSON();
 
   if (loaded && faithful.value && isRichTextDoc(held)) {
-    const doc = restoreKept(held);
+    const doc = fromEditor(restoreKept(held));
 
     emitted = JSON.stringify(doc);
     emit('update:modelValue', doc);
@@ -102,6 +107,7 @@ function onUpdate() {
     content-type="json"
     :image="false"
     :extensions="vendaEditorExtensions"
+    :handlers="handlers"
     :placeholder="{ placeholder: placeholder ?? '', mode: 'firstLine' }"
     class="w-full"
     @update:model-value="onUpdate"

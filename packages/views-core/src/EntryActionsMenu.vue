@@ -7,7 +7,16 @@ import {
 } from './entry-actions';
 
 const props = defineProps<
-  EntryActionState & { busy: boolean; error: string }
+  EntryActionState & {
+    busy: boolean;
+    error: string;
+    /** Plugins' actions, after the entry's own. */
+    commands: ReadonlyArray<{
+      label: string;
+      icon: string;
+      onSelect: () => void;
+    }>;
+  }
 >();
 const emit = defineEmits<{ discard: []; unpublish: []; trash: [] }>();
 const confirming = shallowRef<EntryAction | null>(null);
@@ -41,16 +50,17 @@ const definitions = computed(() => ({
       'Its file is removed from the site. Saved edits and ownership are kept. You can restore it as a draft.'
   }
 }));
-const items = computed(() =>
-  entryActions(props).map(kind => ({
+const items = computed(() => [
+  ...entryActions(props).map(kind => ({
     label:
       kind === 'discard' ? 'Discard changes' : definitions.value[kind].label,
     icon: definitions.value[kind].icon,
     onSelect: () => {
       confirming.value = kind;
     }
-  }))
-);
+  })),
+  ...props.commands
+]);
 const dialog = computed(() =>
   confirming.value ? definitions.value[confirming.value] : undefined
 );

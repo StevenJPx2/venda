@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { CollectionSummary, IndexedEntry } from '@venda/contract';
-import { useAdmin } from '@venda/admin';
+import { forKind, useAdmin, useAdminRegistry } from '@venda/admin';
 import { computed, onBeforeUnmount, onMounted } from 'vue';
 import { editStateOf, editStatus } from './edit-status';
 import { useEntryEdit } from './entry-edit';
@@ -69,6 +69,27 @@ const emit = defineEmits<{ fileChanged: [] }>();
 
 const run = (work: () => Promise<void>) => action.perform(work);
 
+// Plugins' actions on this entry, run on what is typed once it is saved.
+const registry = useAdminRegistry();
+const commands = computed(() =>
+  editing.readonly.value
+    ? []
+    : forKind(registry.actions, props.collection.kind).map(command => ({
+        label: command.label,
+        icon: command.icon,
+        onSelect: () =>
+          run(async () => {
+            await editing.flush();
+            await command.run({
+              admin,
+              collection: props.collection,
+              slug: props.slug,
+              data: editing.edit.data
+            });
+          })
+      }))
+);
+
 const writeFile = (work: () => Promise<void>) =>
   run(async () => {
     await work();
@@ -91,6 +112,7 @@ const writeFile = (work: () => Promise<void>) =>
       :publish-at="editing.publishedAt.value"
       :busy="action.busy.value"
       :error="action.error.value"
+      :commands="commands"
       @publish="writeFile(editing.publish)"
       @republish="writeFile(editing.republish)"
       @discard="writeFile(editing.discard)"

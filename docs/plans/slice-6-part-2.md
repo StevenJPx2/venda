@@ -20,12 +20,15 @@ Each ships with one real use in the default preset.
 - **block**: a rich-text block written as a block tag, such as
   `<Callout tone="info">…</Callout>`.
   - `{ id, name, label, icon, props, load }`. `name` is the tag;
-    `props` are its attributes and their defaults. Its component receives
-    `props` and `setProps`, and holds the block's own text.
-  - Editors that write rich text show registered blocks as editable boxes and
-    offer them in the block menu. A tag no plugin registers stays kept,
-    exactly as written.
-  - Use: **Callout**, with a tone (info, warn).
+    `props` are the attributes a new block starts with. Its component
+    receives `props`, `setProps` and `readonly`, and shows the block's
+    controls. The editor puts the block's text below them.
+  - Every block tag is now editable: its text can change and its attributes
+    are kept as written. A tag no plugin registers shows its name instead of
+    controls. Plugins' blocks are offered in the "/" menu.
+  - The editor names the node `vendaBlock`: ProseMirror reads a node named
+    `block` as the `block` group, which dropped every other block.
+  - Use: **Callout**, with a tone (info or warning).
 
 ## The outside plugin
 
@@ -43,7 +46,7 @@ Each ships with one real use in the default preset.
 
 ## Delivery
 
-1. action and Duplicate.
-2. panel and Reading time.
-3. block and Callout.
+1. **Done.** action and Duplicate.
+2. **Done.** panel and Reading time.
+3. **Done.** block and Callout.
 4. The outside plugin, its CI check, and the freeze.

@@ -10,5 +10,23 @@ export default {
       kinds: ['posts', 'pages'],
       load: () => import('./WriterEditor.vue')
     }
+  ],
+  blocks: [
+    {
+      id: 'venda.callout',
+      name: 'Callout',
+      label: 'Callout',
+      icon: 'i-lucide-message-square-warning',
+      props: { tone: 'info' },
+      load: () => import('./CalloutBlock.vue')
+    }
+  ],
+  panels: [
+    {
+      id: 'venda.reading-time',
+      label: 'Reading time',
+      kinds: ['posts', 'pages'],
+      load: () => import('./ReadingTime.vue')
+    }
   ]
 } satisfies AdminPlugin;

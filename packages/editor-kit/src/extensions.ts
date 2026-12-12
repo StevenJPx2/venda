@@ -1,9 +1,11 @@
 // What every Venda rich-text editor adds to Nuxt UI's defaults: superscript,
 // and the kept nodes that carry anything the editor cannot hold, unchanged
 // (@venda/richtext keepUnknown and restoreKept).
-import { Mark, Node } from '@tiptap/vue-3';
+import { Mark, Node, VueNodeViewRenderer } from '@tiptap/vue-3';
 import { KEPT_BLOCK, KEPT_INLINE } from '@venda/richtext';
 import { Option, Schema } from 'effect';
+import { BLOCK_NODE } from './block';
+import BlockView from './BlockView.vue';
 
 /**
  * `superscript` mark (footnote markers, ordinals). StarterKit has none. It must
@@ -79,4 +81,24 @@ const KeptInline = Node.create({
   ]
 });
 
-export const vendaEditorExtensions = [Superscript, KeptBlock, KeptInline];
+const Block = Node.create({
+  name: BLOCK_NODE,
+  group: 'block',
+  content: 'block*',
+  defining: true,
+  draggable: true,
+  addAttributes: () => ({
+    name: { default: 'Block', rendered: false },
+    props: { default: {}, rendered: false }
+  }),
+  parseHTML: () => [],
+  renderHTML: () => ['div', { class: 'venda-block' }, 0],
+  addNodeView: () => VueNodeViewRenderer(BlockView)
+});
+
+export const vendaEditorExtensions = [
+  Superscript,
+  KeptBlock,
+  KeptInline,
+  Block
+];
