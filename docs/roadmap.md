@@ -37,22 +37,22 @@ Status: `[ ]` not started · `[~]` partial · `[x]` done.
 
 ### 2. Content model
 - [x] Collections as folders with a `config.ts` model, read as data; entries as Markdown files
-- [ ] Collections and models edited in the admin (writing `config.ts`)
+- [x] Collections and models edited in the admin (writing `config.ts`)
 - [x] Field types in models: text, textarea, rich text, number, boolean, date, datetime, tags, image, URL, select, relation, JSON
 - [ ] More field types: slug, email, URL, color, multi-select, file, repeater/list, group, blocks
 - [ ] Relations/references between collections (e.g. post → author), both directions
 - [x] Singletons (single-entry collections such as a home page): the `single` kind opens straight into its one entry, created and edited in the admin
 - [ ] Internationalization: locales, translated entries, translated taxonomies
-- [ ] TypeScript type generation from the live schema (CLI)
+- [~] TypeScript type generation (`venda types`, from the content folder's `config.ts` files)
 
 ### 3. Content lifecycle
 - [x] Draft / published status (`draft: true` in the file; future `publishedAt` stays hidden)
 - [x] Draft edits that leave the live version untouched until published (working copy + published file)
 - [ ] Revisions with field comparison and restore (git history plus saves between publishes)
-- [ ] Scheduled publishing and unpublishing (Nitro scheduled tasks)
-- [ ] Preview links for unpublished content, opened on the site
-- [ ] Trash / soft delete, restore, purge after 30 days
-- [ ] Search across collections
+- [~] Scheduled publishing (a future publish date; unpublishing on a date to do)
+- [x] Preview links for unpublished content, opened on the site
+- [~] Trash / soft delete, restore (purge after 30 days to do)
+- [x] Search across collections
 - [ ] Bylines / multiple authors per entry (built on relations, step 5)
 - [ ] Comments with moderation
 
@@ -68,11 +68,11 @@ Status: `[ ]` not started · `[~]` partial · `[x]` done.
 - [ ] Dark-mode and theming hooks for frontends
 
 ### 5. Media library
-- [ ] Uploads to object storage with size limits
-- [ ] Media library screen with search, folders and bulk actions
+- [x] Uploads to object storage with size limits
+- [~] Media library screen with search (folders and bulk actions to do)
 - [ ] Direct uploads via signed URLs; replace file in place
 - [ ] Image transformations (resize, format, quality) and responsive renderers
-- [ ] Alt text, captions, focal point
+- [~] Alt text (captions and focal point to do)
 - [ ] Usage tracking (where each file is referenced)
 - [ ] External media providers
 
@@ -88,13 +88,13 @@ Status: `[ ]` not started · `[~]` partial · `[x]` done.
 
 ### 7. Agents and automation
 - [ ] Built-in MCP server with OAuth and per-token scopes
-- [ ] Content and schema CLI (create, edit, publish, schedule, search, import)
+- [~] Content and schema CLI (init, types, pull, push, import, export, history, entry and site edits; publish and search to do)
 - [ ] Agent skills describing Venda's APIs for coding assistants
 - [ ] Webhooks on content events (rebuild static sites on publish)
 
 ### 8. Plugins
 - [ ] Plugin API: lifecycle hooks, API routes, storage, settings
-- [ ] Admin extensions: pages, dashboard widgets, custom fields, custom blocks
+- [~] Admin extensions: pages, views, editors, fields, actions, panels and blocks (frozen in slice 6; dashboard widgets to do)
 - [ ] Capability manifest approved at install time
 - [ ] Sandboxed execution (Worker isolates)
 - [ ] Plugin CLI: scaffold, test, bundle, publish
@@ -134,7 +134,7 @@ loop. Slice 6 finishes and freezes the plugin API.
 1. Server, file format and read path (architecture slices 0 and 1). **Done.**
 2. Users, roles, sessions, API tokens, because every later feature records who did what (slice 2). **Done.**
 3. Structured rich text editing and the write path (slice 3). **Done.**
-4. The D1 content store with every revision kept, and the agent CLI (pull, push, history, restore); then the content lifecycle: drafts vs live, scheduling, preview, trash, search (slices 4 and 5); then freeze the plugin API and finish the CLI (slices 6 and 7).
+4. The D1 content store with every revision kept, and the agent CLI (pull, push, history, restore); then the content lifecycle: drafts vs live, scheduling, preview, trash, search (slices 4 and 5); then freeze the plugin API and finish the CLI (slices 6 and 7). **Done**, with a first media library.
 5. Content model: new field types, relations, singletons, i18n, typegen.
 6. Media library.
 7. Site structure: taxonomies, menus, widgets, sections, settings, redirects, SEO.
