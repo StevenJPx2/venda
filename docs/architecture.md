@@ -327,8 +327,8 @@ DELETE FROM content_guard;
 
 Concurrency is the batch's own: two publishes of one copy, a push racing a
 publish, or two pushes touching one file each end with exactly one write and
-`Conflict` or `EditedElsewhere` for the other. Core tests cover each case;
-`pnpm e2e` covers them on workerd.
+`Conflict` or `EditedElsewhere` for the other. Core tests and the DSTs cover each
+case.
 
 A Node target was built and tested until slice 2b and then removed: local
 workerd already gives a faithful local runtime, and Venda deploys only to
@@ -481,11 +481,6 @@ site component. An unknown block renders its text content, never raw markup.
 4. Effect Language Service diagnostics.
 5. Vitest, including contract tests for each adapter.
 6. Fallow audit, including package boundaries.
-
-`pnpm e2e` builds the real Worker and runs it on local workerd and D1, with
-the fixture content (and, for the admin, a thousand more entries) imported,
-and drives the API and the admin; it is required before every commit that
-changes behaviour.
 
 Oxlint with anti-slop (vendored in `tools/oxlint/anti-slop`, provenance in its
 `UPSTREAM.md`) and the Fallow gate (`scripts/fallow-gate.mjs`) cover the

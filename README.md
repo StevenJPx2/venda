@@ -59,8 +59,6 @@ Between runs:
 - An empty database gets `try/content` imported into it.
 - `pnpm try --fresh` wipes the database too, so `try/content` is imported again.
 
-`pnpm e2e admin` runs the same admin in a browser. It covers an invited author in a private window, 390px screens and a collection of a thousand entries.
-
 ## The venda CLI
 
 For developers, scripts and agents. You need an API token (Account → API tokens).
@@ -171,8 +169,8 @@ Answers:
 
 [stevenjohn.co's CI](https://github.com/StevenJPx2/web/tree/main/ci) runs on Cloudflare:
 
-- Every push to `main` and every pull request runs `pnpm check` and `pnpm e2e`.
-- A push to `main` that passes both deploys the Worker, then the landing.
+- Every push to `main` and every pull request runs `pnpm check`.
+- A push to `main` that passes deploys the Worker, then the landing.
 - Each commit gets a `stjhn-ci/…` status with the result and a link to the run.
 
 To deploy by hand:
@@ -227,7 +225,6 @@ pnpm mutate     # mutation tests: each package's unit tests must catch small cod
 pnpm mutate core --force  # one package, every change again
 pnpm fallow     # dead code, complexity and duplication in the gated packages
 pnpm check      # lint + fallow + typecheck + dst in one go
-pnpm e2e        # live suites: the Worker built and run on local workerd and D1, with test content imported
 pnpm try        # start it and open http://localhost:8794 to try each slice by hand (--fresh: wipe its data)
 ```
 

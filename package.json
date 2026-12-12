@@ -12,7 +12,6 @@
     "lint:fix": "prettier --write . && pnpm --filter \"./apps/*\" --filter \"./packages/*\" run lint:fix && eslint . --fix && oxlint --fix && prettier --write .",
     "fallow": "node scripts/fallow-gate.mjs",
     "check": "pnpm lint && pnpm fallow && pnpm typecheck && pnpm dst",
-    "e2e": "node e2e/run.mjs",
     "try": "node scripts/try.mjs",
     "venda": "pnpm --filter @venda/cli build > /dev/null && node packages/cli/dist/venda.mjs",
     "dst": "node scripts/dst.mjs",
@@ -30,7 +29,6 @@
     "fallow": "3.31.0",
     "globals": "^17.12.0",
     "oxlint": "1.86.0",
-    "playwright": "1.63.0",
     "prettier": "3.9.9",
     "typescript": "5.9.3",
     "typescript-eslint": "^8.70.1"

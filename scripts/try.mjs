@@ -39,7 +39,7 @@ const CLI_TOKEN = join(DATA, 'cli-token');
 const AGENT_FILE =
   /^\/cli\/agent\/(site\.ts|scratch\.md|[a-z0-9-]+\/(?:config\.ts|[a-z0-9-]+\.mdx?))$/;
 const PORTS = { page: 8794, server: 8805 };
-// Its own build output, so `pnpm e2e` or a manual build cannot replace files this server is serving.
+// Its own build output, so a manual build cannot replace files this server is serving.
 // Throwaway local credentials for the recovery owner, for this machine only.
 const OWNER_ENV = {
   VENDA_OWNER_EMAIL: 'owner@venda.local',

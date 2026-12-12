@@ -174,8 +174,8 @@ localhost-only helpers.
    clean-copy and reader checks.
 3. The screenshot suite and its first images.
 4. The smoke test and its account.
-5. `pnpm dev` in place of `pnpm try`; `try/`, `e2e/`, the pages' tunnel
+5. `pnpm dev` in place of `pnpm try`; `try/`, the pages' tunnel
    route and the helpers `/cli/`, `/files/` and `/compile-mistakes` deleted;
    the README and `docs/architecture.md` updated to match. The `venda`
-   pipeline in `StevenJPx2/web` runs `pnpm ui` in place of `pnpm e2e`, the
+   pipeline in `StevenJPx2/web` runs `pnpm ui`, the
    smoke test after deploys, and the nightly seeds.
