@@ -15,6 +15,7 @@ import { AdminContentHandlers } from './api/content-admin';
 import { ContentFilesHandlers } from './api/content-files';
 import { ContentLifecycleHandlers } from './api/content-lifecycle';
 import { ContentWriteHandlers } from './api/content-write';
+import { ModelsHandlers } from './api/models';
 import { domainRunner, type DomainServices } from './infrastructure';
 
 export class BuildInfo extends Context.Service<
@@ -57,6 +58,7 @@ const ApiRoutes = HttpApiBuilder.layer(VendaApi).pipe(
     ContentWriteHandlers,
     ContentFilesHandlers,
     ContentLifecycleHandlers,
+    ModelsHandlers,
     AuthHandlers,
     UsersHandlers,
     InvitationsHandlers,

@@ -2,7 +2,7 @@
 // A write gathers them into its one batch (files.ts), so these build SQL
 // rather than run it.
 import { modelFrom, type CollectionModel, type Entry } from '@venda/content';
-import { and, eq, ne } from 'drizzle-orm';
+import { and, eq, like, ne, sql } from 'drizzle-orm';
 import { DateTime, Effect, Option, Result, Schema } from 'effect';
 import { contentCollections, contentEntries, contentProblems } from './schema';
 import { sortKey } from './order';
@@ -42,8 +42,8 @@ export const clearProblem = (path: string) =>
     db.delete(contentProblems).where(eq(contentProblems.path, path))
   ]);
 
-/** A collection's model as last indexed, if its config was valid. */
-export const modelOf = (collection: string) =>
+/** A collection's model as last indexed, and its stored JSON, if its config was valid. */
+export const indexedModel = (collection: string) =>
   Effect.gen(function* () {
     const db = yield* Database;
     const [row] = yield* db
@@ -52,11 +52,25 @@ export const modelOf = (collection: string) =>
       .where(eq(contentCollections.slug, collection));
 
     return Option.flatMap(Option.fromNullishOr(row), ({ modelJson }) =>
-      Option.flatMap(decodeJson(modelJson), json =>
-        Result.getSuccess(modelFrom(json))
+      Option.map(
+        Option.flatMap(decodeJson(modelJson), json =>
+          Result.getSuccess(modelFrom(json))
+        ),
+        model => ({ model, json: modelJson })
       )
     );
   });
+
+/** A collection's model as last indexed, if its config was valid. */
+export const modelOf = (collection: string) =>
+  Effect.map(
+    indexedModel(collection),
+    Option.map(found => found.model)
+  );
+
+/** A condition that holds while the index still has the collection's model as `json`. */
+export const sameModel = (collection: string, json: string) =>
+  sql`(SELECT model_json FROM content_collections WHERE slug = ${collection}) IS ${json}`;
 
 export const hasCollection = (collection: string) =>
   Effect.gen(function* () {
@@ -85,11 +99,22 @@ export const saveCollection = (
     ];
   });
 
-/** Takes a collection and its entries out of the index; a write that changes its config indexes them again. */
+/**
+ * Takes a collection, its entries and their problems out of the index; a
+ * write that changes its config indexes them all again.
+ */
 export const dropCollection = (slug: string) =>
   writes(db => [
     db.delete(contentCollections).where(eq(contentCollections.slug, slug)),
-    db.delete(contentEntries).where(eq(contentEntries.collection, slug))
+    db.delete(contentEntries).where(eq(contentEntries.collection, slug)),
+    db
+      .delete(contentProblems)
+      .where(
+        and(
+          like(contentProblems.path, `${slug}/%`),
+          ne(contentProblems.path, `${slug}/config.ts`)
+        )
+      )
   ]);
 
 export const dropEntry = (path: string) =>

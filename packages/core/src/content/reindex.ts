@@ -137,7 +137,8 @@ const slugTaken = (
   Effect.gen(function* () {
     const here = batch.slugs.get(`${collection}/${slug}`);
 
-    if (here !== undefined) return here;
+    // A collection read again settles every slug in this write.
+    if (here !== undefined || batch.models.has(collection)) return here;
 
     const indexed = yield* slugOwner(collection, slug, path);
 
@@ -152,11 +153,15 @@ const indexEntry = Effect.fnUntraced(function* (
   path: string,
   text?: string
 ) {
-  keep(batch, yield* dropEntry(path));
-
-  if (text === undefined) return keep(batch, yield* clearProblem(path));
-
   const collection = path.split('/')[0] ?? '';
+  // A collection read again was dropped whole, with its entries' problems.
+  const whole = batch.models.has(collection);
+
+  if (!whole) keep(batch, yield* dropEntry(path));
+
+  if (text === undefined)
+    return whole || keep(batch, yield* clearProblem(path));
+
   const model = yield* modelFor(batch, collection);
 
   if (model === null)
@@ -189,7 +194,7 @@ const indexEntry = Effect.fnUntraced(function* (
       entry.success,
       model
     ),
-    yield* clearProblem(path)
+    whole ? [] : yield* clearProblem(path)
   );
 });
 

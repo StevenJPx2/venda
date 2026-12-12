@@ -6,11 +6,9 @@ import {
   writeEntry,
   type CollectionModel
 } from '@venda/content';
-import { desc, eq, and } from 'drizzle-orm';
 import { Effect, Option } from 'effect';
-import { Database } from '../database';
 import { fileAt } from './files';
-import { contentRevisions } from './schema';
+import { textAt } from './history';
 import type { WorkRow } from './work-read';
 import type { FileVersion } from './lifecycle-state';
 
@@ -54,25 +52,14 @@ export const trashedFile = (row: WorkRow) =>
     if (row.trashSha === null)
       return yield* Effect.die(new Error('A trashed entry has no file SHA'));
 
-    const db = yield* Database;
-    const [file] = yield* db
-      .select({ text: contentRevisions.text })
-      .from(contentRevisions)
-      .where(
-        and(
-          eq(contentRevisions.path, row.path),
-          eq(contentRevisions.sha, row.trashSha)
-        )
-      )
-      .orderBy(desc(contentRevisions.id))
-      .limit(1);
+    const text = yield* textAt(row.path, row.trashSha);
 
-    if (file?.text === null || file?.text === undefined)
+    if (text === null)
       return yield* Effect.die(
         new Error('A trashed entry has no saved file revision')
       );
 
-    return file.text;
+    return text;
   });
 
 /** Change only public state, keeping all modeled and unknown frontmatter fields. */

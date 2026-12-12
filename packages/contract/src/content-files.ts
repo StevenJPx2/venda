@@ -10,6 +10,7 @@ import {
   EntryTrashed,
   InvalidContent
 } from './content-write';
+import { EntriesDoNotFit } from './models';
 
 const NAME = '[a-z0-9][a-z0-9_-]*';
 
@@ -89,7 +90,8 @@ const writeErrors = [
   Forbidden,
   Conflict,
   InvalidContent,
-  ContentTooLarge
+  ContentTooLarge,
+  EntriesDoNotFit
 ] as const;
 
 export class ContentFilesApi extends HttpApiGroup.make('files')

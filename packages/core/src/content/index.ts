@@ -34,6 +34,15 @@ export { createEntry, type CreateInput } from './create';
 export { getSiteDocument, saveSiteFile } from './site-write';
 
 export {
+  createModel,
+  deleteModel,
+  getModel,
+  saveModel,
+  type ModelSave,
+  type NewCollection
+} from './models';
+
+export {
   getIndexedEntry,
   listCollections,
   listContentProblems,

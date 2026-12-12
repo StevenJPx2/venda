@@ -7,6 +7,7 @@ import {
   Conflict,
   CONTENT_PATH,
   ContentTooLarge,
+  EntriesDoNotFit,
   InvalidContent,
   MAX_CONTENT_BYTES,
   type UserId
@@ -20,6 +21,7 @@ import {
   type AtomicWriteError,
   type SqlWrite
 } from '../database';
+import { followModels } from './model-follow';
 import { reindex, type FileView } from './reindex';
 import { contentFiles } from './schema';
 import { assertActiveFiles, trashGuards, type Revival } from './files-trash';
@@ -61,6 +63,8 @@ interface WriteOptions {
   readonly guards?: ReadonlyArray<SqlWrite>;
   /** More statements for the batch, after the files and index. */
   readonly extra?: ReadonlyArray<SqlWrite>;
+  /** Field renames (old key → new key) for a `config.ts` this write changes. */
+  readonly renames?: Readonly<Record<string, string>>;
 }
 
 /** A batch condition: the whole batch aborts unless `condition` holds. */
@@ -118,22 +122,29 @@ export const fileAt = (path: string) =>
 /** The files as they will be after `changes`: changes first, then the database. */
 const viewWith = (changes: ReadonlyArray<FileChange>): FileView => {
   const changed = new Map(changes.map(change => [change.path, change.text]));
+  // Texts read with a collection's entries, so each is not read again.
+  const read = new Map<string, string>();
 
   return {
-    read: path =>
-      changed.has(path)
-        ? Effect.succeed(changed.get(path) ?? undefined)
-        : Effect.map(fileAt(path), found =>
-            Option.getOrUndefined(Option.map(found, file => file.text))
-          ),
+    read: path => {
+      if (changed.has(path))
+        return Effect.succeed(changed.get(path) ?? undefined);
+      if (read.has(path)) return Effect.succeed(read.get(path));
+
+      return Effect.map(fileAt(path), found =>
+        Option.getOrUndefined(Option.map(found, file => file.text))
+      );
+    },
     entriesOf: collection =>
       Effect.gen(function* () {
         const db = yield* Database;
         const rows = yield* db
-          .select({ path: contentFiles.path })
+          .select({ path: contentFiles.path, text: contentFiles.text })
           .from(contentFiles)
           .where(like(contentFiles.path, `${collection}/%`));
         const paths = new Set(rows.map(row => row.path));
+
+        for (const row of rows) read.set(row.path, row.text);
 
         for (const [path, text] of changed)
           if (path.startsWith(`${collection}/`))
@@ -266,12 +277,14 @@ const readable = (
 /**
  * After a batch was refused: a file that moved is a conflict; a trashed entry
  * or a newer index version answers as itself; otherwise one of the caller's
- * guards, if it had any; otherwise the database failed.
+ * guards, if it had any; otherwise a working record moved under a model
+ * change; otherwise the database failed.
  */
 const refusal = (
   files: ReadonlyArray<Prepared>,
   options: WriteOptions,
   indexedAt: number,
+  followed: boolean,
   error: AtomicWriteError
 ) =>
   Effect.gen(function* () {
@@ -279,8 +292,13 @@ const refusal = (
     yield* assertActiveFiles(files, options.revival);
     yield* checkVersion(indexedAt);
 
-    return (options.guards ?? []).length > 0
-      ? yield* new GuardRefused({ cause: error })
+    if ((options.guards ?? []).length > 0)
+      return yield* new GuardRefused({ cause: error });
+
+    const config = files.find(file => file.path.endsWith('/config.ts'));
+
+    return followed && config
+      ? yield* new Conflict({ path: config.path, sha: config.baseSha })
       : yield* error;
   });
 
@@ -305,6 +323,11 @@ const writeAttempt = Effect.fnUntraced(function* (
 
   yield* readable(files, index.problems, options.mode);
 
+  const follow = yield* followModels(changes, options.renames ?? {});
+
+  if (follow.refused.length)
+    return yield* new EntriesDoNotFit({ entries: follow.refused });
+
   const at = DateTime.formatIso(yield* DateTime.now);
   const atomic = yield* AtomicWrites;
 
@@ -314,14 +337,16 @@ const writeAttempt = Effect.fnUntraced(function* (
       ...trashGuards(changes, options.revival),
       versionGuard(indexedAt),
       ...(options.guards ?? []),
+      ...follow.guards,
       ...files.flatMap(file => fileStatements(file, options, at)),
       ...index.writes,
+      ...follow.writes,
       ...(options.extra ?? []),
       clearGuards
     ])
     .pipe(
       Effect.catchTag('AtomicWriteError', error =>
-        refusal(files, options, indexedAt, error)
+        refusal(files, options, indexedAt, follow.guards.length > 0, error)
       )
     );
 
@@ -338,4 +363,13 @@ export const writeFiles = (
     Effect.catchTag('IndexChanged', error =>
       Effect.fail(new Conflict({ path: error.path, sha: error.sha }))
     )
+  );
+
+/** A write that changes no collection's model, so it moves no working records. */
+export const writeModelFree = (
+  changes: ReadonlyArray<FileChange>,
+  options: WriteOptions
+) =>
+  writeFiles(changes, options).pipe(
+    Effect.catchTag('EntriesDoNotFit', Effect.die)
   );

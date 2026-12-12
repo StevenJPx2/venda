@@ -46,7 +46,8 @@ const create = (run: Run, collection: string, input: CreateInput) =>
     );
   });
 
-const asAdministrator = <A, E>(
+/** Runs `action` for the signed-in person, once shown to be an administrator. */
+export const asAdministrator = <A, E>(
   run: Run,
   action: <U>(
     user: Named<U, UserId>,

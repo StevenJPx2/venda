@@ -129,6 +129,21 @@ Signed in, with the session cookie or `Authorization: Bearer <API token>`:
   - These need permission to publish the entry: administrators, editors, or the author it is assigned to.
   - Each refuses a stale copy revision (`EditedElsewhere`) or file SHA (`Conflict`), and changes nothing.
 
+Collections' models, for administrators:
+
+- `GET /api/admin/models/:collection`: the model as `config.ts` writes it, its SHA, whether the file has comments, and how many entries, saved edits and entries in Trash it has.
+- `PUT /api/admin/models/:collection` (`{ model, baseSha, renames, preview }`): changes the model.
+  - `renames` maps old field keys to new ones. A field missing from the new model is removed, with its values.
+  - A retyped field keeps a value only when it fits the new type. A date gains midnight UTC to become a date and time.
+  - `config.ts`, every entry file holding a changed field, and every saved edit move together, or nothing changes (`Conflict`).
+  - `preview: true` lists what would change and which entries would not fit, and writes nothing.
+  - Entries that would not fit refuse the change (`EntriesDoNotFit`). So does an entry in Trash holding a changed field: restore it first.
+  - A change that rewrites more than about 110 entries is too large for one request (`ModelChangeTooLarge`). Use `venda pull`, edit, `venda push`.
+  - Saving prints `config.ts` again, so its comments are dropped. Its history keeps the old text.
+  - Any write that changes a `config.ts`, such as `venda push`, moves saved edits to the new model the same way, without renames.
+- `POST /api/admin/models` (`{ folder, name, kind }`): adds a collection. Posts and pages start with a title and a body.
+- `DELETE /api/admin/models/:collection` (`{ baseSha }`): deletes a collection with no entries, saved new entries or entries in Trash (`CollectionNotEmpty`).
+
 The content files, for administrators and editors:
 
 - `GET /api/admin/files`: every file's path, SHA and size.

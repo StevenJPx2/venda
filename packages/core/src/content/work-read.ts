@@ -9,13 +9,13 @@ import {
   UserId,
   type EntryRef
 } from '@venda/contract';
-import { readEntry } from '@venda/content';
+import { readEntry, type CollectionModel } from '@venda/content';
 import { and, eq } from 'drizzle-orm';
 import { Effect, Option, Schema } from 'effect';
-import { Database } from '../database';
+import { AtomicWrites, Database } from '../database';
 import { currentShas, fileAt } from './files';
 import { contentEntries, contentWork, contentProblems } from './schema';
-import { modelOf } from './tables';
+import { indexedModel, modelOf, sameModel } from './tables';
 
 export type WorkRow = typeof contentWork.$inferSelect;
 
@@ -31,6 +31,15 @@ export const workKey = (ref: Pick<EntryRef, 'collection' | 'slug'>) =>
     eq(contentWork.slug, ref.slug)
   );
 
+/** A collection's indexed model and its stored JSON, or CollectionNotFound. */
+const indexedOrMissing = (collection: string) =>
+  Effect.flatMap(indexedModel(collection), found =>
+    Option.match(found, {
+      onNone: () => Effect.fail(new CollectionNotFound({ collection })),
+      onSome: Effect.succeed
+    })
+  );
+
 export const modelFor = (ref: EntryRef) =>
   Effect.gen(function* () {
     const model = yield* modelOf(ref.collection);
@@ -44,10 +53,9 @@ export const modelFor = (ref: EntryRef) =>
 export const currentSha = (path: string) =>
   Effect.map(currentShas([path]), shas => shas.get(path) ?? null);
 
-/** The file as a copy starts from it: its fields, and the SHA it was read at. */
-export const snapshot = (ref: EntryRef, path: string) =>
+/** The file as a copy starts from it under `model`: its fields, and the SHA it was read at. */
+const snapshotWith = (model: CollectionModel, ref: EntryRef, path: string) =>
   Effect.gen(function* () {
-    const model = yield* modelFor(ref);
     const found = yield* fileAt(path);
 
     if (Option.isNone(found)) return yield* new EntryNotFound(ref);
@@ -64,12 +72,60 @@ export const snapshot = (ref: EntryRef, path: string) =>
     };
   });
 
+/**
+ * The file as a copy starts from it, and a condition for the update that
+ * stores it: the model it was read with must still be the index's.
+ */
+export const snapshot = (ref: EntryRef, path: string) =>
+  Effect.gen(function* () {
+    const indexed = yield* indexedOrMissing(ref.collection);
+
+    return {
+      file: yield* snapshotWith(indexed.model, ref, path),
+      sameModel: sameModel(ref.collection, indexed.json)
+    };
+  });
+
 export const workOf = (ref: EntryRef) =>
   Effect.gen(function* () {
     const db = yield* Database;
     const [row] = yield* db.select().from(contentWork).where(workKey(ref));
 
     return row;
+  });
+
+/**
+ * A record read from the file, stored only while the index still has the
+ * model it was read with: a model change rewrites every record it finds,
+ * so one read under the old model must not appear after it.
+ */
+const openFromFile = (ref: EntryRef, path: string) =>
+  Effect.gen(function* () {
+    const indexed = yield* indexedOrMissing(ref.collection);
+    const file = yield* snapshotWith(indexed.model, ref, path);
+    const atomic = yield* AtomicWrites;
+
+    yield* atomic.run([
+      {
+        sql: `INSERT INTO content_work (collection, slug, path, base_sha, data_json, extra_json, published_at)
+          SELECT ?, ?, ?, ?, ?, ?, ?
+          WHERE (SELECT model_json FROM content_collections WHERE slug = ?) IS ?
+          ON CONFLICT DO NOTHING`,
+        params: [
+          ref.collection,
+          ref.slug,
+          path,
+          file.baseSha,
+          file.dataJson,
+          file.extraJson,
+          file.publishedAt,
+          ref.collection,
+          indexed.json
+        ]
+      }
+    ]);
+
+    return yield* workOf(ref);
   });
 
 /** Initializes an editable file's operational record without marking it dirty. */
@@ -100,17 +156,13 @@ export const openWork = (ref: EntryRef) =>
 
     if (!indexed) return yield* new EntryNotFound(ref);
 
-    const file = yield* snapshot(ref, indexed.path);
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      const row = yield* openFromFile(ref, indexed.path);
 
-    yield* db
-      .insert(contentWork)
-      .values({ ...ref, path: indexed.path, ...file })
-      .onConflictDoNothing();
-    const row = yield* workOf(ref);
+      if (row) return row;
+    }
 
-    if (!row) return yield* Effect.die(new Error('Working record disappeared'));
-
-    return row;
+    return yield* Effect.die(new Error('The model kept changing'));
   });
 
 /** A clean record follows outside changes, but every refresh raises its revision. */
@@ -121,7 +173,7 @@ export const freshWork = (ref: EntryRef) =>
 
     if (row.dirty || sha === row.baseSha || sha === null) return row;
 
-    const file = yield* snapshot(ref, row.path);
+    const { file, sameModel: unchanged } = yield* snapshot(ref, row.path);
     const db = yield* Database;
     const [updated] = yield* db
       .update(contentWork)
@@ -130,7 +182,8 @@ export const freshWork = (ref: EntryRef) =>
         and(
           workKey(ref),
           eq(contentWork.revision, row.revision),
-          eq(contentWork.dirty, false)
+          eq(contentWork.dirty, false),
+          unchanged
         )
       )
       .returning();

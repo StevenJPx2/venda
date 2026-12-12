@@ -41,7 +41,10 @@ export const revisionText = <A>(
   path: string,
   sha: string,
   _proof: CanEditFiles<A>
-) =>
+) => textAt(path, sha);
+
+/** The text a file had at `sha`, or null when it never had that version. */
+export const textAt = (path: string, sha: string) =>
   Effect.gen(function* () {
     const db = yield* Database;
     const [row] = yield* db

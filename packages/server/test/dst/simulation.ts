@@ -100,7 +100,7 @@ export class Simulation {
     void started
       .then(task)
       .catch((error: Error) => {
-        this.fail(error.stack ?? error.message);
+        this.fail(error.stack ?? error.message ?? JSON.stringify(error));
       })
       .finally(() => {
         this.#live.delete(name);

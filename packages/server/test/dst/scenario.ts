@@ -21,6 +21,7 @@ const EXPECTED_INVALID = [/^There are no changes to publish$/];
 
 const Copy = Schema.Struct({
   slug: Schema.String,
+  data: Schema.Record(Schema.String, Schema.Json),
   revision: Schema.Number,
   currentSha: Schema.NullOr(Schema.String)
 });
@@ -42,6 +43,57 @@ const Written = Schema.Struct({
   )
 });
 const Site = Schema.Struct({ sha: Schema.NullOr(Schema.String) });
+const ModelDoc = Schema.Struct({
+  model: Schema.Record(Schema.String, Schema.Json),
+  sha: Schema.String
+});
+const ModelChange = Schema.Struct({ sha: Schema.NullOr(Schema.String) });
+const fieldsOf = Schema.decodeUnknownSync(
+  Schema.Record(Schema.String, Schema.Record(Schema.String, Schema.Json))
+);
+
+// The journal's optional field, which the modeler adds, renames, retypes and removes.
+const OPTIONAL = ['summary', 'excerpt'];
+
+type Fields = Record<string, Readonly<Record<string, Schema.Json>>>;
+
+/** The fields with `from` renamed to `to`, in the same place. */
+const renamed = (fields: Fields, from: string, to: string): Fields =>
+  Object.fromEntries(
+    Object.entries(fields).map(([key, field]) => [
+      key === from ? to : key,
+      field
+    ])
+  );
+
+/** One change to the journal's model: the optional field comes and goes, or a label changes. */
+function nextFields(fields: Fields, choice: number, action: number) {
+  const field = OPTIONAL.find(key => Object.hasOwn(fields, key));
+
+  if (field === undefined)
+    return { fields: { ...fields, summary: { type: 'text' } }, renames: {} };
+
+  const other = field === 'summary' ? 'excerpt' : 'summary';
+  const type = fields[field]?.type === 'text' ? 'textarea' : 'text';
+  const rest = Object.fromEntries(
+    Object.entries(fields).filter(([key]) => key !== field)
+  );
+
+  if (choice === 0) return { fields: rest, renames: {} };
+  if (choice === 1)
+    return {
+      fields: renamed(fields, field, other),
+      renames: { [field]: other }
+    };
+  if (choice === 2)
+    return { fields: { ...fields, [field]: { type } }, renames: {} };
+
+  return {
+    fields: { ...fields, title: { ...fields.title, label: `Title ${action}` } },
+    renames: {}
+  };
+}
+
 const PublicEntry = Schema.Struct({
   collection: Schema.String,
   slug: Schema.String,
@@ -125,7 +177,7 @@ class Tab {
     this.#keep(
       await this.#call(`${entry(copy.slug)}/copy`, 'PUT', {
         revision: copy.revision,
-        data: { title: `${this.#person.name} ${action}` },
+        data: { ...copy.data, title: `${this.#person.name} ${action}` },
         publishedAt: null
       })
     );
@@ -188,6 +240,7 @@ export class Scenario {
   readonly #tabs: number;
   readonly #scripts: number;
   readonly #clis: number;
+  readonly #modelers: number;
   #secret = '';
   readonly #disabled = new Set<string>();
 
@@ -200,6 +253,7 @@ export class Scenario {
     this.#tabs = 1 + random.int(5);
     this.#scripts = random.int(3);
     this.#clis = random.int(3);
+    this.#modelers = random.int(3);
   }
 
   get sim(): Simulation {
@@ -358,6 +412,11 @@ export class Scenario {
       this.#repeat(action => this.#admin(owner, action))
     );
     this.sim.spawn('reader', () => this.#repeat(() => this.#reader()));
+
+    for (let modeler = 0; modeler < this.#modelers; modeler++)
+      this.sim.spawn(`modeler${modeler}`, () =>
+        this.#repeat(action => this.#model(owner, action))
+      );
   }
 
   async #repeat(action: (index: number) => Promise<void>) {
@@ -464,6 +523,82 @@ export class Scenario {
     else this.#disabled.delete(person.id);
   }
 
+  /** Settings → Collections: changes the journal's model, or adds and deletes an empty collection. */
+  async #model(owner: string, action: number) {
+    if (this.sim.random.chance(0.25)) return this.#notes(owner);
+
+    const path = `/admin/models/${COLLECTION}`;
+    const { model, sha } = read(
+      ModelDoc,
+      await this.call([200], path, { cookie: owner })
+    );
+    const next = nextFields(
+      fieldsOf(model.fields),
+      this.sim.random.int(4),
+      action
+    );
+    const saved = await this.call([200, 409, 422], path, {
+      method: 'PUT',
+      cookie: owner,
+      body: {
+        model: { ...model, fields: next.fields },
+        renames: next.renames,
+        baseSha: sha,
+        preview: this.sim.random.chance(0.2)
+      }
+    });
+    const after = saved.status === 200 ? read(ModelChange, saved).sha : null;
+
+    if (after !== null && after !== sha)
+      this.checks.confirmed.push({
+        path: `${COLLECTION}/config.ts`,
+        sha: after,
+        parentSha: sha,
+        by: this.sim.current
+      });
+  }
+
+  /** Adds the empty notes collection, or deletes it again. */
+  async #notes(owner: string) {
+    const path = 'notes/config.ts';
+    const found = await this.call([200, 404], '/admin/models/notes', {
+      cookie: owner
+    });
+
+    if (found.status === 404) {
+      const made = await this.call([200, 409], '/admin/models', {
+        method: 'POST',
+        cookie: owner,
+        body: { folder: 'notes', name: 'Notes', kind: 'records' }
+      });
+
+      if (made.status === 200)
+        this.checks.confirmed.push({
+          path,
+          sha: read(ModelDoc, made).sha,
+          parentSha: null,
+          by: this.sim.current
+        });
+
+      return;
+    }
+
+    const { sha } = read(ModelDoc, found);
+    const gone = await this.call([200, 404, 409], '/admin/models/notes', {
+      method: 'DELETE',
+      cookie: owner,
+      body: { baseSha: sha }
+    });
+
+    if (gone.status === 200)
+      this.checks.confirmed.push({
+        path,
+        sha: null,
+        parentSha: sha,
+        by: this.sim.current
+      });
+  }
+
   /** Imports a folder holding new versions of a few entries. */
   async #import(owner: string, action: number) {
     const slugs = new Set(
@@ -478,7 +613,7 @@ export class Scenario {
       body: {
         files: [...slugs].map(slug => ({
           path: `${COLLECTION}/${slug}.md`,
-          text: `---\ntitle: imported ${action}\n---\n\nBody.\n`
+          text: `---\ntitle: imported ${action}\nsummary: imported ${action}\n---\n\nBody.\n`
         }))
       }
     });

@@ -57,6 +57,9 @@ const ModelInput = Schema.Struct({
   fields: Schema.Record(Schema.String, FieldSchema)
 });
 
+/** A model as `config.ts` spells it out. */
+export type ModelInput = typeof ModelInput.Type;
+
 /** A collection's model with its title and body fields resolved. */
 export interface CollectionModel extends Omit<
   typeof ModelInput.Type,

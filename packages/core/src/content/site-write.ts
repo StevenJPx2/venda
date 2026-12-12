@@ -17,7 +17,7 @@ import {
 import { Effect, Option, Result } from 'effect';
 import type { IsAdministrator } from '../auth/proofs/is-administrator';
 import { authorOf } from './author';
-import { fileAt, writeFiles } from './files';
+import { fileAt, writeModelFree } from './files';
 import { SITE_PATH } from './site';
 
 export interface SiteInput {
@@ -72,7 +72,7 @@ export const saveSiteFile = <A>(
     if (Result.isFailure(settings))
       return yield* new InvalidContent({ message: settings.failure });
 
-    yield* writeFiles(
+    yield* writeModelFree(
       [
         {
           path: SITE_PATH,

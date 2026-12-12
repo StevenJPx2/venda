@@ -1,6 +1,7 @@
 # Slice 6, part 1: the model editor
 
-Status: **proposed**.
+Status: **in progress**; the API and its simulation are built (step 1). The
+admin screen (step 2) is next.
 
 Administrators define collections and their fields in the admin, the way
 Directus's Data Model screen works, but the result is the same
@@ -28,38 +29,42 @@ in part 2.
 ## Saving
 
 - The editor sends the whole new model, the `config.ts` SHA it was read at,
-  and the field operations: rename `a` to `b`, remove `x`, retype `y`.
-  - Operations are explicit because a rename cannot be told apart from a
-    removal plus a new field by comparing models.
+  and its renames (old key to new key).
+  - Renames are explicit because a rename cannot be told apart from a
+    removal plus a new field by comparing models. Any other field missing
+    from the new model is removed.
 - Before saving, a preview shows what will change. For example: "Renames
-  `excerpt` in 23 entries, 2 with saved edits and 1 in Trash." It uses the
-  same endpoint with `preview: true`, and nothing is written.
+  `excerpt` in 23 entries, 2 with saved edits." It uses the same endpoint
+  with `preview: true`, and nothing is written.
 - `config.ts` and every affected entry change in one write, or nothing
   changes:
-  - Each entry file is rewritten: renamed keys, removed values dropped,
-    retyped values converted.
-  - Saved edits in `content_work` are rewritten the same way. Their revision
-    goes up, so an editor open on that entry gets `EditedElsewhere` and
-    reloads, instead of saving old keys.
-  - Trashed entries are converted too. Their kept version gets a new
-    revision, and `trash_sha` points at it, so restore still fits the model.
+  - Each entry file holding a changed field is rewritten: renamed keys,
+    removed values dropped, retyped values converted.
+  - Saved edits in `content_work` are rewritten the same way, and clean copies
+    follow their files. This happens for any write that changes a
+    `config.ts`, from the CLI or an import too (without renames there). Their revision goes up, so an editor open on that
+    entry gets `EditedElsewhere` and reloads, instead of saving old keys.
+  - Entries in Trash keep their file as it was. One holding a changed field
+    refuses the change until it is restored.
   - The index is rebuilt in the same batch, as with every write.
-  - The write is guarded by the `config.ts` SHA, each entry's SHA and each
-    working record's revision. Anything that moved refuses the whole write
-    with `Conflict` or `EditedElsewhere`, and the editor offers to reload.
-- D1 allows 1,000 queries per Worker invocation (Workers Paid), so a write
-  has a measured cap on the entries it touches.
-  - A change over the cap is refused with `ModelChangeTooLarge`, naming the
-    count and the cap.
+  - The write holds only while the collection's files and working records are
+    as they were read. Anything that moved refuses the whole write with
+    `Conflict`, and the editor offers to reload.
+  - An autosave or a copy opened while the model changes is refused or read
+    again, so no saved edit keeps an old key.
+- D1 allows 1,000 queries per Worker invocation (Workers Paid). Reading a
+  collection again costs about one query per entry, and rewriting an entry
+  about six.
+  - The simulation measured about 700 queries for a rename across 114
+    entries. A change is refused over a budget of 900 (about 110 rewritten
+    entries) with `ModelChangeTooLarge`, naming the count and the limit.
   - The message points to the CLI: `venda pull`, edit, `venda push`.
-  - Adding a field, or editing labels, help or options, touches no entries
-    and has no cap.
-- Retyping converts only where the meaning is kept:
-  - `text` and `textarea` both ways; `text` to `url`; `date` to `datetime`.
-  - `text` to `select` when every value is one of the options.
-  - `number`, `boolean` and the others only when no entry has a value.
-  - Anything else is refused, listing the entries whose values would not
-    convert.
+  - Labels, help and options rewrite no entries, so they fit up to about 850
+    entries.
+- Retyping keeps a value only when it fits the new type; a date gains
+  midnight UTC to become a date and time. A field cannot change to or from
+  rich text while entries have a value. Anything else is refused, listing
+  the entries whose values would not fit (`EntriesDoNotFit`).
 - The rich-text field is the file's body, so renaming it changes only
   `config.ts`. Removing it drops every body, and the preview says so in
   plain words.
@@ -73,35 +78,36 @@ in part 2.
 
 ## Concurrency
 
-The simulation tests (`docs/plans/testing.md`) gain an administrator actor
-that creates, edits and deletes collections. Its runs cover each of these
-pairs, and each also has a named test:
+The simulation tests (`docs/plans/testing.md`) have a modeler actor that
+adds, renames, retypes and removes the journal's optional field, changes a
+label, and creates and deletes an empty collection. Its runs cover these
+pairs:
 
-- Two model saves from two tabs: the second gets `Conflict`.
+- Two model saves from two administrators: the second gets `Conflict`.
 - A model save and an autosave on an affected entry: one wins, and the other
   is refused. No saved edit keeps an old key.
 - A model save and a publish, unpublish, trash or restore of an affected
   entry.
-- A model save and a `venda push` touching the same entries or `config.ts`.
+- A model save and a `venda push` or a script touching the same entries.
 - A model save and an import.
-- A delete of an empty collection while an entry is created in it: the
-  delete is refused.
+
+Not covered yet: deleting a collection while an entry is created in it.
 
 ## Delivery
 
-1. Contract and core: the API below, `printCollectionConfig` in
-   `@venda/content` (round-trip tested against every `config.ts` in the
-   repo), the rewrite and its guards behind an `IsAdministrator` proof, and
-   the model actor in the simulation, with the D1 limit check proving the
-   cap.
+1. **Done.** Contract and core: the API below, `printCollectionConfig` in
+   `@venda/content` (every printed file is read back by the index in the
+   same write), the rewrite and its guards behind an `IsAdministrator`
+   proof, and the modeler actor in the simulation, with the D1 limit check
+   measuring the cap.
 
    ```sh
    GET    /api/admin/models/blog
    # → { model, sha, hasComments: true, entries: 23, saved: 2, trashed: 1 }
    PUT    /api/admin/models/blog
    #   { "model": {…}, "baseSha": "3f2a…", "preview": true,
-   #     "operations": [{ "rename": "excerpt", "to": "summary" }] }
-   # → { files: 24, entries: ["blog/hello.md", …], refused: [] }
+   #     "renames": { "excerpt": "summary" } }
+   # → { sha: null, entries: ["blog/hello.md", …], saved: 2, trashed: 0, refused: [] }
    POST   /api/admin/models      { "folder": "events", "name": "Events", "kind": "records" }
    DELETE /api/admin/models/events   { "baseSha": "9c1e…" }
    ```

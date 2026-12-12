@@ -1,5 +1,6 @@
 import type { Named } from '@gdp-ts/core';
 import {
+  CollectionNotFound,
   EditedElsewhere,
   InvalidContent,
   Conflict,
@@ -9,17 +10,17 @@ import {
 import { MAX_CONTENT_BYTES, ContentTooLarge } from '@venda/contract';
 import { checkEntryData } from '@venda/content';
 import { and, eq } from 'drizzle-orm';
-import { DateTime, Effect, Result, Schema } from 'effect';
+import { DateTime, Effect, Option, Result, Schema } from 'effect';
 import { canPublishEntry } from '../auth/proofs/can-publish-entry';
 import type { CanEditEntry } from '../auth/proofs/can-edit-entry';
 import type { CanAssignOwner } from '../auth/proofs/can-assign-owner';
 import { Database } from '../database';
 import { users } from '../auth/schema';
 import { contentWork } from './schema';
+import { indexedModel, sameModel } from './tables';
 import {
   currentSha,
   freshWork,
-  modelFor,
   openWork,
   presentWork,
   snapshot,
@@ -79,6 +80,16 @@ export const saveWorkingCopy = <U, E>(
   proof: CanEditEntry<U, E>
 ) =>
   Effect.gen(function* () {
+    // The update below holds only while this is still the index's model.
+    const indexed = Option.getOrUndefined(
+      yield* indexedModel(entry.value.collection)
+    );
+
+    if (indexed === undefined)
+      return yield* new CollectionNotFound({
+        collection: entry.value.collection
+      });
+
     const row = yield* openWork(entry.value);
 
     yield* revisionIs(row, input.revision);
@@ -86,8 +97,11 @@ export const saveWorkingCopy = <U, E>(
     if (!withinLimit(JSON.stringify(input)))
       return yield* new ContentTooLarge();
 
-    const model = yield* modelFor(entry.value);
-    const checked = checkEntryData(model, input.data, input.publishedAt);
+    const checked = checkEntryData(
+      indexed.model,
+      input.data,
+      input.publishedAt
+    );
 
     if (Result.isFailure(checked))
       return yield* new InvalidContent({ message: checked.failure });
@@ -101,7 +115,13 @@ export const saveWorkingCopy = <U, E>(
         dataJson: JSON.stringify(input.data),
         publishedAt: input.publishedAt
       })
-      .where(idleRevision(entry.value, row.revision))
+      // A model change meanwhile may have moved fields this data still uses.
+      .where(
+        and(
+          idleRevision(entry.value, row.revision),
+          sameModel(entry.value.collection, indexed.json)
+        )
+      )
       .returning();
 
     if (!saved) return yield* failedUpdate(entry.value);
@@ -142,7 +162,10 @@ export const discardWorkingCopy = <U, E>(
       return gone ? null : yield* failedUpdate(entry.value);
     }
 
-    const file = yield* snapshot(entry.value, row.path);
+    const { file, sameModel: unchanged } = yield* snapshot(
+      entry.value,
+      row.path
+    );
     const [saved] = yield* db
       .update(contentWork)
       .set({
@@ -150,7 +173,7 @@ export const discardWorkingCopy = <U, E>(
         ...(yield* touched(user, revision)),
         dirty: false
       })
-      .where(idleRevision(entry.value, revision))
+      .where(and(idleRevision(entry.value, revision), unchanged))
       .returning();
 
     if (!saved) return yield* failedUpdate(entry.value);
@@ -171,7 +194,10 @@ export const rebaseWorkingCopy = <U, E>(
 
     yield* revisionIs(row, revision);
 
-    const file = yield* snapshot(entry.value, row.path);
+    const { file, sameModel: unchanged } = yield* snapshot(
+      entry.value,
+      row.path
+    );
 
     if (file.baseSha !== sha)
       return yield* new Conflict({ path: row.path, sha: file.baseSha });
@@ -184,7 +210,7 @@ export const rebaseWorkingCopy = <U, E>(
         extraJson: file.extraJson,
         ...(yield* touched(user, revision))
       })
-      .where(idleRevision(entry.value, revision))
+      .where(and(idleRevision(entry.value, revision), unchanged))
       .returning();
 
     if (!saved) return yield* failedUpdate(entry.value);

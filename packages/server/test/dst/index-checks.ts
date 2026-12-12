@@ -51,14 +51,18 @@ const cleanRows = Schema.decodeUnknownSync(
   )
 );
 
-const fileRows = Schema.decodeUnknownSync(
+const savedRows = Schema.decodeUnknownSync(
   Schema.Array(
     Schema.Struct({
       path: Schema.String,
-      sha: Schema.String,
-      text: Schema.String
+      collection: Schema.String,
+      data_json: Schema.String
     })
   )
+);
+
+const dataOf = Schema.decodeUnknownSync(
+  Schema.fromJsonString(Schema.Record(Schema.String, Schema.Json))
 );
 
 const versionRows = Schema.decodeUnknownSync(
@@ -140,7 +144,8 @@ export class IndexChecks {
     return [
       ...this.#collections(models),
       ...this.#entries(files, models),
-      ...this.#clean(models, revisions)
+      ...this.#clean(models, revisions),
+      ...this.#saved(models)
     ];
   }
 
@@ -252,6 +257,26 @@ export class IndexChecks {
     return problems;
   }
 
+  /** Saved edits use only their model's fields: a model change moves them along. */
+  #saved(models: ReadonlyMap<string, Model>): Array<string> {
+    return savedRows(
+      this.#all(
+        "SELECT path, collection, data_json FROM content_work WHERE status = 'active' AND dirty = 1"
+      )
+    ).flatMap(row => {
+      const fields = models.get(row.collection)?.model.fields ?? {};
+      const old = Object.keys(dataOf(row.data_json)).find(
+        key => !Object.hasOwn(fields, key)
+      );
+
+      return old === undefined
+        ? []
+        : [
+            `${row.path}'s saved edits still use "${old}", which its model does not have`
+          ];
+    });
+  }
+
   /** The latest revision's id: reads between two marks saw the files as they were then. */
   mark(): number {
     return markRows(
@@ -274,15 +299,31 @@ export class IndexChecks {
     to: number
   ): boolean {
     const path = `${entry.collection}/${entry.slug}.md`;
-    const config = fileRows(
-      this.#db
-        .prepare('SELECT path, sha, text FROM content_files WHERE path = ?')
-        .all(`${entry.collection}/config.ts`)
-    )[0];
-    const model =
-      config === undefined
-        ? null
-        : this.#expected.model(config.path, config.sha, config.text);
+    const models = this.#modelsBetween(
+      `${entry.collection}/config.ts`,
+      from,
+      to
+    );
+    const seen = this.#versionsBetween(path, from, to);
+
+    return seen.some(version =>
+      models.some(model => {
+        const read =
+          version.sha === null || version.text === null
+            ? null
+            : this.#expected.entry(model, path, version.sha, version.text);
+
+        return (
+          read !== null &&
+          !read.draft &&
+          canonical(read.data) === canonical(entry.data)
+        );
+      })
+    );
+  }
+
+  /** A file's versions from the one current at `from` to the last written by `to`. */
+  #versionsBetween(path: string, from: number, to: number) {
     const versions = versionRows(
       this.#db
         .prepare(
@@ -291,26 +332,21 @@ export class IndexChecks {
         .all(path, to)
     );
     const current = versions.findLastIndex(version => version.id <= from);
-    const seen = versions.slice(Math.max(current, 0));
 
-    if (config === undefined || model === null) return false;
+    return versions.slice(Math.max(current, 0));
+  }
 
-    return seen.some(version => {
-      const read =
+  /** Every valid model a collection had between the marks: a model change may land while a reader reads. */
+  #modelsBetween(path: string, from: number, to: number): Model[] {
+    return this.#versionsBetween(path, from, to).flatMap(version => {
+      const model =
         version.sha === null || version.text === null
           ? null
-          : this.#expected.entry(
-              { sha: config.sha, model },
-              path,
-              version.sha,
-              version.text
-            );
+          : this.#expected.model(path, version.sha, version.text);
 
-      return (
-        read !== null &&
-        !read.draft &&
-        canonical(read.data) === canonical(entry.data)
-      );
+      return version.sha === null || model === null
+        ? []
+        : [{ sha: version.sha, model }];
     });
   }
 }

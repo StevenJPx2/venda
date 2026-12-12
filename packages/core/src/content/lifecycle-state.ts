@@ -78,5 +78,8 @@ export const lifecycleRefusal = (
     if (model) yield* fileStill(model.path, model.sha);
     if (otherPath) yield* fileStill(otherPath, null);
 
+    // The model changed and changed back (a rename undone) while this wrote.
+    if (model) return yield* new Conflict({ path: model.path, sha: model.sha });
+
     return yield* new AtomicWriteError({ cause: error.cause });
   });

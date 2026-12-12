@@ -1,4 +1,11 @@
-export { modelFrom, readCollectionConfig, readSiteConfig } from './config';
+export {
+  checkModel,
+  hasComments,
+  modelFrom,
+  readCollectionConfig,
+  readCollectionDefinition,
+  readSiteConfig
+} from './config';
 
 export {
   entryPath,
@@ -18,14 +25,17 @@ export {
   KINDS,
   RESERVED_KEYS,
   type CollectionModel,
-  type Field
+  type Field,
+  type ModelInput
 } from './model';
 
 export { siteFrom, type SiteSettings } from './site';
 
-export { printSiteConfig } from './print';
+export { printCollectionConfig, printSiteConfig } from './print';
 
 export { checkEntryData } from './entry-data';
+
+export { fieldSources, moveData, type FieldSources } from './model-change';
 
 export { docToMarkdown } from './to-markdown';
 

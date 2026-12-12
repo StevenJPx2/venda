@@ -12,6 +12,7 @@ const limitFor = (url: string) => {
     return MAX_WRITE_BYTES;
 
   return path.startsWith('/api/admin/collections/') ||
+    path.startsWith('/api/admin/models') ||
     path === '/api/admin/site'
     ? MAX_CONTENT_BYTES
     : undefined;

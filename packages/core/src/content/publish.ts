@@ -21,7 +21,7 @@ import {
 import { Effect, Result } from 'effect';
 import type { CanPublishEntry } from '../auth/proofs/can-publish-entry';
 import { authorOf } from './author';
-import { guard, writeFiles } from './files';
+import { guard, writeModelFree } from './files';
 import { lifecycleRefusal, modelGuard } from './lifecycle-state';
 import { lifecycleModel } from './lifecycle-file';
 
@@ -81,7 +81,7 @@ export const publishWorkingCopy = <U, E>(
     const where = 'collection = ? AND slug = ? AND revision = ?';
     const at = [row.collection, row.slug, row.revision];
 
-    yield* writeFiles(
+    yield* writeModelFree(
       [{ path: row.path, text: file.text, baseSha: row.baseSha }],
       {
         author: yield* authorOf(user.value),

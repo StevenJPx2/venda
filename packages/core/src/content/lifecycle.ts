@@ -12,7 +12,7 @@ import { checkEntryData, type Entry } from '@venda/content';
 import { Result } from 'effect';
 import type { CanPublishEntry } from '../auth/proofs/can-publish-entry';
 import { authorOf } from './author';
-import { guard, writeFiles } from './files';
+import { guard, writeModelFree } from './files';
 import {
   currentEntryFile,
   fileWithState,
@@ -85,7 +85,7 @@ export const setEntryVisibility = <U, E>(
     if (file.wasDraft === (visibility === 'draft'))
       return yield* presentWork(row, true);
 
-    yield* writeFiles(
+    yield* writeModelFree(
       [{ path: row.path, text: file.text, baseSha: current.sha }],
       {
         author: yield* authorOf(user.value),
@@ -114,7 +114,7 @@ export const trashEntry = <U, E>(
     const file = yield* currentEntryFile(row, input.sha);
     const at = DateTime.formatIso(yield* DateTime.now);
 
-    yield* writeFiles([{ path: row.path, text: null, baseSha: file.sha }], {
+    yield* writeModelFree([{ path: row.path, text: null, baseSha: file.sha }], {
       author: yield* authorOf(user.value),
       message: `Trash ${row.collection}/${row.slug}`,
       mode: 'keep',
@@ -192,27 +192,30 @@ export const restoreEntry = <U, E>(
         message: 'The trashed file has no saved version'
       });
 
-    yield* writeFiles([{ path: row.path, text: file.text, baseSha: null }], {
-      author: yield* authorOf(user.value),
-      message: `Restore ${row.collection}/${row.slug} as draft`,
-      mode: 'strict',
-      revival: { path: row.path, revision },
-      guards: [
-        workGuard(row),
-        modelGuard(model),
-        guard('NOT EXISTS (SELECT 1 FROM content_files WHERE path = ?)', [
-          other
-        ])
-      ],
-      extra: [
-        followFile(row, row.trashSha, file.sha, file.entry),
-        {
-          sql: `UPDATE content_work SET status = 'active', trash_sha = NULL,
+    yield* writeModelFree(
+      [{ path: row.path, text: file.text, baseSha: null }],
+      {
+        author: yield* authorOf(user.value),
+        message: `Restore ${row.collection}/${row.slug} as draft`,
+        mode: 'strict',
+        revival: { path: row.path, revision },
+        guards: [
+          workGuard(row),
+          modelGuard(model),
+          guard('NOT EXISTS (SELECT 1 FROM content_files WHERE path = ?)', [
+            other
+          ])
+        ],
+        extra: [
+          followFile(row, row.trashSha, file.sha, file.entry),
+          {
+            sql: `UPDATE content_work SET status = 'active', trash_sha = NULL,
           trashed_at = NULL, trashed_by = NULL WHERE collection = ? AND slug = ?`,
-          params: [row.collection, row.slug]
-        }
-      ]
-    }).pipe(
+            params: [row.collection, row.slug]
+          }
+        ]
+      }
+    ).pipe(
       Effect.catchTag('GuardRefused', error =>
         lifecycleRefusal(ref.value, revision, error, model, other)
       )

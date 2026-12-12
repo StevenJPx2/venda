@@ -5,11 +5,22 @@
 //
 // Each is parsed, never executed: anything that is not plain data is rejected
 // with its line, so the server can read repository files safely.
-import { parse, type AnyNode, type CallExpression, type Program } from 'acorn';
+import {
+  parse,
+  type AnyNode,
+  type CallExpression,
+  type Comment,
+  type Program
+} from 'acorn';
 import { Effect, Option, Result, Schema } from 'effect';
 import { InvalidConfig } from './errors';
 import { literal, type Json } from './literal';
-import { decodeModelInput, resolveModel, type CollectionModel } from './model';
+import {
+  decodeModelInput,
+  resolveModel,
+  type CollectionModel,
+  type ModelInput
+} from './model';
 import { siteFrom, type SiteSettings } from './site';
 
 type Located<T> = Result.Result<
@@ -128,13 +139,22 @@ const readDefinition = <T>(
     return checked.success;
   });
 
-/** A model from its JSON form (as the index stores it), checked the same way as a config. */
-export function modelFrom(value: Json): Result.Result<CollectionModel, string> {
+/** A model as written, and resolved, from its JSON form; checked the same way as a config. */
+export function checkModel(
+  value: Json
+): Result.Result<{ input: ModelInput; model: CollectionModel }, string> {
   return Result.match(decodeModelInput(value), {
     onFailure: error => Result.fail(error.message),
-    onSuccess: resolveModel
+    onSuccess: input =>
+      Result.map(resolveModel(input), model => ({ input, model }))
   });
 }
+
+/** A model from its JSON form (as the index stores it), checked the same way as a config. */
+export const modelFrom = (
+  value: Json
+): Result.Result<CollectionModel, string> =>
+  Result.map(checkModel(value), checked => checked.model);
 
 /** The collection model a `config.ts` declares, or where and why it is invalid. */
 export const readCollectionConfig = (
@@ -142,6 +162,27 @@ export const readCollectionConfig = (
   source: string
 ): Effect.Effect<CollectionModel, InvalidConfig> =>
   readDefinition(path, source, 'defineCollection', modelFrom);
+
+/** A `config.ts` model as written, and resolved, or where and why it is invalid. */
+export const readCollectionDefinition = (path: string, source: string) =>
+  readDefinition(path, source, 'defineCollection', checkModel);
+
+/** Whether a settings file has comments, which printing it again drops. */
+export function hasComments(source: string): boolean {
+  const comments: Comment[] = [];
+
+  try {
+    parse(source, {
+      ecmaVersion: 'latest',
+      sourceType: 'module',
+      onComment: comments
+    });
+  } catch {
+    return false;
+  }
+
+  return comments.length > 0;
+}
 
 /** The site settings `site.ts` declares, or where and why they are invalid. */
 export const readSiteConfig = (
