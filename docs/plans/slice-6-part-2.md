@@ -1,6 +1,6 @@
 # Slice 6, part 2: the last slots, an outside plugin, and the freeze
 
-Status: **in progress**.
+Status: **done**.
 
 ## The last three slots
 
@@ -34,8 +34,11 @@ Each ships with one real use in the default preset.
 
 - A separate public repository, `StevenJPx2/venda-plugin-example`, holds
   one plugin that uses each slot once.
-- The admin app installs it as a `github:` dependency in a check-only
-  preset, and CI builds and typechecks the admin with it.
+- The admin app installs it as a `github:` dependency pinned to a commit.
+  Every build typechecks it; it is listed only when
+  `VITE_VENDA_EXAMPLE_PLUGIN=1` (set by `pnpm try`), so production builds
+  leave it out.
+- Its icons are bundled the same way as the workspace plugins'.
 
 ## The freeze
 
@@ -49,4 +52,5 @@ Each ships with one real use in the default preset.
 1. **Done.** action and Duplicate.
 2. **Done.** panel and Reading time.
 3. **Done.** block and Callout.
-4. The outside plugin, its CI check, and the freeze.
+4. **Done.** The outside plugin, its check in every admin build, and the
+   freeze.

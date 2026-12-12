@@ -18,6 +18,7 @@
     "@venda/contract": "workspace:*",
     "@venda/preset-default": "workspace:*",
     "@venda/richtext": "workspace:*",
+    "venda-plugin-example": "github:StevenJPx2/venda-plugin-example#b7d8d6ae2d59954c3d26a93baf77839d9242ff59",
     "@vue/shared": "3.5.43",
     "nuxt": "4.6.0",
     "tailwindcss": "4.3.3",

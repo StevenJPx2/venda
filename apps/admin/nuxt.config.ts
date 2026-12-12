@@ -5,6 +5,10 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const PACKAGES = fileURLToPath(new URL('../../packages', import.meta.url));
+// Plugins installed from outside this repository, scanned the same way.
+const OUTSIDE = [
+  fileURLToPath(new URL('node_modules/venda-plugin-example', import.meta.url))
+];
 
 // Nuxt Icon's scan cannot reach the plugin packages: any pattern outside this
 // app makes it lose the app's own files. So their icon names are collected here
@@ -12,8 +16,13 @@ const PACKAGES = fileURLToPath(new URL('../../packages', import.meta.url));
 function packageIcons(): string[] {
   const names = new Set<string>();
 
-  for (const name of readdirSync(PACKAGES)) {
-    const src = join(PACKAGES, name, 'src');
+  const roots = [
+    ...readdirSync(PACKAGES).map(name => join(PACKAGES, name)),
+    ...OUTSIDE
+  ];
+
+  for (const root of roots) {
+    const src = join(root, 'src');
 
     if (!existsSync(src)) continue;
 
@@ -48,8 +57,11 @@ export default defineNuxtConfig({
   },
   // Pre-bundle ProseMirror so UEditor never loads two copies of a keyed plugin
   // (recommended by the Nuxt UI Editor docs).
+  // Outside plugins ship TypeScript and Vue source, as the workspace ones do.
+  build: { transpile: ['venda-plugin-example'] },
   vite: {
     optimizeDeps: {
+      exclude: ['venda-plugin-example'],
       include: [
         '@nuxt/ui > prosemirror-state',
         '@nuxt/ui > prosemirror-transform',

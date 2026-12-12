@@ -167,6 +167,19 @@ Answers:
   - Authors can edit and publish entries assigned to them.
   - Contributors can save their own entries but not publish them.
 
+## Writing a plugin
+
+- A plugin is a package whose default export is an `AdminPlugin` from `@venda/admin`. List it after the preset in `apps/admin/app/utils/plugins.ts`.
+- It contributes to these slots and nothing else:
+  - `pages`: whole screens, in Content, Settings or the account menu.
+  - `views` and `editors`: how a collection kind is browsed, and where its entries open.
+  - `fields`: the input for a field type.
+  - `actions`: commands in an entry's ⋯ menu.
+  - `panels`: sections of the editor's sidebar.
+  - `blocks`: rich-text blocks, written in files as block tags like `<Callout tone="info">`.
+- Components load when first shown. Icons are named literally (`i-lucide-…`) so the build can bundle them.
+- The API is frozen. [venda-plugin-example](https://github.com/StevenJPx2/venda-plugin-example) uses each of the new slots and shows how a plugin outside this repository is installed.
+
 ## Configuration
 
 - `VENDA_OWNER_EMAIL` and `VENDA_OWNER_PASSWORD` (required; the password needs at least 12 characters): the recovery owner.

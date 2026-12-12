@@ -393,9 +393,10 @@ Rules for plugins:
   Nuxt UI (`icon.provider: 'none'`), never fetched from Iconify's API, so a
   plugin names its icons literally. The browser suite fails on any request
   to another origin.
-- The plugin API stays marked unstable until the default preset has been built
-  entirely through it. Venda's live suites run against the default preset plus
-  one test plugin installed from outside the repository.
+- The plugin API is frozen (slice 6): the default preset is built entirely
+  through it, and `venda-plugin-example`, installed from its own GitHub
+  repository, uses each slot. Every admin build typechecks it; `pnpm try`
+  shows it. Changing these types needs a new major version.
 
 In detail:
 
@@ -420,9 +421,7 @@ In detail:
   are none. `apps/admin/app/utils/plugins.ts` selects `@venda/preset-default`,
   which composes the views, the writer, the form, the fields and the account
   pages. Duplicate ids and equivalent route patterns are rejected at
-  registration. The SDK is provisional: the block, panel and action slots
-  arrive only with the slices that use them, and slice 6 finishes and freezes
-  the API.
+  registration.
 - **View and editor:** a plugin lists `views` and `editors` beside its pages.
   Each has an id, a label, the kinds it serves and a lazy `load()`. A view's
   component receives `collection`; an editor's receives `collection` and
@@ -627,9 +626,10 @@ simulation tests and the admin cover them.
    publish date, preview links read by `useVendaPreview`, and search across
    collections.
 6. **Finish and freeze the plugin API and the default preset.** Every screen
-   arrives as a plugin from slice 2b on. What is left: the model editor that
-   writes `config.ts`, any remaining slots, and one external test plugin
-   installed from outside this repository, then the API is frozen.
+   arrives as a plugin from slice 2b on. **Done:** Settings → Collections
+   writes `config.ts` ([plan](plans/slice-6-model-editor.md)); the action,
+   panel and block slots, `venda-plugin-example` from its own repository,
+   and the freeze ([plan](plans/slice-6-part-2.md)).
 7. **CLI and deployment.** `init`, `types` from `config.ts`, `deploy`; the
    hosted deployment moves to `@venda/server`.
 

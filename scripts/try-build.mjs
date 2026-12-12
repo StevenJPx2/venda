@@ -26,7 +26,8 @@ export function tryBuilder(state, step, install) {
         {
           VENDA_ADMIN_BUILD_DIR: join(state, 'nuxt'),
           VENDA_ADMIN_OUTPUT_DIR: adminDir,
-          VENDA_TRY_RELOAD: 'http://localhost:8794/__try/reload.js'
+          VENDA_TRY_RELOAD: 'http://localhost:8794/__try/reload.js',
+          VITE_VENDA_EXAMPLE_PLUGIN: '1'
         }
       );
 
