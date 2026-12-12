@@ -170,7 +170,7 @@ The content files, for administrators and editors:
 
 Answers:
 
-- An entry comes back as `{ collection, slug, publishedAt, data }`. The rich-text field is a document.
+- An entry comes back as `{ collection, slug, publishedAt, data, html }`. The rich-text field is a document in `data`, and `html` is the same body as safe HTML (null without one), for sites that do not render documents.
 - Errors are tagged JSON (`{ "_tag": "CollectionNotFound", ... }`), with one status code each.
 - Roles are administrator, editor, author and contributor.
   - Only administrators manage people and invitations.

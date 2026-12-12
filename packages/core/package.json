@@ -21,6 +21,7 @@
     "@gdp-ts/core": "0.1.0",
     "@venda/content": "workspace:*",
     "@venda/contract": "workspace:*",
+    "@venda/richtext": "workspace:*",
     "drizzle-orm": "1.0.0-rc.5-5935859",
     "effect": "4.0.1"
   },

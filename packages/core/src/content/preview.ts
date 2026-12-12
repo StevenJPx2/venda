@@ -15,6 +15,7 @@ import { digest, randomSecret } from '../auth/crypto';
 import type { CanEditEntry } from '../auth/proofs/can-edit-entry';
 import { Database } from '../database';
 import { contentEntries, contentPreviews, contentWork } from './schema';
+import { bodyHtml } from './html';
 import { dataFrom } from './work-read';
 
 const LIFETIME = Duration.hours(1);
@@ -72,10 +73,13 @@ export const readPreview = (token: string) =>
 
     if (file === undefined) return yield* new PreviewNotFound();
 
+    const data = dataFrom(file.dataJson);
+
     return new PublicEntry({
       collection: link.collection,
       slug: link.slug,
       publishedAt: file.publishedAt,
-      data: dataFrom(file.dataJson)
+      data,
+      html: bodyHtml(data)
     });
   });

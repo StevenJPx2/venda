@@ -8,6 +8,7 @@ import { and, asc, desc, eq, isNull, lte, or, sql } from 'drizzle-orm';
 import { DateTime, Effect, Schema } from 'effect';
 import { contentEntries } from './schema';
 import { Database } from '../database';
+import { bodyHtml } from './html';
 import { hasCollection } from './tables';
 
 const decodeData = Schema.decodeUnknownEffect(
@@ -24,7 +25,8 @@ const toPublicEntry = Effect.fnUntraced(function* (
     collection: row.collection,
     slug: row.slug,
     publishedAt: row.publishedAt,
-    data
+    data,
+    html: bodyHtml(data)
   });
 });
 

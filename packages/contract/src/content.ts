@@ -10,7 +10,10 @@ export class PublicEntry extends Schema.Class<PublicEntry>(
   // The file's `publishedAt`, in UTC; null when the file has none.
   publishedAt: Schema.NullOr(Schema.String),
   // Field values by key; the rich-text field holds its document.
-  data: Schema.Record(Schema.String, Schema.Json)
+  data: Schema.Record(Schema.String, Schema.Json),
+  // The rich-text body as safe HTML, for sites that do not render documents;
+  // null when the entry has none.
+  html: Schema.NullOr(Schema.String)
 }) {}
 
 /** The site's own settings from `content/site.ts`; each is empty until set. */
