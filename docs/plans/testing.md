@@ -162,8 +162,7 @@ localhost-only helpers.
 - Before every commit: `pnpm check` (with the DSTs) and `pnpm ui`.
 - stevenjohn.co's CI: `check` and `ui` on every push to `main` and every
   pull request; on `main`, deploy, then the smoke test; DSTs nightly. Lint,
-  typecheck, the DSTs and the end-to-end suite run at once, each in its
-  own container.
+  typecheck and the DSTs run at once, each in its own container.
 
 ## Delivery
 
