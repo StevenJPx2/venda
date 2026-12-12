@@ -1,0 +1,19 @@
+{
+  "$schema": "../../node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+  "testRunner": "vitest",
+  "vitest": { "related": false },
+  "mutate": ["src/**/*.ts", "!src/**/*.d.ts", "!src/index.ts"],
+  "incremental": true,
+  "incrementalFile": "node_modules/.mutation/incremental.json",
+  "reporters": ["json", "clear-text"],
+  "jsonReporter": { "fileName": "node_modules/.mutation/report.json" },
+  "clearTextReporter": {
+    "reportTests": false,
+    "logTests": false,
+    "skipFull": true
+  },
+  "tempDirName": "node_modules/.stryker-tmp",
+  "cleanTempDir": "always",
+  "ignoreStatic": true,
+  "concurrency": 8
+}

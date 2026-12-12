@@ -5,22 +5,25 @@
   "packageManager": "pnpm@10.15.0",
   "scripts": {
     "build": "pnpm --filter @venda/nuxt build && pnpm --filter @venda/landing build && pnpm --filter @venda/server build",
-    "test": "node --test scripts/*.test.mjs && pnpm --filter @venda/richtext test && pnpm --filter @venda/content test && pnpm --filter @venda/contract test && pnpm --filter @venda/core test && pnpm --filter @venda/server test && pnpm --filter @venda/cli test && pnpm --filter @venda/admin test && pnpm --filter @venda/views-core test && pnpm --filter @venda/editor-writer test && pnpm --filter @venda/admin-app test && pnpm --filter @venda/nuxt test",
+    "test": "node --test scripts/*.test.mjs && pnpm --filter @venda/richtext test && pnpm --filter @venda/content test && pnpm --filter @venda/contract test && pnpm --filter @venda/core test && pnpm --filter @venda/server test && pnpm --filter @venda/cli test && pnpm --filter @venda/admin test && pnpm --filter @venda/views-core test && pnpm --filter @venda/fields-core test && pnpm --filter @venda/editor-writer test && pnpm --filter @venda/admin-app test && pnpm --filter @venda/nuxt test",
     "typecheck": "pnpm --filter @venda/richtext typecheck && pnpm --filter @venda/content typecheck && pnpm --filter @venda/contract typecheck && pnpm --filter @venda/core typecheck && pnpm --filter @venda/server typecheck && pnpm --filter @venda/cli typecheck && pnpm --filter @venda/nuxt typecheck && pnpm --filter @venda/admin typecheck && pnpm --filter @venda/admin-app typecheck && pnpm --filter @venda/landing typecheck",
     "format": "prettier --write .",
     "lint": "prettier --check . && pnpm --filter \"./apps/*\" --filter \"./packages/*\" run lint && eslint . && oxlint --deny-warnings",
     "lint:fix": "prettier --write . && pnpm --filter \"./apps/*\" --filter \"./packages/*\" run lint:fix && eslint . --fix && oxlint --fix && prettier --write .",
     "fallow": "node scripts/fallow-gate.mjs",
-    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm dst && pnpm fallow",
+    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm dst && pnpm mutate && pnpm fallow",
     "e2e": "node e2e/run.mjs",
     "try": "node scripts/try.mjs",
     "venda": "pnpm --filter @venda/cli build > /dev/null && node packages/cli/dist/venda.mjs",
-    "dst": "node scripts/dst.mjs"
+    "dst": "node scripts/dst.mjs",
+    "mutate": "node scripts/mutate.mjs"
   },
   "devDependencies": {
     "@effect/language-service": "0.87.3",
     "@gdp-ts/core": "0.1.0",
     "@oxlint/plugins": "1.86.0",
+    "@stryker-mutator/core": "10.1.1",
+    "@stryker-mutator/vitest-runner": "10.1.1",
     "@stylistic/eslint-plugin": "5.10.0",
     "eslint": "^10.11.0",
     "eslint-config-prettier": "10.1.8",

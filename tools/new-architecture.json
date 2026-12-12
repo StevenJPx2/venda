@@ -13,6 +13,7 @@
     "packages/fields-core",
     "packages/editor-form",
     "packages/editor-writer",
-    "packages/cli"
+    "packages/cli",
+    "packages/testing"
   ]
 }

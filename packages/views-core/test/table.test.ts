@@ -1,4 +1,5 @@
 import { CollectionField, CollectionSummary } from '@venda/contract';
+import { fieldLabel } from '@venda/admin';
 import { expect, it } from 'vitest';
 import { tableColumns } from '../src/table';
 
@@ -35,19 +36,24 @@ const records = (titleField: string | null) =>
   });
 
 it('names the entry by its title field, then three more fields in config order, without the body', () => {
-  expect(tableColumns(records('name'))).toEqual({
-    entry: 'Name',
-    columns: [
-      { key: 'role', label: 'Role' },
-      { key: 'email', label: 'Email address' },
-      { key: 'active', label: 'Active' }
-    ]
+  const model = records('name');
+  const labelOf = (key: string) =>
+    fieldLabel(
+      model.fields.find(each => each.key === key) ?? field(key, 'text')
+    );
+
+  expect(tableColumns(model)).toEqual({
+    entry: labelOf('name'),
+    columns: ['role', 'email', 'active'].map(key => ({
+      key,
+      label: labelOf(key)
+    }))
   });
 });
 
 it('names the entry column plainly when the model has no title field', () => {
-  expect(tableColumns(records(null))).toMatchObject({
-    entry: 'Entry',
-    columns: [{ key: 'role' }, { key: 'name' }, { key: 'email' }]
-  });
+  const { entry, columns } = tableColumns(records(null));
+
+  expect(entry).not.toBe('');
+  expect(columns.map(column => column.key)).toEqual(['role', 'name', 'email']);
 });

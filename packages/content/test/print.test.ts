@@ -1,44 +1,53 @@
-import { Effect, Result } from 'effect';
+import { holds, awkwardText, matching, maybe, record } from '@venda/testing';
+import { Arbitrary, Effect, Result, Schema } from 'effect';
 import { expect, it } from 'vitest';
-import { printSiteConfig, readSiteConfig } from '../src';
+import {
+  printSiteConfig,
+  readSiteConfig,
+  siteFrom,
+  type SiteSettings
+} from '../src';
 
 const read = (source: string) =>
   Result.getOrThrow(
     Effect.runSync(Effect.result(readSiteConfig('site.ts', source)))
   );
 
-it('prints site.ts canonically, and reads back the same settings', () => {
-  const settings = {
-    name: "Ann's notes",
-    url: 'https://example.com',
-    screens: { 'content.index': 'Line one\nline two \\ done', settings: '' }
-  };
-  const printed = printSiteConfig(settings);
+const settings: Arbitrary.Arbitrary<SiteSettings> = Arbitrary.map(
+  Arbitrary.all({
+    name: maybe(matching(/^[^\s].{0,40}$/u)),
+    url: maybe(matching(/^https?:\/\/[a-z0-9.-]{1,20}(?:\/[ -~]{0,20})?$/)),
+    screens: maybe(record(awkwardText(12), awkwardText(40)))
+  }),
+  each =>
+    Result.getOrThrow(
+      siteFrom(
+        Object.fromEntries(
+          Object.entries(each).flatMap(
+            ([key, value]): Array<[string, Schema.Json]> =>
+              value === undefined ? [] : [[key, value]]
+          )
+        )
+      )
+    )
+);
 
-  expect(printed).toBe(`import { defineSite } from 'venda';
+/** What reading gives back: an empty `screens` is left out of the file. */
+const kept = ({ screens, ...rest }: SiteSettings): SiteSettings =>
+  screens === undefined || Object.keys(screens).length === 0
+    ? rest
+    : { ...rest, screens };
 
-export default defineSite({
-  name: 'Ann\\'s notes',
-  url: 'https://example.com',
-  screens: {
-    'content.index': 'Line one\\nline two \\\\ done',
-    settings: ''
-  }
+it('prints settings that read back as the same settings', () => {
+  holds(settings, each => {
+    expect(read(printSiteConfig(each))).toEqual(kept(each));
+  });
 });
-`);
-  expect(read(printed)).toEqual(settings);
-});
 
-it('leaves unset settings out, and prints an empty site', () => {
-  expect(printSiteConfig({ screens: {} })).toContain('defineSite({})');
-  expect(read(printSiteConfig({}))).toEqual({});
-});
+it('prints one form: printing what it reads gives the same file', () => {
+  holds(settings, each => {
+    const printed = printSiteConfig(each);
 
-it('keeps control characters as escaped data in the JavaScript literal', () => {
-  const settings = {
-    name: 'A\rB\tC',
-    screens: { settings: 'Null\0, form feed\f and quote "' }
-  };
-
-  expect(read(printSiteConfig(settings))).toEqual(settings);
+    expect(printSiteConfig(read(printed))).toBe(printed);
+  });
 });

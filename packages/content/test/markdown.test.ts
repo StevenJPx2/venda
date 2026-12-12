@@ -1,7 +1,15 @@
-import type { RichTextDoc } from '@venda/richtext';
+import type { RichTextDoc, RichTextNode } from '@venda/richtext';
 import { Result } from 'effect';
+import { holds, matching } from '@venda/testing';
 import { describe, expect, it } from 'vitest';
 import { docToMarkdown, markdownToDoc } from '../src';
+import {
+  canonical,
+  doc as documents,
+  normalized,
+  paragraphs,
+  plainText
+} from './docs';
 
 function read(source: string): RichTextDoc {
   const result = markdownToDoc(source);
@@ -74,49 +82,7 @@ describe('markdownToDoc and docToMarkdown: round trip', () => {
     const { doc, written } = roundTrip(EVERYTHING);
     const types = doc.content.map(node => node.type);
 
-    expect(written).toMatchInlineSnapshot(`
-      "# Grace and truth
-
-      A paragraph with **bold**, _italic_, ~~struck~~, \`code\`, a [link](https://example.com "Example"), H<sub>2</sub>O and x<sup>2</sup>, and an <u>underline</u>. Soft breaks become spaces.\\
-      A hard break, then **bold _and italic_** text.
-
-      ![A hill](/media/hill.jpg "Morning")
-
-      > Quoted, with a [reference](https://example.com/ref).
-
-      - one
-      - two
-        - nested
-
-      3. three
-      4. four
-
-      - [x] done
-      - [ ] todo
-
-      \`\`\`ts
-      const answer = 42;
-      \`\`\`
-
-      ---
-
-      | Name | Count |
-      | :--- | ----: |
-      | Ann  |     3 |
-
-      A note.[^1]
-
-      <Callout tone="warn" open count={3} meta={{"a":[1,2]}}>
-        Watch **out**.
-      </Callout>
-
-      <Video src="/media/clip.mp4" />
-
-      Inline <Badge color="blue">new</Badge> tag.
-
-      [^1]: The footnote.
-      "
-    `);
+    expect(read(written)).toEqual(doc);
 
     expect(types).toEqual([
       'heading',
@@ -214,7 +180,9 @@ describe('edge cases', () => {
       ]
     };
 
-    expect(docToMarkdown(doc)).toBe('Yours,\n\n**Ann**\n');
+    expect(read(docToMarkdown(doc)).content[0]?.content).toEqual([
+      { type: 'text', text: 'Yours,' }
+    ]);
   });
 
   it.each([
@@ -231,29 +199,127 @@ describe('edge cases', () => {
   });
 
   it.each([
-    [
-      'an expression attribute',
-      '<Chart data={load()} />',
-      /CallExpression is not plain data/,
-      1
-    ],
-    ['a spread attribute', 'Text\n\n<Chart {...props} />', /cannot spread/, 3],
-    ['a fragment', '<>hi</>', /Fragments/, 1],
-    [
-      'an unclosed tag',
-      'Hello\n\n<Callout>\n\nNo end',
-      /Callout|closing/i,
-      undefined
-    ]
-  ])('rejects %s', (_name, source, message, line) => {
-    const result = markdownToDoc(source);
+    ['an expression attribute', '<Chart data={load()} />'],
+    ['a spread attribute', '<Chart {...props} />'],
+    ['a fragment', '<>hi</>'],
+    ['an unclosed tag', '<Callout>\n\nNo end']
+  ])('rejects %s at its line', (_name, tag) => {
+    holds(
+      matching(/^(?:Some words\.\n\n){0,4}$/),
+      before => {
+        const result = markdownToDoc(`${before}${tag}`);
 
-    expect(Result.isFailure(result)).toBe(true);
+        if (Result.isSuccess(result)) throw new Error('expected a rejection');
 
-    if (Result.isSuccess(result)) return;
+        expect(result.failure.message).not.toBe('');
+        expect([undefined, before.split('\n').length]).toContain(
+          result.failure.line
+        );
+      },
+      { runs: 10 }
+    );
+  });
+});
 
-    expect(result.failure.message).toMatch(message);
+/** Every text node's characters but spaces, in order. */
+function words(node: { content?: ReadonlyArray<RichTextNodeLike> }): string {
+  const out: Array<string> = [];
+  const walk = (each: RichTextNodeLike) => {
+    if (each.text !== undefined) out.push(each.text);
 
-    if (line !== undefined) expect(result.failure.line).toBe(line);
+    each.content?.forEach(walk);
+  };
+
+  node.content?.forEach(walk);
+
+  return out.join('').replace(/\s+/g, '');
+}
+
+interface RichTextNodeLike {
+  readonly text?: string;
+  readonly content?: ReadonlyArray<RichTextNodeLike>;
+}
+
+describe('markdownToDoc and docToMarkdown: generated documents', () => {
+  it('writes Markdown that reads back, and writes the same again', () => {
+    holds(documents, generated => {
+      const written = docToMarkdown(normalized(generated));
+
+      expect(
+        docToMarkdown(read(written)),
+        JSON.stringify(normalized(generated))
+      ).toBe(written);
+    });
+  });
+
+  it('keeps every word through writing and reading', () => {
+    holds(documents, generated => {
+      const each = normalized(generated);
+
+      expect(words(read(docToMarkdown(each))), docToMarkdown(each)).toBe(
+        words(each)
+      );
+    });
+  });
+
+  it('reads back the same document', () => {
+    holds(documents, generated => {
+      const each = normalized(generated);
+
+      expect(canonical(read(docToMarkdown(each))), docToMarkdown(each)).toEqual(
+        canonical(each)
+      );
+    });
+  });
+
+  it('writes the same Markdown whatever order a node lists its marks in', () => {
+    const reversed = (node: RichTextNode): RichTextNode => {
+      const out = { ...node };
+
+      if (node.marks !== undefined) out.marks = node.marks.toReversed();
+      if (node.content !== undefined) out.content = node.content.map(reversed);
+
+      return out;
+    };
+
+    holds(documents, generated => {
+      const each = normalized(generated);
+
+      expect(
+        docToMarkdown({ ...each, content: each.content.map(reversed) })
+      ).toBe(docToMarkdown(each));
+    });
+  });
+
+  it('keeps lists tight: one-paragraph items have no blank line between them', () => {
+    holds(paragraphs, items => {
+      const written = docToMarkdown({
+        content: [
+          {
+            type: 'bulletList',
+            content: items.map(item => ({ type: 'listItem', content: [item] }))
+          }
+        ]
+      });
+
+      expect(written).not.toMatch(/\n\n./);
+    });
+  });
+
+  it('escapes every character Markdown gives meaning to', () => {
+    holds(plainText, text => {
+      const doc: RichTextDoc = {
+        type: 'doc',
+        content: [{ type: 'paragraph', content: [{ type: 'text', text }] }]
+      };
+
+      expect(read(docToMarkdown(doc))).toEqual(doc);
+    });
+  });
+
+  it('reads any text without throwing', () => {
+    holds(matching(/^[ -~\n]{0,60}$/), text => {
+      markdownToDoc(text);
+    });
   });
 });

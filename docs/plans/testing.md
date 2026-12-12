@@ -1,6 +1,7 @@
 # Testing: simulation, screenshots and a production check
 
-Status: **in progress**; steps 1 and 2 are built. All of it comes before slice 6.
+Status: **in progress**; steps 1 and 2 are built, and so are the unit
+tests' mutation gate and properties. All of it comes before slice 6.
 
 Venda's behavior is proved by three layers, all in CI:
 
@@ -13,6 +14,31 @@ Venda's behavior is proved by three layers, all in CI:
 
 Unit tests and `packages/core/test/mistakes.ts` sit beneath them. There are
 no hand-run demo pages: these layers are the proof.
+
+## Unit tests: properties and mutation
+
+Unit tests check behavior, not wording.
+
+- **Properties:** a rule is checked against generated inputs (Effect's
+  `Arbitrary`, through the helpers in `packages/testing`). A failure
+  prints the smallest input that breaks the rule, the seed and a replay
+  token.
+  - Runs use seed 1, so a check is the same every time.
+    `VENDA_SEED=<number>` tries other inputs.
+  - Printers are checked by round trip: what is written reads back the
+    same.
+  - Errors are checked by their tag, never by their message. UI words are
+    never checked word for word.
+- **Mutation:** `pnpm mutate` uses Stryker to make small changes to each
+  package's code. The package's unit tests must fail for each change.
+  - Score: changes caught (killed or timed out) out of all counted.
+  - Each package has a floor in `mutation.json`. A score below its floor
+    fails `pnpm check`. Floors only go up: `pnpm mutate --raise`.
+  - Only changed code runs again. Stryker's incremental file lives in each
+    package's `node_modules/.mutation` and is not committed. CI caches
+    it. A full run (`pnpm mutate --force`) takes about 9 minutes.
+  - `.vue` files are not mutated; the screenshot suite covers them.
+
 
 ## Deterministic simulation
 
@@ -125,9 +151,11 @@ localhost-only helpers.
 
 ## The gate
 
-- Before every commit: `pnpm check` (with the DSTs) and `pnpm ui`.
+- Before every commit: `pnpm check` (with the DSTs and the mutation
+  gate) and `pnpm ui`.
 - stevenjohn.co's CI: `check` and `ui` on every push to `main` and every
-  pull request; on `main`, deploy, then the smoke test; DSTs nightly.
+  pull request; on `main`, deploy, then the smoke test; DSTs nightly. CI
+  keeps each package's `node_modules/.mutation` between runs.
 
 ## Delivery
 
@@ -142,4 +170,5 @@ localhost-only helpers.
    route and the helpers `/cli/`, `/files/` and `/compile-mistakes` deleted;
    the README and `docs/architecture.md` updated to match. The `venda`
    pipeline in `StevenJPx2/web` runs `pnpm ui` in place of `pnpm e2e`, the
-   smoke test after deploys, and the nightly seeds.
+   smoke test after deploys, and the nightly seeds, and caches the mutation
+   files.

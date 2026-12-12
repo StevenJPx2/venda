@@ -72,13 +72,13 @@ it('rejects duplicate plugin ids and equivalent parameterised paths', () => {
         pages: [page, { ...page, id: 'other', path: 'content/:slug' }]
       }
     ])
-  ).toThrow('Duplicate');
+  ).toThrow(/content/);
   expect(() =>
     registerPlugins([
       { id: 'x', pages: [] },
       { id: 'x', pages: [] }
     ])
-  ).toThrow('Duplicate');
+  ).toThrow(/\bx\b/);
 });
 
 const view = (id: string, kinds: AdminView['kinds']): AdminView => ({
@@ -115,5 +115,5 @@ it('rejects a view or editor id another contribution already uses', () => {
       { id: 'a', views: [view('shared', ['posts'])] },
       { id: 'b', editors: [view('shared', ['posts'])] }
     ])
-  ).toThrow('Duplicate admin editor: shared');
+  ).toThrow(/shared/);
 });

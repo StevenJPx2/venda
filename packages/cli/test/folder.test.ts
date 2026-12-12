@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, writeFile } from 'node:fs/promises';
+import { mkdtemp, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { beforeEach, expect, it } from 'vitest';
@@ -44,9 +44,6 @@ it('keeps the SHAs a folder was pulled at, for one site only', async () => {
 
   expect(await readManifest(dir, 'https://a.test')).toEqual(
     new Map([['site.ts', 'abc']])
-  );
-  expect(await readFile(join(dir, '.venda/shas.json'), 'utf8')).toContain(
-    '"site.ts": "abc"'
   );
   await expect(readManifest(dir, 'https://b.test')).rejects.toMatchObject({
     tag: 'OtherSite'

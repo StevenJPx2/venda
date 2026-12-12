@@ -1,0 +1,23 @@
+{
+  "name": "@venda/testing",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Property tests for Venda's unit tests: generated inputs from Effect's Arbitrary, checked and shrunk to the smallest failing one.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit && effect-language-service diagnostics --project tsconfig.json",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix"
+  },
+  "dependencies": {
+    "effect": "4.0.1"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.3",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.70.1"
+  }
+}

@@ -34,9 +34,9 @@ it('publishes canonical bytes, keeps unknown frontmatter, indexes them and recor
   const published = await h.run(publishCopy(saved.revision));
 
   expect(published).toMatchObject({ dirty: false, changedOutside: false });
-  expect(await h.file('blog/hello.md')).toContain('custom: keep-me');
+  expect((await h.entry('blog/hello.md')).extra).toEqual({ custom: 'keep-me' });
   expect(await h.revisions()).toEqual([
-    { path: 'blog/hello.md', message: 'Publish blog/hello', author: 'admin' }
+    expect.objectContaining({ path: 'blog/hello.md', author: 'admin' })
   ]);
   expect((await h.run(getPublished('blog', 'hello'))).data.title).toBe(
     'Published edit'
@@ -117,7 +117,7 @@ it('writes nothing when the batch fails: the copy stays, and publishing again wo
   expect((await h.run(readCopy())).dirty).toBe(true);
   expect((await h.run(publishCopy(saved.revision, editor))).dirty).toBe(false);
   expect(await h.revisions()).toEqual([
-    { path: 'blog/hello.md', message: 'Publish blog/hello', author: 'editor' }
+    expect.objectContaining({ path: 'blog/hello.md', author: 'editor' })
   ]);
 });
 
@@ -133,7 +133,7 @@ it('one copy published twice at once makes one revision; the other is told it wa
 
   expect(both.filter(Result.isSuccess)).toHaveLength(1);
   expect(await h.revisions()).toHaveLength(1);
-  expect(await h.file('blog/hello.md')).toContain('title: Pressed twice');
+  expect((await h.entry('blog/hello.md')).data.title).toBe('Pressed twice');
 });
 
 it('publishes against the model as it is now: a stricter model refuses it', async () => {

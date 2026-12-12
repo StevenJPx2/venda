@@ -1,70 +1,124 @@
-import { describe, expect, it } from 'vitest';
-import { pendingChanges, planPull } from '../src/plan';
+import { holds, oneOf } from '@venda/testing';
+import { Arbitrary, Schema } from 'effect';
+import { expect, it } from 'vitest';
+import { pendingChanges, planPull, type Shas } from '../src/plan';
 
-const shas = (entries: Record<string, string>) =>
-  new Map(Object.entries(entries));
+// A few paths and a few SHAs, so the three views often agree and often not.
+const PATHS = ['a.md', 'b.md', 'c.md', 'd.md', 'site.ts'] as const;
 
-describe('a pull', () => {
-  it('follows the site for files unchanged here, and keeps what changed here', () => {
-    const plan = planPull(
-      shas({ 'a.md': '1', 'b.md': 'mine', 'new.md': 'n', 'c.md': '3' }),
-      shas({ 'a.md': '1', 'b.md': '2', 'c.md': '3', 'gone.md': '4' }),
-      shas({ 'a.md': '1b', 'b.md': '2', 'gone.md': '4', 'site.md': '5' }),
-      false
-    );
+const view: Arbitrary.Arbitrary<Shas> = Arbitrary.map(
+  Arbitrary.array(Arbitrary.all([oneOf(PATHS), oneOf(['1', '2', '3'])]), {
+    maxLength: PATHS.length
+  }),
+  entries => new Map(entries)
+);
 
-    expect(plan).toEqual({
-      fetch: ['a.md', 'site.md'],
-      remove: ['c.md'],
-      conflicts: [],
-      manifest: shas({
-        'a.md': '1b',
-        'b.md': '2',
-        'gone.md': '4',
-        'site.md': '5'
-      })
-    });
-  });
+const views = Arbitrary.all({
+  local: view,
+  manifest: view,
+  site: view,
+  discard: Arbitrary.schema(Schema.Boolean)
+});
 
-  it('reports files changed on both sides, and leaves them alone', () => {
-    const plan = planPull(
-      shas({ 'a.md': 'mine', 'b.md': 'theirs' }),
-      shas({ 'a.md': '1', 'c.md': '3' }),
-      shas({ 'a.md': '1b', 'b.md': 'theirs-on-site', 'c.md': '3b' }),
-      false
-    );
+/** The folder after a pull: fetched files follow the site, removed ones go. */
+function pulled(
+  local: Shas,
+  site: Shas,
+  fetch: ReadonlyArray<string>,
+  remove: ReadonlyArray<string>
+) {
+  const folder = new Map(local);
 
-    expect(plan.conflicts).toEqual(['a.md', 'b.md', 'c.md']);
-    expect(plan.fetch).toEqual([]);
-    expect(plan.manifest).toEqual(shas({ 'a.md': '1', 'c.md': '3' }));
-  });
+  for (const path of fetch) folder.set(path, site.get(path) ?? '');
 
-  it('drops changes here when asked, and records files already the same', () => {
-    const plan = planPull(
-      shas({ 'a.md': 'mine', 'b.md': '2', 'same.md': 's' }),
-      shas({ 'a.md': '1', 'b.md': '2' }),
-      shas({ 'a.md': '1', 'same.md': 's' }),
-      true
-    );
+  for (const path of remove) folder.delete(path);
 
-    expect(plan).toEqual({
-      fetch: ['a.md'],
-      remove: ['b.md'],
-      conflicts: [],
-      manifest: shas({ 'a.md': '1', 'same.md': 's' })
-    });
+  return folder;
+}
+
+it('keeps every file changed here, and brings every other file to the site', () => {
+  holds(views, ({ local, manifest, site, discard }) => {
+    const plan = planPull(local, manifest, site, discard);
+    const folder = pulled(local, site, plan.fetch, plan.remove);
+
+    for (const path of PATHS) {
+      const changedHere = local.get(path) !== manifest.get(path);
+      // A new file the site has never had is the folder's alone.
+      const unknownToSite = !site.has(path) && !manifest.has(path);
+
+      expect(folder.get(path)).toBe(
+        (changedHere && !discard) || unknownToSite
+          ? local.get(path)
+          : site.get(path)
+      );
+    }
   });
 });
 
-it('lists changed, new and deleted files from the SHAs they were pulled at', () => {
-  expect(
-    pendingChanges(
-      shas({ 'a.md': '1b', 'b.md': '2', 'new.md': 'n' }),
-      shas({ 'a.md': '1', 'b.md': '2', 'gone.md': '4' })
-    )
-  ).toEqual([
-    { path: 'a.md', kind: 'changed', baseSha: '1' },
-    { path: 'gone.md', kind: 'deleted', baseSha: '4' },
-    { path: 'new.md', kind: 'new', baseSha: null }
-  ]);
+it('reports a conflict exactly where both sides changed differently', () => {
+  holds(views, ({ local, manifest, site, discard }) => {
+    const plan = planPull(local, manifest, site, discard);
+    const expected = PATHS.filter(
+      path =>
+        !discard &&
+        local.get(path) !== manifest.get(path) &&
+        site.get(path) !== manifest.get(path) &&
+        local.get(path) !== site.get(path)
+    );
+
+    expect(plan.conflicts).toEqual(expected);
+  });
+});
+
+it("records the site's SHA for every file that now matches it, and the old one for files kept", () => {
+  holds(views, ({ local, manifest, site, discard }) => {
+    const plan = planPull(local, manifest, site, discard);
+    const folder = pulled(local, site, plan.fetch, plan.remove);
+
+    for (const path of PATHS)
+      expect(plan.manifest.get(path)).toBe(
+        folder.get(path) === site.get(path)
+          ? site.get(path)
+          : manifest.get(path)
+      );
+  });
+});
+
+it('fetches and removes each file at most once, A to Z', () => {
+  holds(views, ({ local, manifest, site, discard }) => {
+    const { fetch, remove } = planPull(local, manifest, site, discard);
+    const touched = [...fetch, ...remove];
+
+    expect(new Set(touched).size).toBe(touched.length);
+    expect(fetch).toEqual(fetch.toSorted());
+    expect(remove).toEqual(remove.toSorted());
+  });
+});
+
+it('lists what changed since the pull, from the SHA each was pulled at', () => {
+  holds(views, ({ local, manifest }) => {
+    const pending = pendingChanges(local, manifest);
+
+    expect(pending.map(each => each.path)).toEqual(
+      PATHS.filter(path => local.get(path) !== manifest.get(path)).toSorted()
+    );
+
+    for (const { path, kind, baseSha } of pending) {
+      expect(baseSha).toBe(manifest.get(path) ?? null);
+      expect(kind).toBe(
+        !manifest.has(path) ? 'new' : local.has(path) ? 'changed' : 'deleted'
+      );
+    }
+  });
+});
+
+it('leaves nothing to push after a pull that discards changes', () => {
+  holds(views, ({ local, manifest, site }) => {
+    const plan = planPull(local, manifest, site, true);
+    const folder = pulled(local, site, plan.fetch, plan.remove);
+
+    expect(
+      pendingChanges(folder, plan.manifest).filter(each => each.kind !== 'new')
+    ).toEqual([]);
+  });
 });

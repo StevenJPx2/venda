@@ -22,10 +22,15 @@ it('reads text, JSON and Markdown field values', () => {
 it('refuses a value without a field, and JSON that is not', () => {
   const none = { set: [], json: [], markdown: [] };
 
-  expect(() => fieldValues({ ...none, set: ['=x'] }, new Map())).toThrow(
-    /expected field=value/
-  );
-  expect(() => fieldValues({ ...none, json: ['n={'] }, new Map())).toThrow(
-    /is not JSON/
-  );
+  const noMarkdown = new Map<string, string>();
+
+  for (const [flags, markdown] of [
+    [{ ...none, set: ['=x'] }, noMarkdown],
+    [{ ...none, set: ['title'] }, noMarkdown],
+    [{ ...none, json: ['n={'] }, noMarkdown],
+    [none, new Map([['body', '<Chart data={load()} />']])]
+  ] as const)
+    expect(() => fieldValues(flags, markdown)).toThrow(
+      expect.objectContaining({ tag: 'BadArgument' })
+    );
 });

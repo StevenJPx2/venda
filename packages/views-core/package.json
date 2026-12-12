@@ -18,6 +18,8 @@
     "vue": "3.5.43"
   },
   "devDependencies": {
+    "@types/node": "26.6.3",
+    "@venda/testing": "workspace:*",
     "vitest": "5.0.2"
   }
 }

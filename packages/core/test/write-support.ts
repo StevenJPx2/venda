@@ -1,4 +1,5 @@
 import { name } from '@gdp-ts/core';
+import { readCollectionConfig, readEntry } from '@venda/content';
 import { EntryRef, UserId, type Role } from '@venda/contract';
 import { asc } from 'drizzle-orm';
 import { Effect, ManagedRuntime, Option, Schema } from 'effect';
@@ -56,6 +57,8 @@ const person = (id: UserId, role: Role): typeof users.$inferInsert => ({
 export const BLOG = `export default defineCollection({ name: 'Blog', kind: 'posts', fields: {
       title: { type: 'text', required: true, max: 40 }, body: { type: 'richtext', required: true }
     } });`;
+
+const blogModel = Effect.runSync(readCollectionConfig('blog/config.ts', BLOG));
 
 /** Someone else changing a file directly (a push from the CLI): no copy, no checks. */
 const OUTSIDE = { id: null, name: 'Someone else' };
@@ -118,6 +121,11 @@ export async function writeHarness() {
     close: () => runtime.dispose(),
     /** A file's text now, or undefined. */
     file: (path: string) => run(textAt(path)),
+    /** The blog entry a file holds now, as the site reads it. */
+    entry: async (path: string) =>
+      Effect.runSync(
+        readEntry(blogModel, path, (await run(textAt(path))) ?? '')
+      ),
     /** Someone else writes the file directly; null deletes it. */
     outside: (path: string, text: string | null) =>
       run(outsideWrite(path, text)),

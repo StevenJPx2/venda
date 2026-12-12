@@ -1,3 +1,5 @@
+import { awkwardText, holds, matching, oneOf } from '@venda/testing';
+import { Arbitrary, Predicate, Schema } from 'effect';
 import { expect, it } from 'vitest';
 import {
   cellText,
@@ -9,61 +11,111 @@ import {
   stateLabel
 } from '../src/text';
 
-it('uses the model field and falls back to the filename for missing, blank or non-text titles', () => {
-  expect(
-    entryTitle({ slug: 'filename', data: { heading: 'Hello' } }, 'heading')
-  ).toBe('Hello');
-  expect(
-    entryTitle({ slug: 'filename', data: { heading: ' ' } }, 'heading')
-  ).toBe('filename');
-  expect(
-    entryTitle({ slug: 'filename', data: { heading: 3 } }, 'heading')
-  ).toBe('filename');
-  expect(entryTitle({ slug: 'filename', data: {} }, null)).toBe('filename');
+const json = Arbitrary.schema(Schema.Json);
+
+const word = matching(/^[a-z0-9]{1,8}$/);
+
+it('titles an entry by its title field, or its filename when that is blank or not text', () => {
+  holds(
+    Arbitrary.all([
+      word,
+      oneOf(['title', 'heading']),
+      json,
+      Arbitrary.schema(Schema.Boolean)
+    ]),
+    ([slug, field, value, named]) => {
+      const entry = { slug, data: { heading: value } };
+      const usable =
+        named &&
+        field === 'heading' &&
+        Predicate.isString(value) &&
+        value.trim() !== '';
+
+      expect(entryTitle(entry, named ? field : null)).toBe(
+        usable ? value : slug
+      );
+    }
+  );
 });
 
-it('shows text fields as written and other values as JSON', () => {
-  expect(fieldText('Ann Lee')).toBe('Ann Lee');
-  expect(fieldText(['news', 'notes'])).toBe('news, notes');
-  expect(fieldText([1, 'two'])).toBe('[1,"two"]');
-  expect(fieldText(true)).toBe('true');
+it('shows text as written, a list of text as a list, and anything else as JSON that reads back', () => {
+  holds(json, value => {
+    const text = fieldText(value);
+
+    if (Predicate.isString(value)) expect(text).toBe(value);
+    else if (Array.isArray(value) && value.every(Predicate.isString))
+      expect(text).toBe(value.join(', '));
+    else expect(JSON.parse(text)).toEqual(value);
+  });
 });
 
-it('leaves a missing cell blank and shows a switch as yes or no', () => {
+it('leaves a missing cell blank, tells a switch apart, and shows the rest as fieldText does', () => {
   expect(cellText(undefined)).toBe('');
   expect(cellText(null)).toBe('');
-  expect(cellText(true)).toBe('Yes');
-  expect(cellText(false)).toBe('No');
-  expect(cellText(['a', 'b'])).toBe('a, b');
+  expect(cellText(true)).not.toBe(cellText(false));
+  expect(cellText(true)).not.toBe('');
+  expect(cellText(false)).not.toBe('');
+
+  holds(json, value => {
+    if (value !== null && !Predicate.isBoolean(value))
+      expect(cellText(value)).toBe(fieldText(value));
+  });
 });
 
-it('suggests a slug from a title', () => {
-  expect(slugOf('  Why we moved: our CMS, to the edge!  ')).toBe(
-    'why-we-moved-our-cms-to-the-edge'
-  );
-  expect(slugOf('Café Résumé')).toBe('cafe-resume');
-  expect(slugOf('日本語')).toBe('');
+it('suggests a slug of lowercase words joined by hyphens, accents dropped', () => {
+  holds(awkwardText(100), title => {
+    const slug = slugOf(title);
+
+    expect(slug).toMatch(/^(?:[a-z0-9]+(?:-[a-z0-9]+)*)?$/);
+    expect(slug.length).toBeLessThanOrEqual(80);
+    expect(slugOf(slug)).toBe(slug);
+    expect(slugOf(title.toUpperCase())).toBe(slugOf(title.toLowerCase()));
+  });
+
+  holds(Arbitrary.array(word, { minLength: 1, maxLength: 6 }), words => {
+    expect(slugOf(` ${words.join(' , ').toUpperCase()}! `)).toBe(
+      words.join('-')
+    );
+  });
+
+  expect(slugOf('Café Résumé')).toBe(slugOf('Cafe Resume'));
 });
 
-it('puts unpublished work before the file’s state in a list row', () => {
-  expect(rowStatus({ state: 'published', copy: 'none' }).label).toBe(
-    'Published'
+it("names each state differently, and puts unpublished work before the file's state", () => {
+  const states = ['published', 'draft', 'future'] as const;
+  const labels = states.map(stateLabel);
+
+  expect(new Set(labels).size).toBe(states.length);
+  expect(labels.every(label => label !== '')).toBe(true);
+
+  holds(
+    Arbitrary.all([oneOf(states), oneOf(['none', 'new', 'changes'])]),
+    ([state, copy]) => {
+      const row = rowStatus({ state, copy });
+
+      expect(row.state).toBe(copy === 'none' ? state : 'draft');
+
+      if (copy === 'none') expect(row.label).toBe(stateLabel(state));
+      else expect(labels).not.toContain(row.label);
+    }
   );
-  expect(rowStatus({ state: 'published', copy: 'changes' }).label).toBe(
-    'Changes not published'
+  expect(rowStatus({ state: 'draft', copy: 'new' }).label).not.toBe(
+    rowStatus({ state: 'draft', copy: 'changes' }).label
   );
-  expect(rowStatus({ state: 'draft', copy: 'new' }).label).toBe('New');
 });
 
-it('gives list rows a short day, and nothing when undated', () => {
-  expect(dayText('2026-09-01T06:00:00.000Z', 'en-GB')).toMatch(
-    /^1 Sept? 2026$/
+it('gives list rows the day and year, and nothing when undated', () => {
+  holds(
+    matching(
+      /^20[0-9]{2}-(?:0[1-9]|1[0-2])-(?:0[1-9]|1[0-9]|2[0-8])T12:00:00\.000Z$/
+    ),
+    iso => {
+      const date = new Date(iso);
+      const text = dayText(iso, 'en-GB');
+
+      expect(text).toContain(String(date.getUTCFullYear()));
+      expect(text.split(' ')[0]).toBe(String(date.getUTCDate()));
+    }
   );
   expect(dayText(null)).toBe('');
-});
-
-it('names every state as a sentence-case status', () => {
-  expect(stateLabel('published')).toBe('Published');
-  expect(stateLabel('draft')).toBe('Draft');
-  expect(stateLabel('future')).toBe('Future dated');
 });

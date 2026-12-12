@@ -12,7 +12,10 @@ import type { MigrationFiles } from '../src/migrations';
 import type { Target } from '../src/target';
 import { sqliteDatabase } from './sqlite';
 
-const DRIZZLE = new URL('../../core/drizzle/', import.meta.url);
+const DRIZZLE = new URL(
+  '../drizzle/',
+  import.meta.resolve('@venda/core/database')
+);
 
 /** drizzle-kit's folders as the `assets:migrations` mount presents them. */
 export const migrations: MigrationFiles = {

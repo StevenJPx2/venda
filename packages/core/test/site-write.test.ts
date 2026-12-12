@@ -1,4 +1,5 @@
 import { name, type Named } from '@gdp-ts/core';
+import { readSiteConfig } from '@venda/content';
 import { UserId } from '@venda/contract';
 import { Effect, Result, Schema } from 'effect';
 import { afterEach, beforeEach, expect, it } from 'vitest';
@@ -50,7 +51,9 @@ it('writes site.ts canonically, indexes it at once, and refuses a stale base', a
   );
 
   expect(saved.sha).not.toBeNull();
-  expect(await h.file('site.ts')).toContain("name: 'Hill Notes'");
+  expect(
+    Effect.runSync(readSiteConfig('site.ts', (await h.file('site.ts')) ?? ''))
+  ).toMatchObject({ name: 'Hill Notes' });
   expect(await h.run(getSite)).toMatchObject({ name: 'Hill Notes', url: null });
 
   const stale = await h.run(

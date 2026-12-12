@@ -75,17 +75,15 @@ function sameBytes(a: Uint8Array, b: Uint8Array): boolean {
   return difference === 0;
 }
 
+// Exactly the form hashPassword writes; anything else is not a match.
+const STORED =
+  /^pbkdf2\$([1-9]\d{0,6})\$((?:[0-9a-f]{2})+)\$((?:[0-9a-f]{2})+)$/;
+
 export const verifyPassword = (password: string, stored: string) =>
   Effect.gen(function* () {
-    const [scheme, iterations, salt, hash] = stored.split('$');
+    const [, iterations = '', salt = '', hash = ''] = STORED.exec(stored) ?? [];
 
-    if (
-      scheme !== 'pbkdf2' ||
-      iterations === undefined ||
-      salt === undefined ||
-      hash === undefined
-    )
-      return false;
+    if (hash === '') return false;
 
     return sameBytes(
       yield* derive(password, fromHex(salt), Number(iterations)),

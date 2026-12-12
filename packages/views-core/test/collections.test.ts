@@ -31,10 +31,8 @@ it('heads a collection with its own name and description, inventing none', () =>
   expect(collectionHeading(collection('Authors', 'records')).description).toBe(
     undefined
   );
-  expect(collectionHeading(undefined)).toMatchObject({
-    title: 'Content',
-    description: undefined
-  });
+  expect(collectionHeading(undefined).title).not.toBe('');
+  expect(collectionHeading(undefined).description).toBe(undefined);
 });
 
 it('lists writing first, then singles, then records, A to Z within each', () => {

@@ -1,0 +1,11 @@
+{
+  "contract": 100,
+  "content": 79,
+  "core": 75,
+  "server": 86,
+  "cli": 66,
+  "admin": 61,
+  "views-core": 49,
+  "editor-writer": 22,
+  "fields-core": 100
+}

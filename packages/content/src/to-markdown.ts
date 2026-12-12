@@ -70,12 +70,31 @@ function runLength(
   return end - from;
 }
 
+// Whether a quoted attribute holds the text as itself: Markdown turns NUL
+// into U+FFFD, and the other control characters are hard to see.
+const plain = (text: string) =>
+  [...text].every(character => {
+    const code = character.codePointAt(0) ?? 0;
+
+    return code >= 0x20 && code !== 0x7f;
+  });
+
+/**
+ * JSON for an attribute expression. The reader finds the expression's end by
+ * counting braces, string contents included, so braces in strings are
+ * written as escapes.
+ */
+const expression = (value: Schema.Json): string =>
+  JSON.stringify(value).replace(/"(?:[^"\\]|\\.)*"/g, text =>
+    text.replaceAll('{', '\\u007b').replaceAll('}', '\\u007d')
+  );
+
 function attributes(
   props: Readonly<Record<string, Schema.Json>> | undefined
 ): MdxJsxAttribute[] {
   return Object.entries(props ?? {}).map(([name, value]): MdxJsxAttribute => {
     if (value === true) return { type: 'mdxJsxAttribute', name, value: null };
-    if (Predicate.isString(value))
+    if (Predicate.isString(value) && plain(value))
       return { type: 'mdxJsxAttribute', name, value };
 
     return {
@@ -83,7 +102,7 @@ function attributes(
       name,
       value: {
         type: 'mdxJsxAttributeValueExpression',
-        value: JSON.stringify(value)
+        value: expression(value)
       }
     };
   });
@@ -227,9 +246,11 @@ function listItem(node: RichTextNode): ListItem {
       ? Option.getOrUndefined(attrsOf(TaskAttrs, node))?.checked === true
       : null;
 
+  // Blocks in an item stay apart only with blank lines between them: a
+  // paragraph followed by `---` would otherwise read as a heading.
   return {
     type: 'listItem',
-    spread: false,
+    spread: (node.content?.length ?? 0) > 1,
     checked,
     children: flow(node.content ?? [])
   };
@@ -263,7 +284,12 @@ const BLOCKS = new Map<
 >([
   [
     'paragraph',
-    (_node, content) => [{ type: 'paragraph', children: line(content) }]
+    (_node, content) => {
+      const children = line(content);
+
+      // An empty paragraph is a blank line, which Markdown cannot spell.
+      return children.length === 0 ? [] : [{ type: 'paragraph', children }];
+    }
   ],
   [
     'heading',

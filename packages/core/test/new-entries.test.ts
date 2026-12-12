@@ -138,7 +138,7 @@ it('starts a new entry as its creator’s copy, publishes it to a new file and i
   );
 
   expect(published).toMatchObject({ dirty: false, changedOutside: false });
-  expect(await h.file('blog/autumn.md')).toContain('title: Autumn');
+  expect((await h.entry('blog/autumn.md')).data.title).toBe('Autumn');
   expect((await h.run(getPublished('blog', 'autumn'))).data.title).toBe(
     'Autumn'
   );

@@ -5,7 +5,15 @@ import {
   type TokenId,
   type UserId
 } from '@venda/contract';
-import { Effect, Layer, ManagedRuntime, Redacted, Result } from 'effect';
+import { holdsAsync, oneOf } from '@venda/testing';
+import {
+  Arbitrary,
+  Effect,
+  Layer,
+  ManagedRuntime,
+  Redacted,
+  Result
+} from 'effect';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   acceptInvitation,
@@ -28,6 +36,7 @@ import {
   signIn,
   updateUser
 } from '../src/auth';
+import type { UserChange } from '../src/auth/accounts';
 import { Database } from '../src/database';
 import { memoryKeyValue, testDatabase } from './support';
 
@@ -37,8 +46,8 @@ type Services = Database | KeyValue | Owner;
 
 let runtime: ManagedRuntime.ManagedRuntime<Services, unknown>;
 
-beforeEach(() => {
-  runtime = ManagedRuntime.make(
+const freshRuntime = () =>
+  ManagedRuntime.make(
     Layer.mergeAll(
       testDatabase,
       memoryKeyValue,
@@ -48,6 +57,9 @@ beforeEach(() => {
       })
     )
   );
+
+beforeEach(() => {
+  runtime = freshRuntime();
 });
 
 afterEach(() => runtime.dispose());
@@ -350,6 +362,118 @@ describe('tokens', () => {
     expect(await revoke(ann.actor, created.token.id)).toBe('ok');
     expect(await outcome(actorFromToken(created.secret))).toBe(
       'Unauthenticated'
+    );
+  });
+});
+
+const ROLES = ['administrator', 'editor', 'author', 'contributor'] as const;
+const CHANGES: ReadonlyArray<UserChange> = [
+  ...ROLES.map(role => ({ role })),
+  { status: 'disabled' },
+  { status: 'active' },
+  { name: 'Renamed' }
+];
+const change = Arbitrary.all([
+  oneOf([0, 1, 2]),
+  Arbitrary.map(oneOf(CHANGES.map((_, at) => at)), at => CHANGES[at] ?? {})
+]);
+
+/** A fresh site with the owner, a second administrator and an editor, all signed in. */
+async function threePeople() {
+  await runtime.dispose();
+  runtime = freshRuntime();
+
+  const owner = await signInOwner();
+  const people = [
+    owner,
+    await addPerson(owner.actor, 'second@venda.test', 'administrator'),
+    await addPerson(owner.actor, 'ed@venda.test', 'editor')
+  ];
+  const model = people.map(({ actor }) => ({
+    role: actor.role,
+    status: 'active',
+    signedIn: true
+  }));
+
+  return { people, model };
+}
+
+type People = Awaited<ReturnType<typeof threePeople>>;
+
+/** Each session still works exactly when the model says it should. */
+async function expectSessions(
+  people: People['people'],
+  model: People['model']
+) {
+  for (const [at, one] of people.entries())
+    expect(await outcome(actorFromSession(one.secret))).toBe(
+      model[at]?.signedIn && model[at]?.status === 'active'
+        ? 'ok'
+        : 'Unauthenticated'
+    );
+}
+
+type Model = People['model'];
+
+const isActiveAdmin = (one: Model[number]) =>
+  one.role === 'administrator' && one.status === 'active';
+
+/** Whether the change would leave no active administrator, so is refused. */
+function leavesNoAdministrator(
+  model: Model,
+  target: Model[number],
+  change: UserChange
+) {
+  const demotes =
+    (change.role !== undefined && change.role !== 'administrator') ||
+    change.status === 'disabled';
+
+  return (
+    demotes && isActiveAdmin(target) && model.filter(isActiveAdmin).length === 1
+  );
+}
+
+/** The model after a change was applied: a role or status change signs them out. */
+function applyTo(target: Model[number], change: UserChange) {
+  target.role = change.role ?? target.role;
+  target.status = change.status ?? target.status;
+  target.signedIn &&= change.name !== undefined;
+}
+
+describe('administrators: any sequence of changes', () => {
+  it('keep an active administrator, and end sessions exactly when role or status changes', async () => {
+    await holdsAsync(
+      Arbitrary.array(change, { maxLength: 8 }),
+      async changes => {
+        const { people, model } = await threePeople();
+
+        for (const [index, each] of changes) {
+          const target = model[index];
+          const acting = people[model.findIndex(isActiveAdmin)];
+          const person = people[index];
+
+          if (!target || !acting || !person)
+            throw new Error('three people, one an active administrator');
+
+          const refused = leavesNoAdministrator(model, target, each);
+
+          expect(
+            await outcome(
+              name(acting.actor.userId, person.actor.userId, (actor, user) =>
+                Effect.flatMap(isAdministrator(actor), proof =>
+                  Effect.asVoid(updateUser(user, each, proof))
+                )
+              )
+            )
+          ).toBe(refused ? 'LastAdministrator' : 'ok');
+
+          if (!refused) applyTo(target, each);
+
+          expect(model.some(isActiveAdmin)).toBe(true);
+          await expectSessions(people, model);
+        }
+      },
+      { runs: 12 }
     );
   });
 });

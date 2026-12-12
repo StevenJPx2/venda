@@ -1,4 +1,5 @@
-import { Schema } from 'effect';
+import { holds } from '@venda/testing';
+import { Arbitrary, Schema } from 'effect';
 import { OpenApi } from 'effect/http-api';
 import { describe, expect, it } from 'vitest';
 import { HealthStatus, VendaApi } from '../src';
@@ -6,69 +7,56 @@ import { HealthStatus, VendaApi } from '../src';
 describe('HealthStatus', () => {
   const decode = Schema.decodeUnknownSync(HealthStatus);
 
-  it('accepts the payload the server sends', () => {
-    expect(decode({ ok: true, version: '0.1.0' })).toEqual(
-      new HealthStatus({ ok: true, version: '0.1.0' })
+  it('accepts exactly a true ok with a version', () => {
+    holds(
+      Arbitrary.all({
+        ok: Arbitrary.schema(Schema.Boolean),
+        version: Arbitrary.schema(Schema.optional(Schema.String))
+      }),
+      payload => {
+        if (payload.ok && payload.version !== undefined)
+          expect(decode(payload)).toEqual(
+            new HealthStatus({ ok: true, version: payload.version })
+          );
+        else expect(() => decode(payload)).toThrow();
+      }
     );
-  });
-
-  it('rejects anything else', () => {
-    expect(() => decode({ ok: false, version: '0.1.0' })).toThrow();
-    expect(() => decode({ ok: true })).toThrow();
   });
 });
 
 describe('VendaApi', () => {
-  it('serves its paths under the /api prefix', () => {
-    expect(Object.keys(OpenApi.fromApi(VendaApi).paths)).toEqual([
-      '/api/health',
-      '/api/site',
-      '/api/content/{collection}',
-      '/api/content/{collection}/{slug}',
-      '/api/auth/sign-in',
-      '/api/auth/sign-out',
-      '/api/auth/me',
-      '/api/auth/password',
-      '/api/users',
-      '/api/users/{id}',
-      '/api/invitations',
-      '/api/invitations/{id}',
-      '/api/join/{token}',
-      '/api/tokens',
-      '/api/tokens/{id}',
-      '/api/admin/collections',
-      '/api/admin/collections/{collection}/entries',
-      '/api/admin/content-problems',
-      '/api/admin/collections/{collection}/entries/{slug}',
-      '/api/admin/site',
-      '/api/admin/collections/{collection}/entries/{slug}/copy',
-      '/api/admin/collections/{collection}/entries/{slug}/publish',
-      '/api/admin/collections/{collection}/entries/{slug}/copy/rebase',
-      '/api/admin/collections/{collection}/entries/{slug}/owner',
-      '/api/admin/files',
-      '/api/admin/files/read',
-      '/api/admin/files/revisions',
-      '/api/admin/files/revision',
-      '/api/admin/import',
-      '/api/admin/collections/{collection}/entries/{slug}/unpublish',
-      '/api/admin/collections/{collection}/entries/{slug}/republish',
-      '/api/admin/collections/{collection}/entries/{slug}/trash',
-      '/api/admin/collections/{collection}/entries/{slug}/restore',
-      '/api/admin/trash'
-    ]);
+  const spec = OpenApi.fromApi(VendaApi);
+  const METHODS = ['get', 'post', 'put', 'patch', 'delete'] as const;
+  const operations = Object.entries(spec.paths).flatMap(([path, item]) =>
+    METHODS.flatMap(method => {
+      const operation = item[method];
+
+      return operation === undefined
+        ? []
+        : [{ path, security: operation.security }];
+    })
+  );
+
+  // Open to anyone: the health check, what a site reads, signing in, and
+  // accepting an invitation.
+  const OPEN = /^\/api\/(health|site|content\/|auth\/sign-in|join\/)/;
+
+  it('serves every path under /api', () => {
+    expect(operations.length).toBeGreaterThan(0);
+
+    for (const { path } of operations)
+      expect(path.startsWith('/api/')).toBe(true);
   });
 
-  it('requires a session cookie or a bearer token where it authenticates', () => {
-    const spec = OpenApi.fromApi(VendaApi);
-
+  it('asks for a session cookie or a bearer token everywhere but the open paths', () => {
     expect(spec.components.securitySchemes).toMatchObject({
-      session: { type: 'apiKey', in: 'cookie', name: 'venda_session' },
+      session: { type: 'apiKey', in: 'cookie' },
       token: { type: 'http', scheme: 'Bearer' }
     });
-    expect(spec.paths['/api/auth/me']?.get?.security).toEqual([
-      { token: [] },
-      { session: [] }
-    ]);
-    expect(spec.paths['/api/auth/sign-in']?.post?.security).toEqual([]);
+
+    for (const { path, security } of operations)
+      expect(security ?? []).toEqual(
+        OPEN.test(path) ? [] : [{ token: [] }, { session: [] }]
+      );
   });
 });

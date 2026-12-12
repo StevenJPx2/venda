@@ -13,7 +13,10 @@ import {
   it,
   vi
 } from 'vitest';
+import { holdsAsync, matching, maybe, oneOf } from '@venda/testing';
+import { Arbitrary, Schema } from 'effect';
 import { main } from '../src/cli';
+import { readFolder } from '../src/folder';
 import { fakeSite } from './fake-site';
 
 const BLOG = `export default defineCollection({ name: 'Blog', kind: 'posts', fields: {
@@ -49,42 +52,71 @@ beforeEach(async () => {
 
 afterEach(() => rm(home, { recursive: true, force: true }));
 
+/** `venda <argv> --json`: its exit code and what it printed, as JSON. */
 const venda = async (...argv: string[]) => {
-  const out: string[] = [];
-  const err: string[] = [];
+  let printed = '';
   const code = await main(
-    argv,
+    [...argv, '--json'],
     {
       VENDA_URL: 'https://site.test/',
       VENDA_TOKEN: 'secret',
       XDG_CONFIG_HOME: join(home, 'config')
     },
-    { out: text => out.push(text), err: text => err.push(text) }
+    {
+      out: text => {
+        printed += text;
+      },
+      err: text => {
+        printed += text;
+      }
+    }
   );
 
-  return { code, out: out.join(''), err: err.join('') };
+  return { code, answer: decodeJson(printed) };
+};
+
+const decodeJson = Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Json));
+
+/** The stable tag a failed command reports. */
+const failed = async (...argv: string[]) => {
+  const { code, answer } = await venda(...argv);
+
+  expect(code).toBe(1);
+
+  return Schema.decodeUnknownSync(
+    Schema.Struct({ error: Schema.String, message: Schema.NonEmptyString })
+  )(answer).error;
 };
 
 const local = (path: string) => readFile(join(dir, path), 'utf8');
 
 describe('pull and push', () => {
   it('pulls the files, pushes what changed, and keeps track of the SHAs', async () => {
-    expect((await venda('pull', dir)).out).toContain('Pulled 2 files');
-    expect(await local('blog/hello.md')).toBe(post('Hello'));
+    expect((await venda('pull', dir)).answer).toEqual({
+      fetched: ['blog/config.ts', 'blog/hello.md'],
+      removed: [],
+      conflicts: []
+    });
+    expect(await local('blog/hello.md')).toBe(
+      site.files.get('blog/hello.md')?.text
+    );
 
     await writeFile(join(dir, 'blog/hello.md'), post('Hello again'));
     await writeFile(join(dir, 'blog/new.md'), post('New'));
-    expect((await venda('status', dir)).out).toBe(
-      'changed blog/hello.md\nnew     blog/new.md\n'
-    );
+    expect((await venda('status', dir)).answer).toEqual({
+      pending: [
+        { path: 'blog/hello.md', kind: 'changed' },
+        { path: 'blog/new.md', kind: 'new' }
+      ]
+    });
 
-    const pushed = await venda('push', dir, '-m', 'Two posts', '--json');
+    const pushed = await venda('push', dir, '-m', 'Two posts');
 
     expect(pushed.code).toBe(0);
-    expect(JSON.parse(pushed.out).written).toHaveLength(2);
     expect(site.files.get('blog/hello.md')?.text).toBe(post('Hello again'));
+    expect(site.files.get('blog/new.md')?.text).toBe(post('New'));
     expect(site.versions.at(-1)?.message).toBe('Two posts');
-    expect((await venda('push', dir)).out).toContain('Nothing to push');
+    expect((await venda('push', dir)).answer).toEqual({ written: [] });
   });
 
   it('refuses a push from a stale SHA, then settles it by pull, merge and resolve', async () => {
@@ -92,15 +124,11 @@ describe('pull and push', () => {
     await writeFile(join(dir, 'blog/hello.md'), post('Mine'));
     await site.put('blog/hello.md', post('Theirs'));
 
-    const refused = await venda('push', dir);
-
-    expect(refused.code).toBe(1);
-    expect(refused.err).toContain('blog/hello.md changed on the site');
+    expect(await failed('push', dir)).toBe('Conflict');
     expect(site.files.get('blog/hello.md')?.text).toBe(post('Theirs'));
-
-    const pulled = await venda('pull', dir);
-
-    expect(pulled.out).toContain('kept as yours: blog/hello.md');
+    expect((await venda('pull', dir)).answer).toMatchObject({
+      conflicts: ['blog/hello.md']
+    });
     expect(await local('blog/hello.md')).toBe(post('Mine'));
 
     expect((await venda('resolve', 'blog/hello.md', dir)).code).toBe(0);
@@ -111,13 +139,58 @@ describe('pull and push', () => {
   it('removes files deleted on the site, and deletes files removed here', async () => {
     await venda('pull', dir);
     await site.put('blog/hello.md', null);
-    await venda('pull', dir);
-
+    expect((await venda('pull', dir)).answer).toMatchObject({
+      removed: ['blog/hello.md']
+    });
     await expect(local('blog/hello.md')).rejects.toThrow();
 
     await rm(join(dir, 'blog/config.ts'));
-    expect((await venda('push', dir)).out).toContain('deleted blog/config.ts');
+    expect((await venda('push', dir)).answer).toEqual({
+      written: [{ path: 'blog/config.ts', kind: 'deleted' }]
+    });
     expect(site.files.has('blog/config.ts')).toBe(false);
+  });
+});
+
+// Edits a person makes in their folder: a new version of a post, a new
+// post, or a deleted one.
+const edits = Arbitrary.array(
+  Arbitrary.all([
+    oneOf(['blog/hello.md', 'blog/a.md', 'blog/b.md', 'blog/c.md']),
+    maybe(matching(/^[A-Z][a-z ]{0,12}$/))
+  ]),
+  { maxLength: 6 }
+);
+
+const siteFiles = () =>
+  new Map([...site.files].map(([path, file]) => [path, file.text]));
+
+describe('a folder and its site', () => {
+  it('push publishes the folder as it is, and a fresh pull gives it back', async () => {
+    await holdsAsync(
+      edits,
+      async changes => {
+        site = fakeSite('secret');
+        await site.put('blog/config.ts', BLOG);
+        await site.put('blog/hello.md', post('Hello'));
+        await rm(dir, { recursive: true, force: true });
+        await venda('pull', dir);
+
+        for (const [path, title] of changes)
+          if (title === undefined) await rm(join(dir, path), { force: true });
+          else await writeFile(join(dir, path), post(title));
+
+        expect((await venda('push', dir)).code).toBe(0);
+        expect(siteFiles()).toEqual(await readFolder(dir));
+
+        const fresh = join(home, 'fresh');
+
+        await rm(fresh, { recursive: true, force: true });
+        await venda('pull', fresh);
+        expect(await readFolder(fresh)).toEqual(siteFiles());
+      },
+      { runs: 25 }
+    );
   });
 });
 
@@ -127,41 +200,49 @@ describe('history', () => {
 
     await site.put('blog/hello.md', post('Second'));
 
-    expect((await venda('history', 'blog/hello.md')).out).toContain(
-      first.slice(0, 7)
-    );
+    expect((await venda('history', 'blog/hello.md')).answer).toMatchObject({
+      revisions: expect.arrayContaining([
+        expect.objectContaining({ sha: first })
+      ])
+    });
     expect(
-      (await venda('show', 'blog/hello.md', '--at', first.slice(0, 7))).out
-    ).toBe(post('Hello'));
+      (await venda('show', 'blog/hello.md', '--at', first.slice(0, 7))).answer
+    ).toMatchObject({ sha: first, text: post('Hello') });
     expect(
-      (await venda('restore', 'blog/hello.md', '--to', first.slice(0, 7))).out
-    ).toContain('Restored blog/hello.md');
+      (await venda('restore', 'blog/hello.md', '--to', first.slice(0, 7))).code
+    ).toBe(0);
     expect(site.files.get('blog/hello.md')?.text).toBe(post('Hello'));
-    expect(
-      (await venda('restore', 'blog/hello.md', '--to', first)).out
-    ).toContain('already at');
+
+    const versions = site.versions.length;
+
+    expect((await venda('restore', 'blog/hello.md', '--to', first)).code).toBe(
+      0
+    );
+    expect(site.versions).toHaveLength(versions);
   });
 
   it('names a version it cannot find, and a file that is not there', async () => {
-    expect(
-      (await venda('show', 'blog/hello.md', '--at', 'fffffff')).err
-    ).toContain('has no version fffffff');
-    expect((await venda('show', 'blog/gone.md')).err).toContain(
-      'does not exist on the site'
+    expect(await failed('show', 'blog/hello.md', '--at', 'fffffff')).toBe(
+      'UnknownVersion'
     );
-    expect((await venda('history', 'blog/gone.md')).out).toContain(
-      'no history'
-    );
+    expect(await failed('show', 'blog/gone.md')).toBe('FileNotFound');
+    expect((await venda('history', 'blog/gone.md')).answer).toMatchObject({
+      revisions: []
+    });
   });
 });
 
 describe('settings and entries', () => {
   it('shows and changes the site settings', async () => {
     expect(
-      (await venda('site', 'set', 'name=Hill Notes', 'screen.settings=')).out
-    ).toBe('name: Hill Notes\nurl: (none)\nscreen.settings: (hidden)\n');
-    expect((await venda('site')).out).toContain('name: Hill Notes');
-    expect((await venda('site', 'set')).code).toBe(1);
+      (await venda('site', 'set', 'name=Hill Notes', 'screen.settings=')).answer
+    ).toMatchObject({
+      name: 'Hill Notes',
+      url: null,
+      screens: { settings: '' }
+    });
+    expect((await venda('site')).answer).toMatchObject({ name: 'Hill Notes' });
+    expect(await failed('site', 'set')).toBe('BadArgument');
   });
 
   it('creates and updates an entry against its model, refusing what does not fit', async () => {
@@ -169,70 +250,74 @@ describe('settings and entries', () => {
 
     await writeFile(body, 'Leaves **fall**.\n');
 
-    const created = await venda(
-      'entry',
-      'set',
-      'blog',
-      'autumn',
-      '--set',
-      'title=Autumn',
-      '--markdown',
-      `body=${body}`
-    );
-
-    expect(created.out).toContain('Created blog/autumn.md');
+    expect(
+      (
+        await venda(
+          'entry',
+          'set',
+          'blog',
+          'autumn',
+          '--set',
+          'title=Autumn',
+          '--markdown',
+          `body=${body}`
+        )
+      ).answer
+    ).toEqual({ path: 'blog/autumn.md', created: true });
     expect(site.files.get('blog/autumn.md')?.text).toContain(
       'Leaves **fall**.'
     );
 
-    await venda('entry', 'set', 'blog', 'autumn', '--set', 'title=Late autumn');
-    expect(site.files.get('blog/autumn.md')?.text).toContain(
-      'title: Late autumn'
-    );
-
-    const tooLong = await venda(
-      'entry',
-      'set',
-      'blog',
-      'autumn',
-      '--set',
-      `title=${'x'.repeat(41)}`
-    );
-
-    expect(tooLong.code).toBe(1);
     expect(
-      (await venda('entry', 'set', 'notes', 'a', '--set', 'title=A')).err
-    ).toContain('no collection notes');
-    expect((await venda('entry', 'frob', 'blog', 'a')).code).toBe(1);
+      (await venda('entry', 'set', 'blog', 'autumn', '--set', 'title=Later'))
+        .answer
+    ).toEqual({ path: 'blog/autumn.md', created: false });
+    expect(site.files.get('blog/autumn.md')?.text).toContain('title: Later');
+
+    const before = site.files.get('blog/autumn.md')?.text;
+
+    expect(
+      await failed(
+        'entry',
+        'set',
+        'blog',
+        'autumn',
+        '--set',
+        `title=${'x'.repeat(41)}`
+      )
+    ).toBe('InvalidContent');
+    expect(site.files.get('blog/autumn.md')?.text).toBe(before);
+    expect(await failed('entry', 'set', 'notes', 'a', '--set', 'title=A')).toBe(
+      'CollectionNotFound'
+    );
+    expect(await failed('entry', 'frob', 'blog', 'a')).toBe('BadArgument');
   });
 });
 
 describe('the command line', () => {
   it('imports and exports a folder', async () => {
-    await writeFile(
-      join(home, 'site.ts'),
-      "export default defineSite({ name: 'X' });\n"
-    );
+    const site_ts = "export default defineSite({ name: 'X' });\n";
 
-    expect((await venda('import', home)).out).toContain('Imported 1 file');
-    expect((await venda('export', dir)).out).toContain('Exported 3 files');
-    expect(await local('site.ts')).toContain("name: 'X'");
-    expect((await venda('import', join(home, 'nothing'))).code).toBe(1);
+    await writeFile(join(home, 'site.ts'), site_ts);
+
+    expect((await venda('import', home)).answer).toEqual({
+      imported: 1,
+      unchanged: 0
+    });
+    expect((await venda('export', dir)).answer).toEqual({ exported: 3 });
+    expect(await local('site.ts')).toBe(site_ts);
+    expect(await failed('import', join(home, 'nothing'))).toBe('NoContent');
   });
 
   it('logs in, and says what to do when it cannot', async () => {
     expect(
       (await venda('login', '--url', 'https://site.test', '--token', 'secret'))
-        .out
-    ).toContain('as Ann Lee (editor)');
+        .code
+    ).toBe(0);
     expect(
-      (await venda('login', '--url', 'https://site.test', '--token', 'wrong'))
-        .err
-    ).toContain('refused the token');
-    expect((await venda('frob', '--json')).out).toContain(
-      '"error": "BadArgument"'
-    );
-    expect((await venda('history')).err).toContain('Missing the path');
-    expect((await venda('--help')).out).toContain('venda pull');
+      await failed('login', '--url', 'https://site.test', '--token', 'wrong')
+    ).toBe('Unauthenticated');
+    expect(await failed('frob')).toBe('BadArgument');
+    expect(await failed('history')).toBe('BadArgument');
   });
 });

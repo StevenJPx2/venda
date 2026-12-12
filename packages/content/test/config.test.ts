@@ -1,154 +1,203 @@
-import { Effect, Result } from 'effect';
-import { describe, expect, it } from 'vitest';
-import { readCollectionConfig } from '../src';
+import { holds, matching, maybe, oneOf, record } from '@venda/testing';
+import { Arbitrary, Effect, Result, Schema } from 'effect';
+import { expect, it } from 'vitest';
+import { KINDS, readCollectionConfig, RESERVED_KEYS, type Field } from '../src';
+
+const PATH = 'content/blog/config.ts';
 
 const read = (source: string) =>
-  Effect.runSync(
-    Effect.result(readCollectionConfig('content/blog/config.ts', source))
-  );
+  Effect.runSync(Effect.result(readCollectionConfig(PATH, source)));
 
-const BLOG = `import { defineCollection } from 'venda';
+const source = (input: Input, before = '') =>
+  `import { defineCollection } from 'venda';\n${before}\nexport default defineCollection(${JSON.stringify(input, null, 2)});\n`;
 
-export default defineCollection({
-  name: 'Blog',
-  description: 'Notes and announcements, newest first.',
-  kind: 'posts',
-  view: 'acme.timeline',
-  previewUrl: \`https://example.com/blog/{slug}?preview={token}\`,
-  fields: {
-    title: { type: 'text', required: true, max: 120 },
-    excerpt: { type: 'textarea', max: 300 },
-    tags: { type: 'tags' },
-    tone: { type: 'select', options: ['calm', 'loud'] },
-    body: { type: 'richtext' },
-    'order': { type: 'number', min: -10 }
+const field: Arbitrary.Arbitrary<Field> = Arbitrary.flatMap(
+  oneOf([
+    'text',
+    'textarea',
+    'richtext',
+    'number',
+    'boolean',
+    'select',
+    'tags',
+    'json'
+  ]),
+  type => {
+    switch (type) {
+      case 'select':
+        return Arbitrary.Constant<Field>({ type, options: ['a', 'b'] });
+      case 'number':
+        return Arbitrary.Constant<Field>({ type, min: -1, max: 9 });
+      case 'text':
+        return Arbitrary.Constant<Field>({ type, max: 40, required: true });
+      default:
+        return Arbitrary.Constant<Field>({ type });
+    }
   }
+);
+
+const KEY = /^[a-z][a-zA-Z0-9_]*$/;
+
+const input = Arbitrary.all({
+  name: matching(/^(?:[A-Z][a-z ]{0,10})?$/),
+  description: maybe(
+    Arbitrary.map(oneOf([0, 1, 300, 301]), length => 'd'.repeat(length))
+  ),
+  kind: oneOf(KINDS),
+  titleField: maybe(oneOf(['title', 'name', 'body'])),
+  fields: record(
+    oneOf([
+      'title',
+      'name',
+      'body',
+      'intro',
+      'draft',
+      'publishedAt',
+      'Bad Key',
+      '9lives',
+      'ok_2'
+    ]),
+    field,
+    6
+  )
 });
-`;
 
-function failure(source: string) {
-  const result = read(source);
+type Input = typeof input extends Arbitrary.Arbitrary<infer A> ? A : never;
 
-  if (Result.isSuccess(result))
-    throw new Error('expected the config to be rejected');
+const goodKey = (key: string) =>
+  KEY.test(key) && !RESERVED_KEYS.some(reserved => reserved === key);
 
-  return result.failure;
+const goodDescription = (description: string | undefined) =>
+  description === undefined ||
+  (description !== '' && description.length <= 300);
+
+/** The title field the model names, or the `title` text field it falls back to. */
+const titleOf = ({ titleField, fields }: Input) =>
+  titleField ?? (fields.title?.type === 'text' ? 'title' : undefined);
+
+/** The model's own rules, as the format documents them. */
+function allowed(model: Input): boolean {
+  const { fields } = model;
+  const keys = Object.keys(fields);
+  const bodies = keys.filter(key => fields[key]?.type === 'richtext').length;
+  const title = titleOf(model);
+  const writing = model.kind === 'posts' || model.kind === 'pages';
+
+  return [
+    model.name !== '',
+    goodDescription(model.description),
+    keys.every(goodKey),
+    bodies <= 1,
+    title === undefined || fields[title]?.type === 'text',
+    !writing || (title !== undefined && bodies === 1)
+  ].every(Boolean);
 }
 
-describe('readCollectionConfig: accepted configs', () => {
-  it('reads a model as data and resolves its title and body fields', () => {
-    const result = read(BLOG);
+it('accepts exactly the models that follow its rules', () => {
+  holds(input, each => {
+    const result = read(source(each));
 
-    if (Result.isFailure(result)) throw new Error(result.failure.message);
+    expect(Result.isSuccess(result)).toBe(allowed(each));
 
-    expect(result.success).toMatchObject({
-      name: 'Blog',
-      description: 'Notes and announcements, newest first.',
-      kind: 'posts',
-      view: 'acme.timeline',
-      titleField: 'title',
-      bodyField: 'body',
-      previewUrl: 'https://example.com/blog/{slug}?preview={token}'
-    });
-    expect(result.success.fields.order).toEqual({ type: 'number', min: -10 });
+    if (Result.isFailure(result)) {
+      // The object defineCollection is given opens on line 3.
+      expect(result.failure).toMatchObject({ path: PATH, line: 3 });
+      expect(result.failure.message).not.toBe('');
+    }
   });
 });
 
-describe('readCollectionConfig: rejected sources', () => {
-  it.each([
-    [
-      'code instead of data',
-      "export default defineCollection({ name: 'Blog', kind: 'records', fields: {}, extra: compute() });",
-      /CallExpression is not plain data/,
-      1
-    ],
-    [
-      'a variable',
-      "const name = 'Blog';\nexport default defineCollection({ name, kind: 'records', fields: {} });",
-      /Only imports/,
-      1
-    ],
-    [
-      'a spread',
-      'export default defineCollection({\n  ...base\n});',
-      /Spreads are not allowed/,
-      2
-    ],
-    [
-      'template expressions',
-      "export default defineCollection({ name: `${x}`, kind: 'records', fields: {} });",
-      /Template strings/,
-      1
-    ],
-    [
-      'no default export',
-      'export const blog = defineCollection({});',
-      /Only imports|export default/,
-      1
-    ],
-    [
-      'another function',
-      "export default makeCollection({ name: 'Blog', kind: 'records', fields: {} });",
-      /defineCollection/,
-      1
-    ],
-    [
-      'invalid syntax',
-      'export default defineCollection({',
-      /Not valid JavaScript/,
-      1
-    ]
-  ])('rejects %s with its line', (_name, source, message, line) => {
-    const error = failure(source);
+/** Models built to follow the rules: posts and pages get a title and a body. */
+const valid: Arbitrary.Arbitrary<Input> = Arbitrary.map(
+  Arbitrary.all({
+    name: matching(/^[A-Z][a-z ]{0,10}$/),
+    description: maybe(
+      Arbitrary.map(oneOf([1, 300]), length => 'd'.repeat(length))
+    ),
+    kind: oneOf(KINDS),
+    others: record(
+      oneOf(['name', 'intro', 'ok_2']),
+      Arbitrary.filter(field, each => each.type !== 'richtext')
+    ),
+    title: Arbitrary.schema(Schema.Boolean),
+    body: Arbitrary.schema(Schema.Boolean),
+    named: Arbitrary.schema(Schema.Boolean)
+  }),
+  ({ others, title, body, named, ...rest }) => {
+    const needs = rest.kind === 'posts' || rest.kind === 'pages';
+    const fields = new Map<string, Field>(Object.entries(others));
 
-    expect(error._tag).toBe('InvalidConfig');
-    expect(error.message).toMatch(message);
-    expect(error.line).toBe(line);
-    expect(error.path).toBe('content/blog/config.ts');
+    if (title || needs) fields.set('title', { type: 'text' });
+    if (body || needs) fields.set('body', { type: 'richtext' });
+
+    return {
+      ...rest,
+      titleField: named && fields.has('title') ? 'title' : undefined,
+      fields: Object.fromEntries(fields)
+    };
+  }
+);
+
+it('reads an accepted model as it was written, with its title and body fields', () => {
+  holds(valid, each => {
+    expect(allowed(each)).toBe(true);
+
+    const model = Result.getOrThrow(read(source(each)));
+    const bodies = Object.keys(each.fields).filter(
+      key => each.fields[key]?.type === 'richtext'
+    );
+
+    expect(model.fields).toEqual(each.fields);
+    expect(model.kind).toBe(each.kind);
+    expect(model.name).toBe(each.name);
+    expect(model.bodyField).toBe(bodies[0]);
+    expect(model.titleField).toBe(
+      each.titleField ??
+        (each.fields.title?.type === 'text' ? 'title' : undefined)
+    );
   });
 });
 
-describe('readCollectionConfig: rejected field rules', () => {
-  it.each([
-    ['an unknown field type', "fields: { title: { type: 'colour' } }", /type/],
-    [
-      'two richtext fields',
-      "fields: { title: { type: 'text' }, a: { type: 'richtext' }, b: { type: 'richtext' } }",
-      /Only one richtext/
-    ],
-    [
-      'a reserved key',
-      "fields: { title: { type: 'text' }, draft: { type: 'boolean' } }",
-      /reserved/
-    ],
-    [
-      'a bad key',
-      "fields: { 'Title Case': { type: 'text' } }",
-      /lowercase letter/
-    ],
-    [
-      'a title that is not text',
-      "titleField: 'count', fields: { count: { type: 'number' } }",
-      /titleField/
-    ],
-    [
-      'a description longer than 300 characters',
-      `description: '${'x'.repeat(301)}', fields: {}`,
-      /300 characters/
-    ]
-  ])('rejects %s', (_name, body, message) => {
-    expect(
-      failure(
-        `export default defineCollection({ name: 'X', kind: 'records', ${body} });`
-      ).message
-    ).toMatch(message);
-  });
+// Each holds something that is not plain data, on its first line.
+const NOT_DATA = [
+  "export default defineCollection({ name: 'B', kind: 'records', fields: {}, extra: compute() });",
+  "const name = 'B';\nexport default defineCollection({ name, kind: 'records', fields: {} });",
+  'export default defineCollection({ ...base });',
+  "export default defineCollection({ name: `${x}`, kind: 'records', fields: {} });",
+  'export const blog = defineCollection({});',
+  "export default makeCollection({ name: 'B', kind: 'records', fields: {} });",
+  "export default defineCollection({ name: 'B', kind: 'records', fields: {}, get x() { return 1 } });",
+  "export default defineCollection({ name: 'B', kind: 'records', fields: { [k]: 1 } });",
+  "export default defineCollection({ name: 'B', kind: 'records', fields: {}, list: [1,,2] });",
+  'export default defineCollection({'
+] as const;
 
-  it('requires posts to have a title and a body', () => {
-    expect(
-      failure(
-        "export default defineCollection({ name: 'X', kind: 'posts', fields: { title: { type: 'text' } } });"
-      ).message
-    ).toMatch(/needs a text title field and a richtext body/);
+it('rejects code that is not plain data, at its line', () => {
+  holds(
+    Arbitrary.all([
+      oneOf(NOT_DATA),
+      Arbitrary.schema(
+        Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 5 }))
+      )
+    ]),
+    ([code, blank]) => {
+      const result = read(`${'\n'.repeat(blank)}${code}`);
+
+      if (Result.isSuccess(result)) throw new Error('expected a rejection');
+
+      expect(result.failure).toMatchObject({ path: PATH, line: blank + 1 });
+      expect(result.failure.message).not.toBe('');
+    }
+  );
+});
+
+it('reads any text without throwing, and points inside it when it rejects', () => {
+  holds(matching(/^[ -~\n]{0,80}$/), text => {
+    const result = read(text);
+
+    if (Result.isFailure(result) && result.failure.line !== undefined) {
+      expect(result.failure.line).toBeGreaterThanOrEqual(1);
+      expect(result.failure.line).toBeLessThanOrEqual(text.split('\n').length);
+    }
   });
 });

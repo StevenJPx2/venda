@@ -157,7 +157,7 @@ describe('public state', () => {
 
     expect(hidden.changedOutside).toBe(true);
     expect(hidden.data.title).toBe('Mine');
-    expect(await h.file('blog/hello.md')).toContain('title: Theirs');
+    expect((await h.entry('blog/hello.md')).data.title).toBe('Theirs');
     expect(await refusal(publishCopy(hidden.revision))).toBe('Conflict');
   });
 
@@ -174,9 +174,11 @@ describe('public state', () => {
       changedOutside: false,
       data: { title: 'Saved, not published' }
     });
-    expect(await h.file('blog/hello.md')).toContain('title: Hello');
-    expect(await h.file('blog/hello.md')).toContain('draft: true');
-    expect(await h.file('blog/hello.md')).toContain('custom: keep-me');
+    expect(await h.entry('blog/hello.md')).toMatchObject({
+      data: { title: 'Hello' },
+      draft: true,
+      extra: { custom: 'keep-me' }
+    });
 
     const live = await h.run(visibility(hidden, 'published'));
 
@@ -261,8 +263,10 @@ describe('restoration', () => {
       data: { title: 'My saved work' }
     });
     expect(await unpublished()).toBe(true);
-    expect(await h.file('blog/hello.md')).toContain('title: Hello');
-    expect(await h.file('blog/hello.md')).toContain('draft: true');
+    expect(await h.entry('blog/hello.md')).toMatchObject({
+      data: { title: 'Hello' },
+      draft: true
+    });
     expect((await h.run(bin())).items).toEqual([]);
     expect(await refusal(saveCopy(saved.revision, saved.data, author))).toBe(
       'EditedElsewhere'
@@ -350,7 +354,7 @@ describe('lifecycle actions racing a model change', () => {
 
     await h.run(beforeBatch(renamed(), visibility(copy, 'draft')));
     expect(await unpublished()).toBe(true);
-    expect(await h.file('blog/hello.md')).toContain('draft: true');
+    expect((await h.entry('blog/hello.md')).draft).toBe(true);
     expect(await h.revisions()).toHaveLength(2);
   });
 
