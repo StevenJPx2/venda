@@ -2,6 +2,7 @@
 import { useAdmin, useAdminAction } from '@venda/admin';
 import type { CollectionSummary } from '@venda/contract';
 import { computed, shallowRef, watch } from 'vue';
+import DialogFooter from './DialogFooter.vue';
 import { entryPath } from './entries';
 import { slugOf } from './text';
 
@@ -81,26 +82,13 @@ const create = () =>
           />
         </UFormField>
 
-        <p v-if="action.error.value" role="alert" class="text-sm text-error">
-          {{ action.error.value }}
-        </p>
-
-        <div class="flex justify-end gap-2">
-          <UButton
-            label="Cancel"
-            color="neutral"
-            variant="ghost"
-            :disabled="action.busy.value"
-            @click="open = false"
-          />
-
-          <UButton
-            type="submit"
-            label="Create"
-            :loading="action.busy.value"
-            :disabled="!slug"
-          />
-        </div>
+        <DialogFooter
+          label="Create"
+          :error="action.error.value"
+          :busy="action.busy.value"
+          :disabled="!slug"
+          @cancel="open = false"
+        />
       </form>
     </template>
   </UModal>

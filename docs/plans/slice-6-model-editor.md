@@ -1,7 +1,6 @@
 # Slice 6, part 1: the model editor
 
-Status: **in progress**; the API and its simulation are built (step 1). The
-admin screen (step 2) is next.
+Status: **done**. The API, its simulation and the admin screen are built.
 
 Administrators define collections and their fields in the admin, the way
 Directus's Data Model screen works, but the result is the same
@@ -112,7 +111,10 @@ Not covered yet: deleting a collection while an entry is created in it.
    DELETE /api/admin/models/events   { "baseSha": "9c1e…" }
    ```
 
-2. Admin: the Collections screen as a `views-core` page plugin, with the
+2. **Done.** Admin: the Collections screen as a `views-core` page plugin, with the
    field list, the field sheet, the preview and the comment warning. Content
    problems' description becomes "Files that do not fit their model. Fix
    them in the admin or with `venda push`."
+   - Reordering uses native drag and drop plus up and down buttons; no new
+     library.
+   - A change of type to or from a number clears its limits.

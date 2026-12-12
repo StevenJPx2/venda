@@ -214,7 +214,7 @@ To deploy by hand:
 - `packages/richtext` (**`@venda/richtext`**): the rich-text document format: validation, a safe HTML renderer and plain-text helpers.
 - `packages/nuxt` (**`@venda/nuxt`**): a Nuxt module any Nuxt 4 site can install to read Venda content (`useVendaCollection`, `useVendaEntry`, `<VendaContent>`). See [its README](packages/nuxt/README.md).
 - `packages/admin` (**`@venda/admin`**): the browser SDK, the plugin contract (not final yet) and a typed client built from `VendaApi`.
-- `packages/views-core`: the content screens: collections, entries and their editing, content problems, and Settings → General.
+- `packages/views-core`: the content screens: collections, entries and their editing, content problems, Settings → General, and Settings → Collections (each collection's model and fields).
 - `packages/pages-core`: the account screens: people, invitations, tokens, your account, and joining.
 - `packages/editor-writer`: the Writer, the editor for posts.
 - `packages/editor-form`: the form editor for every other kind of entry.

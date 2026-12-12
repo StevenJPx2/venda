@@ -190,7 +190,11 @@ export const saveModel = <A>(
   Effect.gen(function* () {
     const change = yield* changeOf(collection, input);
     const { config, plan, follow } = change;
-    const refused = [...plan.refused, ...follow.refused];
+    const files = new Set(plan.refused.map(entry => entry.path));
+    const refused = [
+      ...plan.refused,
+      ...follow.refused.filter(entry => !files.has(entry.path))
+    ];
     const summary = {
       entries: plan.files.map(file => file.path),
       saved: follow.saved,

@@ -40,6 +40,25 @@ export const collectionHeading = (
   description: collection?.description ?? undefined
 });
 
+/** Where a listed collection opens, and the line under its name. */
+export function collectionRow(
+  collection: CollectionSummary,
+  settings: boolean
+): { to: string; note: string } {
+  const slug = encodeURIComponent(collection.slug);
+  const fields = collection.fields.length;
+
+  return settings
+    ? {
+        to: `/settings/collections/${slug}`,
+        note: `content/${collection.slug}/ · ${fields} ${fields === 1 ? 'field' : 'fields'}`
+      }
+    : {
+        to: `/content/${slug}`,
+        note: collection.description ?? `content/${collection.slug}/`
+      };
+}
+
 export const byKind = (collections: ReadonlyArray<CollectionSummary>) =>
   [...collections].sort(
     (a, b) =>

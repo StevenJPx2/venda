@@ -571,6 +571,9 @@ importers:
       '@venda/admin':
         specifier: workspace:*
         version: link:../admin
+      '@venda/content':
+        specifier: workspace:*
+        version: link:../content
       '@venda/contract':
         specifier: workspace:*
         version: link:../contract

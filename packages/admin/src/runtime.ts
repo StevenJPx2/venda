@@ -34,6 +34,18 @@ const MESSAGES = new Map([
   [
     'ContentTooLarge',
     'This entry is larger than 1 MB, the most a file can hold.'
+  ],
+  [
+    'EntriesDoNotFit',
+    'Some entries do not fit the new model. Save again to see which.'
+  ],
+  [
+    'ModelChangeTooLarge',
+    'This change moves more entries than one save can. Make it with the CLI: venda pull, edit config.ts, venda push.'
+  ],
+  [
+    'CollectionNotEmpty',
+    'This collection still has entries. Delete them, and empty them from Trash, first.'
   ]
 ]);
 

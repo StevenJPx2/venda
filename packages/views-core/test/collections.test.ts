@@ -1,6 +1,6 @@
 import { CollectionSummary } from '@venda/contract';
 import { expect, it } from 'vitest';
-import { byKind, collectionHeading } from '../src/collections';
+import { byKind, collectionHeading, collectionRow } from '../src/collections';
 
 const collection = (
   name: string,
@@ -53,4 +53,23 @@ it('lists writing first, then singles, then records, A to Z within each', () => 
     'Settings',
     'Authors'
   ]);
+});
+
+it('opens a collection under Content and its model under Settings', () => {
+  const journal = new CollectionSummary({
+    ...collection('Journal', 'posts'),
+    description: 'Notes.'
+  });
+
+  expect(collectionRow(journal, false)).toEqual({
+    to: '/content/journal',
+    note: 'Notes.'
+  });
+  expect(collectionRow(collection('Authors', 'records'), false).note).toBe(
+    'content/authors/'
+  );
+  expect(collectionRow(journal, true)).toEqual({
+    to: '/settings/collections/journal',
+    note: 'content/journal/ · 0 fields'
+  });
 });

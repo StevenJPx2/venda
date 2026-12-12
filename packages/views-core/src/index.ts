@@ -56,6 +56,24 @@ export default {
       nav: { label: 'General', icon: 'i-lucide-sliders-horizontal' }
     },
     {
+      id: 'site.collections',
+      path: 'settings/collections',
+      title: 'Collections',
+      section: 'settings',
+      access: 'administrator',
+      load: () => import('./CollectionsView.vue'),
+      description: 'Each collection and its fields, as its config.ts declares.',
+      nav: { label: 'Collections', icon: 'i-lucide-boxes' }
+    },
+    {
+      id: 'site.model',
+      path: 'settings/collections/:collection',
+      title: 'Collection',
+      section: 'settings',
+      access: 'administrator',
+      load: () => import('./ModelView.vue')
+    },
+    {
       id: 'content.problems',
       path: 'settings/content-problems',
       title: 'Content problems',
@@ -63,7 +81,7 @@ export default {
       access: 'administrator',
       load: () => import('./ProblemsView.vue'),
       description:
-        'Files that could not be indexed. Fix the file in your repository; the next sync checks it again.',
+        'Files that do not fit their model. Fix them in the admin or with `venda push`.',
       nav: { label: 'Content problems', icon: 'i-lucide-file-warning' }
     }
   ],
