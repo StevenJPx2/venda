@@ -5,9 +5,11 @@ import { parseArgs } from 'node:util';
 import { connect, request } from './client';
 import { entryGet, entrySet } from './commands/entry';
 import { history, restore, show } from './commands/history';
+import { init } from './commands/init';
 import { siteSet, siteShow } from './commands/site';
 import { pull, push, resolve, status } from './commands/sync';
 import { exportFolder, importFolder } from './commands/transfer';
+import { types } from './commands/types';
 import { report, type Context, type Report } from './context';
 import { CliFailure } from './failure';
 import { currentLogin, saveLogin, siteOf, type Env } from './login';
@@ -24,7 +26,8 @@ const OPTIONS = {
   sha: { type: 'string' },
   set: { type: 'string', multiple: true },
   'set-json': { type: 'string', multiple: true },
-  markdown: { type: 'string', multiple: true }
+  markdown: { type: 'string', multiple: true },
+  out: { type: 'string', short: 'o' }
 } as const;
 
 type Flags = ReturnType<
@@ -33,6 +36,8 @@ type Flags = ReturnType<
 
 const HELP = `venda: a Venda site's content files from the command line
 
+  venda init <dir>                   a new content folder to start a site from
+  venda types [dir] [-o venda.d.ts]  TypeScript types from each collection's config.ts
   venda login --url <site> --token <API token>
   venda pull [dir] [--discard]       the site's files into a folder (default .)
   venda status [dir]                 what changed in the folder since the pull
@@ -154,6 +159,12 @@ async function run(argv: string[], env: Env) {
   if (name === undefined || values.help) return report(HELP, { help: HELP });
 
   if (name === 'login') return login(values, env);
+
+  // These read and write a folder only; they need no site.
+  if (name === 'init') return init(needed(args, 0, 'the folder'));
+
+  if (name === 'types')
+    return types(args[0] ?? '.', values.out ?? 'venda.d.ts');
 
   const command = COMMANDS.get(name);
 

@@ -15,6 +15,7 @@
     "try": "node scripts/try.mjs",
     "venda": "pnpm --filter @venda/cli build > /dev/null && node packages/cli/dist/venda.mjs",
     "dst": "node scripts/dst.mjs",
+    "deploy:site": "node scripts/deploy.mjs",
     "mutate": "node scripts/mutate.mjs"
   },
   "devDependencies": {

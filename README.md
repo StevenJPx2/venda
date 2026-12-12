@@ -64,6 +64,8 @@ Between runs:
 For developers, scripts and agents. You need an API token (Account → API tokens).
 
 ```sh
+pnpm venda init ./content                  # a starter folder for a new site; then `venda import ./content`
+pnpm venda types ./content -o venda.d.ts   # TypeScript types from each config.ts, for the site's code
 pnpm venda login --url https://cms.example.com --token YOUR_API_TOKEN
 pnpm venda pull ./content                  # the site's files, and the SHA each was pulled at
 pnpm venda status ./content                # what you changed since the pull
@@ -206,10 +208,19 @@ Answers:
 
 To deploy by hand:
 
-- The Worker: `pnpm --filter @venda/landing run deploy:venda`. It builds with `apps/landing/venda.wrangler.json` and deploys.
+- The Worker: `pnpm --filter @venda/landing run deploy:venda`. It runs `pnpm deploy:site apps/landing/venda.wrangler.json`, which builds with that file and deploys.
 - The landing: `pnpm --filter @venda/landing run deploy`.
 - The owner password is a Worker secret, set once with `wrangler secret put VENDA_OWNER_PASSWORD`.
 - The site's content started from `apps/landing/content`, brought in with `venda import`. The site holds the live copy; use `venda pull` to get it.
+
+## A new site
+
+1. Write the site's Worker settings: a JSON file with `name`, `account_id`, a `d1_databases` entry (binding `VENDA_DB`), a `kv_namespaces` entry (binding `VENDA_KV`), `routes` and `vars.VENDA_OWNER_EMAIL`. Leave the ids out.
+2. Run `pnpm deploy:site site.wrangler.json --setup`. It creates the database and namespace, saves their ids in the file, builds and deploys.
+3. Set the owner password once, as it prints.
+4. Run `venda init ./content`, sign in, make an API token, then `venda import ./content`.
+
+`--dry-run` builds and checks the Worker without uploading it.
 
 ## Repository
 

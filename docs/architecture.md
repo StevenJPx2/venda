@@ -630,8 +630,9 @@ simulation tests and the admin cover them.
    writes `config.ts` ([plan](plans/slice-6-model-editor.md)); the action,
    panel and block slots, `venda-plugin-example` from its own repository,
    and the freeze ([plan](plans/slice-6-part-2.md)).
-7. **CLI and deployment.** `init`, `types` from `config.ts`, `deploy`; the
-   hosted deployment moves to `@venda/server`.
+7. **CLI and deployment.** **Done** ([plan](plans/slice-7.md)): `venda init`,
+   `venda types` from `config.ts`, and `pnpm deploy:site` with `--setup`;
+   the hosted deployment runs on `@venda/server`. Media in R2 follows.
 
 Roadmap steps 5 to 12 then continue on this base.
 
