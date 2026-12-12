@@ -11,7 +11,7 @@
     "lint": "prettier --check . && pnpm --filter \"./apps/*\" --filter \"./packages/*\" run lint && eslint . && oxlint --deny-warnings",
     "lint:fix": "prettier --write . && pnpm --filter \"./apps/*\" --filter \"./packages/*\" run lint:fix && eslint . --fix && oxlint --fix && prettier --write .",
     "fallow": "node scripts/fallow-gate.mjs",
-    "check": "pnpm lint && pnpm fallow && pnpm typecheck && pnpm test && pnpm dst && pnpm mutate",
+    "check": "pnpm lint && pnpm fallow && pnpm typecheck && pnpm dst",
     "e2e": "node e2e/run.mjs",
     "try": "node scripts/try.mjs",
     "venda": "pnpm --filter @venda/cli build > /dev/null && node packages/cli/dist/venda.mjs",

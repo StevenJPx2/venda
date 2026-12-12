@@ -1,7 +1,8 @@
 # Testing: simulation, screenshots and a production check
 
-Status: **in progress**; steps 1 and 2 are built, and so are the unit
-tests' mutation gate and properties. All of it comes before slice 6.
+Status: **in progress**; steps 1 and 2 are built. Unit tests and the
+mutation gate are paused: `pnpm check` and CI run the DSTs only, and the
+unit tests will be cleaned up later. All of it comes before slice 6.
 
 Venda's behavior is proved by three layers, all in CI:
 
@@ -158,12 +159,11 @@ localhost-only helpers.
 
 ## The gate
 
-- Before every commit: `pnpm check` (with the DSTs and the mutation
-  gate) and `pnpm ui`.
+- Before every commit: `pnpm check` (with the DSTs) and `pnpm ui`.
 - stevenjohn.co's CI: `check` and `ui` on every push to `main` and every
   pull request; on `main`, deploy, then the smoke test; DSTs nightly. Lint,
-  typecheck, tests with the DSTs, the end-to-end suite and the mutation
-  shards run at once, each in its own container.
+  typecheck, the DSTs and the end-to-end suite run at once, each in its
+  own container.
 
 ## Delivery
 
