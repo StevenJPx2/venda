@@ -180,7 +180,8 @@ For three years every page on our site was rendered in a single region.
    same way, each from the SHA it was pulled at: all of them, or none and
    `Conflict` naming the first that moved. The index follows in the same
    batch; working copies based on an older SHA show "Changed outside Venda".
-4. **Schedule.** The minute tick publishes due entries the same way as (2).
+4. **Schedule.** Publishing with a future publish date schedules: reads
+   hide the entry until then, so no clock job runs.
 5. **Unpublish** sets `draft: true` in the file; **Publish** on a clean
    draft removes it. **Trash** deletes the file and marks the entry's
    working record trashed, keeping its saved edits, owner and the file's
@@ -523,12 +524,10 @@ suites) and every admin screen except the Focus editor prototype were deleted
 when slice 1 landed; each feature returns when its slice builds it on this
 architecture.
 
-**Every slice ships a way to try it.** A slice is not done until `pnpm try`
-starts what it delivers, and `try/slice-N.html`
-(listed on `try/index.html`) lets a person exercise it: plain HTML with one
-button per behaviour, showing a clear pass or fail and the raw requests and
-responses, on every runtime the slice touches. The page complements the live
-suites; it does not replace them.
+**Every slice runs in `pnpm try`.** A slice is not done until `pnpm try`
+starts what it delivers in the real admin. Slices up to 5 part 1 also have a
+`try/slice-N.html` page; from slice 6 on there are no new ones, since the
+simulation tests and the admin cover them.
 
 0. **Gate and skeleton.** Oxlint, Fallow and Effect diagnostics in the gate;
    `@venda/contract`; `@venda/server` on Nitro presets. Measures the Worker
@@ -624,7 +623,7 @@ suites; it does not replace them.
      cannot index a snapshot taken before a concurrent change.
    - The entry's ⋯ menu and a paged Trash screen in the admin;
      `try/slice-5.html` with a practice entry and the real admin beside it.
-   Then: scheduling, preview and search.
+   Part 2 ([plan](plans/slice-5-part-2.md)): scheduling, preview and search.
 6. **Finish and freeze the plugin API and the default preset.** Every screen
    arrives as a plugin from slice 2b on. What is left: the model editor that
    writes `config.ts`, any remaining slots, and one external test plugin
