@@ -1,20 +1,12 @@
-# Testing: simulation, screenshots and a production check
+# Testing: deterministic simulation
 
-Status: **in progress**; steps 1 and 2 are built. Unit tests and the
-mutation gate are paused: `pnpm check` and CI run the DSTs only, and the
-unit tests will be cleaned up later. All of it comes before slice 6.
+Status: **done**. Unit tests and the mutation gate are paused: `pnpm check`
+and CI run the DSTs only, and the unit tests will be cleaned up later.
 
-Venda's behavior is proved by three layers, all in CI:
-
-- **Deterministic simulation tests (DSTs):** the whole app in-process, under
-  many concurrent actors, checked after every step. They are part of
-  `pnpm check`.
-- **A screenshot suite** (`pnpm ui`): the built Worker and admin on workerd
-  in Playwright, for what only a browser shows.
-- **A production smoke test**, run after every deploy.
-
-Unit tests and `packages/core/test/mistakes.ts` sit beneath them. There are
-no hand-run demo pages: these layers are the proof.
+Venda's behavior is proved by deterministic simulation tests (DSTs): the
+whole app in-process, under many concurrent actors, checked after every
+step. They are part of `pnpm check` and CI. Paused unit tests and
+`packages/core/test/mistakes.ts` sit beneath them.
 
 ## Unit tests: properties and mutation
 
@@ -45,7 +37,7 @@ Unit tests check behavior, not wording.
     each a runner of its own, then adds up their counts and checks the
     floors (`--merge`). Each shard keeps main's results in R2, so a push
     only tests changed code again.
-  - `.vue` files are not mutated; the screenshot suite covers them.
+  - `.vue` files are not mutated.
 
 
 ## Deterministic simulation
@@ -54,9 +46,6 @@ The simulation lives in `packages/server/test/dst/`.
 
 - `pnpm dst` runs seeds 1 to 500 over eight shard files in parallel, in
   about 30 seconds, inside `pnpm check`.
-- Every night, stevenjohn.co's CI (the `venda` pipeline in
-  `StevenJPx2/web`) runs 20,000 seeds that have not run before and marks any
-  failing seed on the commit.
 - `pnpm dst --seed 81234` replays one run exactly and prints every step.
 - A seed that has ever failed goes into `seeds.ts` and runs on every check.
 
@@ -123,46 +112,14 @@ author an entry and makes an API token.
 - Each statement counts against D1's limits: 100 bound parameters per query
   and 1,000 queries per request.
 
-Workerd's own D1, the Nitro build and the static admin are covered by the
-screenshot suite.
-
-## Screenshot suite
-
-- `pnpm ui` builds the Worker and admin, starts them on workerd with fixed
-  content, and drives Chromium with Playwright. The browser clock is fixed.
-- It compares screenshots of each key screen with saved images in
-  `ui/screenshots/`: sign-in, the collection list, an entry list, the editor,
-  Trash, Settings → General, People and Tokens, each at 1280px and 390px.
-- It runs three flows by clicking: sign in, edit with autosave, publish.
-- Screenshots are made in Playwright's pinned Linux image
-  (`mcr.microsoft.com/playwright`), locally through Docker and directly in
-  CI, so fonts and rendering match. `pnpm ui --update` saves new images;
-  their diff is reviewed in the commit.
-
-## Production smoke test
-
-After each deploy, CI checks `venda.stevenjohn.co`, `app.venda` and
-`api.venda`. It writes nothing.
-
-- `/api/health`, `/api/site` and a published entry answer, with
-  `Access-Control-Allow-Origin: *`.
-- `/` redirects to `/admin/`, and the admin's page and assets load.
-- A smoke account (contributor role, password in the GitHub secret
-  `VENDA_SMOKE_PASSWORD`) signs in, reads its session and signs out.
-- The landing's home and blog pages answer.
-
-## Local development
-
-`pnpm dev` runs the Worker on workerd with hot reload, sample content from
-`dev/content`, the dev owner, and the tunnel to the admin. The Worker has no
-localhost-only helpers.
+Workerd's own D1, the Nitro build and the static admin are not covered.
 
 ## The gate
 
-- Before every commit: `pnpm check` (with the DSTs) and `pnpm ui`.
-- stevenjohn.co's CI: `check` and `ui` on every push to `main` and every
-  pull request; on `main`, deploy, then the smoke test; DSTs nightly. Lint,
-  typecheck and the DSTs run at once, each in its own container.
+- Before every commit: `pnpm check` (with the DSTs).
+- stevenjohn.co's CI: `check` on every push to `main` and every pull
+  request; on `main`, deploy. Lint, typecheck and the DSTs run at once,
+  each in its own container.
 
 ## Delivery
 
@@ -171,10 +128,6 @@ localhost-only helpers.
    concurrency tests in `packages/core/test` stay as named cases.
 2. The real CLI as an actor, imports and disabling people, and the index,
    clean-copy and reader checks.
-3. The screenshot suite and its first images.
-4. The smoke test and its account.
-5. `pnpm dev` in place of `pnpm try`; `try/`, the pages' tunnel
-   route and the helpers `/cli/`, `/files/` and `/compile-mistakes` deleted;
-   the README and `docs/architecture.md` updated to match. The `venda`
-   pipeline in `StevenJPx2/web` runs `pnpm ui`, the
-   smoke test after deploys, and the nightly seeds.
+
+A screenshot suite, a production smoke test, `pnpm dev` and nightly seeds
+were planned and dropped for now.

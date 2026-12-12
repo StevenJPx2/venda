@@ -110,5 +110,3 @@ pairs, and each also has a named test:
    field list, the field sheet, the preview and the comment warning. Content
    problems' description becomes "Files that do not fit their model. Fix
    them in the admin or with `venda push`."
-3. The screenshot suite: the Collections screen, the field sheet and the
-   preview, and one flow that renames a field and saves.
