@@ -8,6 +8,7 @@
       "database_id": "3396dcde-ccb1-4c53-aca6-e199396af718"
     }
   ],
+  "r2_buckets": [{ "binding": "VENDA_MEDIA", "bucket_name": "venda-media" }],
   "kv_namespaces": [
     { "binding": "VENDA_KV", "id": "022051ca5929468890982a26c9e035ac" }
   ],

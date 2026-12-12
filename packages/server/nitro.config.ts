@@ -35,7 +35,11 @@ export default defineConfig({
   // drizzle-kit's migrations, applied at startup.
   serverAssets: [{ baseName: 'migrations', dir: here('../core/drizzle') }],
   // `kv` holds sessions and sign-in attempts.
-  storage: { kv: { driver: 'cloudflare-kv-binding', binding: 'VENDA_KV' } },
+  // `media` holds the media library's files.
+  storage: {
+    kv: { driver: 'cloudflare-kv-binding', binding: 'VENDA_KV' },
+    media: { driver: 'cloudflare-r2-binding', binding: 'VENDA_MEDIA' }
+  },
   cloudflare: {
     deployConfig: true,
     nodeCompat: true,
@@ -47,6 +51,7 @@ export default defineConfig({
         { binding: 'VENDA_DB', database_name: 'venda', database_id: 'local' }
       ],
       kv_namespaces: [{ binding: 'VENDA_KV', id: 'local' }],
+      r2_buckets: [{ binding: 'VENDA_MEDIA', bucket_name: 'venda-media' }],
       ...site
     }
   }

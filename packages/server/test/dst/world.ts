@@ -44,6 +44,8 @@ export interface Answer {
 export interface Call {
   readonly method?: string;
   readonly body?: Schema.Json;
+  /** A raw body, sent as a file is. */
+  readonly bytes?: Uint8Array<ArrayBuffer>;
   readonly cookie?: string;
   readonly bearer?: string;
 }
@@ -209,6 +211,8 @@ export class World {
     this.sim = new Simulation(seed);
 
     const store = createStorage({ driver: memoryDriver() });
+    // The media bucket, shared by every instance as R2 is.
+    const media = createStorage({ driver: memoryDriver() });
     const env = {
       VENDA_VERSION: '9.9.9',
       VENDA_OWNER_EMAIL: OWNER.email,
@@ -226,7 +230,11 @@ export class World {
     this.instances = Array.from({ length: instances }, () =>
       appLoader(
         { database: simulatedDatabase(this.db, this.sim, meter) },
-        () => ({ migrations: files, keyValue: keyValueAt(this.sim, store) }),
+        () => ({
+          migrations: files,
+          keyValue: keyValueAt(this.sim, store),
+          media
+        }),
         () => env
       )
     );
@@ -299,6 +307,11 @@ export class World {
     if (call.body !== undefined) {
       headers.set('content-type', 'application/json');
       init.body = JSON.stringify(call.body);
+    }
+
+    if (call.bytes !== undefined) {
+      headers.set('content-type', 'application/octet-stream');
+      init.body = call.bytes;
     }
 
     const response = await this.#serve(

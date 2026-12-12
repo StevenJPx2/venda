@@ -77,7 +77,11 @@ export async function startApp(
   };
   const loader = appLoader(
     memoryTarget(),
-    () => ({ migrations, keyValue: createStorage({ driver: memoryDriver() }) }),
+    () => ({
+      migrations,
+      keyValue: createStorage({ driver: memoryDriver() }),
+      media: createStorage({ driver: memoryDriver() })
+    }),
     () => env
   );
 

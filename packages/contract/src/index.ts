@@ -5,6 +5,7 @@ import { ContentApi } from './content';
 import { ContentFilesApi } from './content-files';
 import { ContentWriteApi } from './content-write';
 import { ContentLifecycleApi } from './content-lifecycle';
+import { MediaApi } from './media';
 import { ModelsApi } from './models';
 import { SystemApi } from './system';
 
@@ -19,6 +20,8 @@ export * from './content-files';
 export * from './content-lifecycle';
 
 export * from './models';
+
+export * from './media';
 
 export {
   CollectionNotFound,
@@ -44,5 +47,6 @@ export class VendaApi extends HttpApi.make('venda')
   .add(ContentFilesApi)
   .add(ContentLifecycleApi)
   .add(ModelsApi)
+  .add(MediaApi)
   .prefix('/api')
   .annotateMerge(OpenApi.annotations({ title: 'Venda API' })) {}

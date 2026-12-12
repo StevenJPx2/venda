@@ -1,15 +1,35 @@
 import type { AdminPlugin } from '@venda/admin';
 
 // The default input for every field type a model can declare. Another plugin
-// listed after this one replaces the input for the types it serves.
+// listed after this one replaces the input for the types it serves. Image
+// fields choose from the media library, which has its own screen here.
 export default {
   id: 'venda.fields',
+  pages: [
+    {
+      id: 'content.media',
+      path: 'media',
+      title: 'Media',
+      section: 'content',
+      access: 'signed-in',
+      load: () => import('./MediaView.vue'),
+      description:
+        'Images, PDFs, audio and video, uploaded once and used anywhere.',
+      nav: { label: 'Media', icon: 'i-lucide-images' }
+    }
+  ],
   fields: [
     {
       id: 'venda.field.text',
       label: 'Text',
-      types: ['text', 'url', 'image', 'relation', 'date'],
+      types: ['text', 'url', 'relation', 'date'],
       load: () => import('./TextInput.vue')
+    },
+    {
+      id: 'venda.field.image',
+      label: 'Image',
+      types: ['image'],
+      load: () => import('./ImageInput.vue')
     },
     {
       id: 'venda.field.textarea',

@@ -1,6 +1,7 @@
 import {
   ContentTooLarge,
   MAX_CONTENT_BYTES,
+  MAX_MEDIA_BYTES,
   MAX_WRITE_BYTES
 } from '@venda/contract';
 
@@ -10,6 +11,8 @@ const limitFor = (url: string) => {
 
   if (path === '/api/admin/files' || path === '/api/admin/import')
     return MAX_WRITE_BYTES;
+
+  if (path === '/api/admin/media') return MAX_MEDIA_BYTES;
 
   return path.startsWith('/api/admin/collections/') ||
     path.startsWith('/api/admin/models') ||

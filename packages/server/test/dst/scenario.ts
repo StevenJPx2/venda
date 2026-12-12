@@ -28,6 +28,8 @@ const Copy = Schema.Struct({
 
 type Copy = typeof Copy.Type;
 
+const MediaFile = Schema.Struct({ id: Schema.String, url: Schema.String });
+
 const Hit = Schema.Struct({
   collection: Schema.String,
   slug: Schema.String,
@@ -162,16 +164,21 @@ class Tab {
     const { random } = this.#scenario.sim;
     const slug = random.pick(this.#scenario.slugs);
     const copy = this.#copies.get(slug);
-    const choice = random.int(11);
+    const choice = random.int(12);
 
     if (copy === undefined || choice === 0)
       this.#keep(await this.#call(`${entry(slug)}/copy`));
     else if (choice <= 3) await this.#save(copy, action);
     else if (choice === 4) await this.#publish(copy);
     else if (choice <= 6) await this.#lifecycle(copy, choice === 6);
-    else if (choice === 7) await this.#restore();
+    else await this.#more(choice, slug, copy);
+  }
+
+  async #more(choice: number, slug: string, copy: Copy) {
+    if (choice === 7) await this.#restore();
     else if (choice === 9) await this.#search(slug);
     else if (choice === 10) await this.#preview(copy);
+    else if (choice === 11) await this.#media(slug);
     else
       this.#keep(
         await this.#call(`/admin/collections/${COLLECTION}/entries`, 'POST', {
@@ -234,6 +241,37 @@ class Tab {
 
     if (shown.status === 200 && read(Hit, shown).slug !== copy.slug)
       this.#scenario.sim.fail(`a preview of ${copy.slug} showed another entry`);
+  }
+
+  /** An uploaded file is served as it was sent, until it is deleted. */
+  async #media(slug: string) {
+    const { random } = this.#scenario.sim;
+    const text = `${slug} ${random.int(1_000_000)}`;
+    const made = await this.#scenario.call(
+      [200, 401],
+      `/admin/media?name=${slug}.txt&type=image/svg%2Bxml`,
+      {
+        method: 'POST',
+        cookie: this.#person.cookie,
+        bytes: new TextEncoder().encode(text)
+      },
+      this.#instance
+    );
+
+    if (made.status !== 200) return;
+
+    const item = read(MediaFile, made);
+    const path = new URL(item.url).pathname.slice('/api'.length);
+    const served = await this.#scenario.call([200], path);
+
+    if (served.text !== text)
+      this.#scenario.sim.fail(`media ${item.id} served other bytes`);
+
+    if (random.int(2) === 0) return;
+
+    const removed = await this.#call(`/admin/media/${item.id}`, 'DELETE');
+
+    if (removed.status === 200) await this.#scenario.call([404], path);
   }
 
   /** Every hit matches the words, by its slug or its fields. */

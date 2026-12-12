@@ -632,7 +632,8 @@ simulation tests and the admin cover them.
    and the freeze ([plan](plans/slice-6-part-2.md)).
 7. **CLI and deployment.** **Done** ([plan](plans/slice-7.md)): `venda init`,
    `venda types` from `config.ts`, and `pnpm deploy:site` with `--setup`;
-   the hosted deployment runs on `@venda/server`. Media in R2 follows.
+   the hosted deployment runs on `@venda/server`; media in R2, with a Media
+   screen and image fields that choose from it.
 
 Roadmap steps 5 to 12 then continue on this base.
 

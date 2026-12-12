@@ -1,6 +1,8 @@
 <script setup lang="ts">
-// The feature image above the title. Until the media library arrives it is an
-// image address: typed in, shown, changed or removed here.
+// The feature image above the title: chosen from the media library or typed
+// in as an address, shown, changed or removed here.
+import { MediaLibrary } from '@venda/editor-kit';
+import type { MediaItem } from '@venda/contract';
 import { shallowRef } from 'vue';
 import { coverAddress } from './cover';
 
@@ -11,6 +13,7 @@ const emit = defineEmits<{ 'update:modelValue': [value: string | null] }>();
 const asking = shallowRef(false);
 const typed = shallowRef('');
 const broken = shallowRef(false);
+const choosing = shallowRef(false);
 
 function ask(): void {
   typed.value = props.modelValue ?? '';
@@ -21,6 +24,13 @@ function save(): void {
   asking.value = false;
   broken.value = false;
   emit('update:modelValue', coverAddress(typed.value));
+}
+
+function choose(item: MediaItem): void {
+  choosing.value = false;
+  asking.value = false;
+  broken.value = false;
+  emit('update:modelValue', item.url);
 }
 
 function remove(): void {
@@ -43,6 +53,14 @@ function remove(): void {
       />
 
       <UButton type="submit" label="Use image" />
+
+      <UButton
+        label="Media"
+        icon="i-lucide-images"
+        color="neutral"
+        variant="outline"
+        @click="choosing = true"
+      />
 
       <UButton
         label="Cancel"
@@ -96,6 +114,17 @@ function remove(): void {
       class="writer-chrome cover-add"
       @click="ask"
     />
+
+    <UModal
+      v-model:open="choosing"
+      title="Choose a feature image"
+      description="Pick a file, or upload one first."
+      :ui="{ content: 'max-w-3xl' }"
+    >
+      <template #body>
+        <MediaLibrary choosing @choose="choose" />
+      </template>
+    </UModal>
   </div>
 </template>
 

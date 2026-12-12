@@ -9,6 +9,8 @@ import { limitContentRequest } from './content-limit';
 import { decodeServerEnv, type RawEnv } from './env';
 import type { DomainServices } from './infrastructure';
 import { keyValueLayer, type KeyValueMount } from './key-value';
+import { mediaStoreLayer, type MediaMount } from './media-store';
+import { mediaResponse } from './media-serve';
 import { migrate, type MigrationFiles, readMigrations } from './migrations';
 import type { Target } from './target';
 
@@ -16,6 +18,7 @@ import type { Target } from './target';
 export interface Mounts {
   readonly migrations: MigrationFiles;
   readonly keyValue: KeyValueMount;
+  readonly media: MediaMount;
 }
 
 export interface VendaApp {
@@ -47,6 +50,7 @@ async function build(
         Layer.provide(target.database.layer)
       ),
       keyValueLayer(mounts.keyValue),
+      mediaStoreLayer(mounts.media),
       owner
     )
   );
@@ -64,6 +68,12 @@ async function build(
 
   return {
     async fetch(request) {
+      const served = await mediaResponse(request, effect =>
+        runtime.runPromise(effect)
+      );
+
+      if (served) return served;
+
       const bounded = await limitContentRequest(request);
 
       if (bounded instanceof Response) return bounded;

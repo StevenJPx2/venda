@@ -5,7 +5,8 @@
 // The JSON holds the site's own Worker settings (name, account, database and
 // KV ids, domains, variables), laid over the defaults in nitro.config.ts.
 // --setup first creates the D1 database and KV namespace it names without an
-// id, and writes their ids into the file. --dry-run builds and checks the
+// id, and the media bucket (`<name>-media` unless the file names one), and
+// writes them into the file. --dry-run builds and checks the
 // Worker without uploading it.
 import { spawnSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -82,6 +83,17 @@ if (values.setup) {
         ]),
         'id'
       );
+
+  site.r2_buckets ??= [
+    { binding: 'VENDA_MEDIA', bucket_name: `${site.name}-media` }
+  ];
+
+  for (const bucket of site.r2_buckets) {
+    const listed = wrangler(['r2', 'bucket', 'list']);
+
+    if (!listed.includes(`name:           ${bucket.bucket_name}\n`))
+      wrangler(['r2', 'bucket', 'create', bucket.bucket_name]);
+  }
 
   writeFileSync(path, `${JSON.stringify(site, null, 2)}\n`);
   console.log(`Saved the ids in ${file}.`);

@@ -111,6 +111,7 @@ Public:
 - `GET /api/content/:collection/:slug`: one published entry.
 - `GET /api/preview/:token`: an entry's latest saved edits, for a preview link. Tokens last an hour; an old or unknown one is `PreviewNotFound` (404).
   - These and `/api/site` allow any origin (`Access-Control-Allow-Origin: *`), so sites can read them from the browser.
+- `GET /api/media/:id/:name`: an uploaded file. Cached for a year, since an address never changes what it shows.
 - `GET /api/join/:token` and `POST /api/join/:token` (`{ name, password }`): see and accept an invitation.
 - `POST /api/auth/sign-in` (`{ email, password }`): sets the `venda_session` cookie.
 
@@ -148,6 +149,13 @@ Collections' models, for administrators:
   - Any write that changes a `config.ts`, such as `venda push`, moves saved edits to the new model the same way, without renames.
 - `POST /api/admin/models` (`{ folder, name, kind }`): adds a collection. Posts and pages start with a title and a body.
 - `DELETE /api/admin/models/:collection` (`{ baseSha }`): deletes a collection with no entries, saved new entries or entries in Trash (`CollectionNotEmpty`).
+
+Media, kept in R2:
+
+- `POST /api/admin/media?name=&type=` with the file as the body: anyone signed in. Images, PDFs, audio and video, up to 25 MB (`InvalidMedia`). Answers the file with its `url`.
+- `GET /api/admin/media?q=&cursor=`: files, newest first, 60 a page, searched by name.
+- `PATCH /api/admin/media/:id` (`{ alt }`) and `DELETE /api/admin/media/:id`: administrators and editors.
+  - Deleting a file leaves entries that use its address as they are.
 
 The content files, for administrators and editors:
 
@@ -216,7 +224,7 @@ To deploy by hand:
 ## A new site
 
 1. Write the site's Worker settings: a JSON file with `name`, `account_id`, a `d1_databases` entry (binding `VENDA_DB`), a `kv_namespaces` entry (binding `VENDA_KV`), `routes` and `vars.VENDA_OWNER_EMAIL`. Leave the ids out.
-2. Run `pnpm deploy:site site.wrangler.json --setup`. It creates the database and namespace, saves their ids in the file, builds and deploys.
+2. Run `pnpm deploy:site site.wrangler.json --setup`. It creates the database, namespace and media bucket, saves them in the file, builds and deploys.
 3. Set the owner password once, as it prints.
 4. Run `venda init ./content`, sign in, make an API token, then `venda import ./content`.
 
