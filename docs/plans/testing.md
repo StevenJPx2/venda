@@ -35,8 +35,15 @@ Unit tests check behavior, not wording.
   - Each package has a floor in `mutation.json`. A score below its floor
     fails `pnpm check`. Floors only go up: `pnpm mutate --raise`.
   - Only changed code runs again. Stryker's incremental file lives in each
-    package's `node_modules/.mutation` and is not committed. CI caches
-    it. A full run (`pnpm mutate --force`) takes about 9 minutes.
+    package's `node_modules/.mutation` and is not committed.
+  - A full run (`pnpm mutate --force`) takes about 8 minutes on 10 cores,
+    and records each package's seconds in `mutation.json`.
+  - Stryker uses one test process per core but one, and at most one per GiB
+    of memory.
+  - CI splits the files into four shards of about equal cost (`--shard`),
+    each a runner of its own, then adds up their counts and checks the
+    floors (`--merge`). Each shard keeps main's results in R2, so a push
+    only tests changed code again.
   - `.vue` files are not mutated; the screenshot suite covers them.
 
 
@@ -154,8 +161,9 @@ localhost-only helpers.
 - Before every commit: `pnpm check` (with the DSTs and the mutation
   gate) and `pnpm ui`.
 - stevenjohn.co's CI: `check` and `ui` on every push to `main` and every
-  pull request; on `main`, deploy, then the smoke test; DSTs nightly. CI
-  keeps each package's `node_modules/.mutation` between runs.
+  pull request; on `main`, deploy, then the smoke test; DSTs nightly. Lint,
+  typecheck, tests with the DSTs, the end-to-end suite and the mutation
+  shards run at once, each in its own container.
 
 ## Delivery
 
@@ -170,5 +178,4 @@ localhost-only helpers.
    route and the helpers `/cli/`, `/files/` and `/compile-mistakes` deleted;
    the README and `docs/architecture.md` updated to match. The `venda`
    pipeline in `StevenJPx2/web` runs `pnpm ui` in place of `pnpm e2e`, the
-   smoke test after deploys, and the nightly seeds, and caches the mutation
-   files.
+   smoke test after deploys, and the nightly seeds.

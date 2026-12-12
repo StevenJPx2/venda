@@ -226,7 +226,7 @@ pnpm dst --seed 81234   # replay one seed and print every step
 pnpm mutate     # mutation tests: each package's unit tests must catch small code changes
 pnpm mutate core --force  # one package, every change again
 pnpm fallow     # dead code, complexity and duplication in the gated packages
-pnpm check      # lint + typecheck + test + dst + mutate + fallow in one go
+pnpm check      # lint + fallow + typecheck + test + dst + mutate in one go
 pnpm e2e        # live suites: the Worker built and run on local workerd and D1, with test content imported
 pnpm try        # start it and open http://localhost:8794 to try each slice by hand (--fresh: wipe its data)
 ```
@@ -236,7 +236,10 @@ pnpm try        # start it and open http://localhost:8794 to try each slice by h
 - Unit tests check behavior, not wording.
   - Rules are checked against generated inputs (`packages/testing`). Runs use seed 1. `VENDA_SEED=<n>` tries others.
   - Printers are checked by round trip, errors by their tag.
-- Mutation tests (Stryker) change the code a little at a time. Each package's score must stay at or above its floor in `mutation.json`. Only changed code runs again. `pnpm mutate --raise` lifts the floors.
+- Mutation tests (Stryker) change the code a little at a time. Each package's score must stay at or above its floor in `mutation.json`.
+  - Only changed code runs again. `pnpm mutate --raise` lifts the floors.
+  - `pnpm mutate --force` runs everything and records each package's seconds in `mutation.json`.
+  - CI splits the work into shards (`--shard 2/4 --counts out.json`), sized by those seconds, then adds them up (`--merge`).
 - Prettier formats everything (`.prettierrc.json`, 80 columns). Markdown, content fixtures and generated files keep their own shape (`.prettierignore`).
 - ESLint (flat config) handles code rules and blank lines. `eslint-config-prettier` stops it from disagreeing with Prettier.
   - Shared rules live in `eslint.config.shared.mjs`.

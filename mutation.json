@@ -1,11 +1,38 @@
 {
-  "contract": 100,
-  "content": 79,
-  "core": 75,
-  "server": 86,
-  "cli": 66,
-  "admin": 61,
-  "views-core": 49,
-  "editor-writer": 22,
-  "fields-core": 100
+  "contract": {
+    "floor": 100,
+    "seconds": 2
+  },
+  "content": {
+    "floor": 79,
+    "seconds": 127
+  },
+  "core": {
+    "floor": 75,
+    "seconds": 193
+  },
+  "server": {
+    "floor": 86,
+    "seconds": 75
+  },
+  "cli": {
+    "floor": 66,
+    "seconds": 47
+  },
+  "admin": {
+    "floor": 61,
+    "seconds": 6
+  },
+  "views-core": {
+    "floor": 49,
+    "seconds": 17
+  },
+  "editor-writer": {
+    "floor": 22,
+    "seconds": 4
+  },
+  "fields-core": {
+    "floor": 100,
+    "seconds": 3
+  }
 }
