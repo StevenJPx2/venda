@@ -67,6 +67,8 @@ export class WorkingCopy extends Schema.Class<WorkingCopy>('venda/WorkingCopy')(
     baseSha: Schema.NullOr(Schema.String),
     data: Schema.Record(Schema.String, Schema.Json),
     publishedAt: Schema.NullOr(Schema.String),
+    /** When reads stop showing it once published; null for never. */
+    unpublishAt: Schema.NullOr(Schema.String),
     dirty: Schema.Boolean,
     changedOutside: Schema.Boolean,
     currentSha: Schema.NullOr(Schema.String),
@@ -173,7 +175,9 @@ export class ContentWriteApi extends HttpApiGroup.make('contentWrite')
       payload: Schema.Struct({
         revision,
         data: Schema.Record(Schema.String, Schema.Json),
-        publishedAt: Schema.NullOr(Schema.String)
+        publishedAt: Schema.NullOr(Schema.String),
+        // Left out keeps the copy's; added after the API was frozen.
+        unpublishAt: Schema.optionalKey(Schema.NullOr(Schema.String))
       }),
       success: WorkingCopy,
       error: errors

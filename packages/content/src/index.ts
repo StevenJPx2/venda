@@ -10,6 +10,7 @@ export {
 export {
   entryPath,
   readEntry,
+  unpublishAtOf,
   writeEntry,
   type Entry,
   type FieldValue

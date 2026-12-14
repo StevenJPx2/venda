@@ -20,6 +20,7 @@ import { contentWork } from './schema';
 import { indexedModel, sameModel } from './tables';
 import {
   currentSha,
+  dataFrom,
   freshWork,
   openWork,
   presentWork,
@@ -32,6 +33,22 @@ export interface SaveInput {
   readonly revision: number;
   readonly data: Readonly<Record<string, Schema.Json>>;
   readonly publishedAt: string | null;
+  readonly unpublishAt?: string | null;
+}
+
+/** The copy's other frontmatter keys with `unpublishAt` set, or as they were when left out. */
+function extraWith(extraJson: string, unpublishAt: string | null | undefined) {
+  if (unpublishAt === undefined) return extraJson;
+
+  const rest = Object.entries(dataFrom(extraJson)).filter(
+    ([key]) => key !== 'unpublishAt'
+  );
+
+  return JSON.stringify(
+    Object.fromEntries(
+      unpublishAt === null ? rest : [...rest, ['unpublishAt', unpublishAt]]
+    )
+  );
 }
 
 const withinLimit = (text: string) =>
@@ -100,7 +117,8 @@ export const saveWorkingCopy = <U, E>(
     const checked = checkEntryData(
       indexed.model,
       input.data,
-      input.publishedAt
+      input.publishedAt,
+      input.unpublishAt ?? null
     );
 
     if (Result.isFailure(checked))
@@ -113,6 +131,7 @@ export const saveWorkingCopy = <U, E>(
         ...(yield* touched(user, row.revision)),
         dirty: true,
         dataJson: JSON.stringify(input.data),
+        extraJson: extraWith(row.extraJson, input.unpublishAt),
         publishedAt: input.publishedAt
       })
       // A model change meanwhile may have moved fields this data still uses.

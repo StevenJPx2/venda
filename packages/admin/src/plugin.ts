@@ -93,6 +93,9 @@ export interface EntryEdit {
   readonly readonly: boolean;
   readonly set: (key: string, value: FieldValue | null) => void;
   readonly setPublishedAt: (value: string | null) => void;
+  /** When reads stop showing it; null for never. Added after the API was frozen. */
+  readonly unpublishAt?: string | null;
+  readonly setUnpublishAt?: (value: string | null) => void;
 }
 
 /** What an action runs on: one entry, as its copy holds it now. */

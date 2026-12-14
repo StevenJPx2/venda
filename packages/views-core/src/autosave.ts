@@ -18,6 +18,7 @@ export interface SavePayload {
   readonly revision: number;
   readonly data: Data;
   readonly publishedAt: string | null;
+  readonly unpublishAt: string | null;
 }
 
 export type CopyState = ReturnType<typeof copyState>;
@@ -29,6 +30,7 @@ export function copyState() {
     // so setting an emitted value back does not reset its selection.
     data: shallowRef<Data>({}),
     publishedAt: ref<string | null>(null),
+    unpublishAt: ref<string | null>(null),
     forbidden: ref(false),
     elsewhere: ref(false),
     pending: ref(false),
@@ -58,7 +60,8 @@ export function autosave(
       copy.value = await request({
         revision,
         data: state.data.value,
-        publishedAt: state.publishedAt.value
+        publishedAt: state.publishedAt.value,
+        unpublishAt: state.unpublishAt.value
       });
     } catch (cause) {
       pending.value = true;

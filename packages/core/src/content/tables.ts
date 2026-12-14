@@ -1,7 +1,12 @@
 // Reads of the content index (schema.ts), and the statements that change it.
 // A write gathers them into its one batch (files.ts), so these build SQL
 // rather than run it.
-import { modelFrom, type CollectionModel, type Entry } from '@venda/content';
+import {
+  modelFrom,
+  unpublishAtOf,
+  type CollectionModel,
+  type Entry
+} from '@venda/content';
 import { and, eq, like, ne, sql } from 'drizzle-orm';
 import { DateTime, Effect, Option, Result, Schema } from 'effect';
 import { contentCollections, contentEntries, contentProblems } from './schema';
@@ -160,6 +165,7 @@ export const saveEntry = (
       slug: entry.slug,
       draft: entry.draft,
       publishedAt,
+      unpublishAt: utc(unpublishAtOf(entry)),
       dataJson: JSON.stringify(entry.data),
       sha,
       sortKey: sortKey(model, entry, publishedAt)

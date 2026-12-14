@@ -144,6 +144,8 @@ For three years every page on our site was rendered in a single region.
 - The file name is the slug. Locales later become `<slug>.<locale>.md`.
 - A file is published unless its frontmatter says `draft: true`. Agents use
   that for unfinished work; the admin's autosaved working copies are not files.
+- A future `publishedAt` keeps it hidden until then; `unpublishAt` hides it
+  again from that time on.
 - The body is Venda's MDX subset: CommonMark, GFM (tables, strikethrough,
   task lists, autolinks), inline `<sup>`/`<sub>`, and JSX elements whose names
   are registered blocks, with literal attribute values. No `import`, `export`

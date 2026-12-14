@@ -31,9 +31,12 @@ const withValue = (data: Data, key: string, value: FieldValue | null): Data =>
 
 /** Shows the file as indexed, read-only, to someone who may not edit it. */
 function showIndexed(state: CopyState, entry: IndexedEntry | undefined) {
+  const shown = entry ?? { data: {}, publishedAt: null, unpublishAt: null };
+
   state.forbidden.value = true;
-  state.data.value = { ...entry?.data };
-  state.publishedAt.value = entry?.publishedAt ?? null;
+  state.data.value = { ...shown.data };
+  state.publishedAt.value = shown.publishedAt;
+  state.unpublishAt.value = shown.unpublishAt;
 }
 
 /** What an editor sees: the copy's values, and setters that queue a save. */
@@ -43,7 +46,7 @@ function editOf(
   readonly: ComputedRef<boolean>,
   schedule: () => void
 ): EntryEdit {
-  const { data, publishedAt, pending } = state;
+  const { data, publishedAt, unpublishAt, pending } = state;
 
   function change(next: () => void) {
     if (readonly.value) return;
@@ -57,6 +60,7 @@ function editOf(
     slug,
     data,
     publishedAt,
+    unpublishAt,
     readonly,
     set: (key: string, value: FieldValue | null) =>
       change(() => {
@@ -65,6 +69,10 @@ function editOf(
     setPublishedAt: (value: string | null) =>
       change(() => {
         publishedAt.value = value;
+      }),
+    setUnpublishAt: (value: string | null) =>
+      change(() => {
+        unpublishAt.value = value;
       })
   });
 }
@@ -90,6 +98,7 @@ export function useEntryEdit(
     copy.value = next;
     data.value = { ...next.data };
     publishedAt.value = next.publishedAt;
+    state.unpublishAt.value = next.unpublishAt;
     pending.value = false;
   };
 

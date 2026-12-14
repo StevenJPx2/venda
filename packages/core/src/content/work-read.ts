@@ -9,7 +9,7 @@ import {
   UserId,
   type EntryRef
 } from '@venda/contract';
-import { readEntry, type CollectionModel } from '@venda/content';
+import { readEntry, unpublishAtOf, type CollectionModel } from '@venda/content';
 import { and, eq } from 'drizzle-orm';
 import { Effect, Option, Schema } from 'effect';
 import { AtomicWrites, Database } from '../database';
@@ -207,6 +207,7 @@ export const presentWork = (row: WorkRow, canPublish: boolean) =>
       baseSha: row.baseSha,
       data: dataFrom(row.dataJson),
       publishedAt: row.publishedAt,
+      unpublishAt: unpublishAtOf({ extra: dataFrom(row.extraJson) }) ?? null,
       dirty: row.dirty,
       changedOutside: sha !== row.baseSha,
       currentSha: sha,

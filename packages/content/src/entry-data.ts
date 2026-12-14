@@ -26,11 +26,15 @@ function fieldProblem(key: string, field: Field, value: Json) {
 export function checkEntryData(
   model: CollectionModel,
   data: Readonly<Record<string, Json>>,
-  publishedAt: string | null
+  publishedAt: string | null,
+  unpublishAt: string | null = null
 ): Result.Result<void, string> {
   const date = decodeDate(publishedAt);
+  const until = decodeDate(unpublishAt);
 
   if (Result.isFailure(date)) return Result.fail(date.failure.message);
+  if (Result.isFailure(until))
+    return Result.fail(`unpublishAt: ${until.failure.message}`);
 
   for (const [key, value] of Object.entries(data)) {
     const field = Object.hasOwn(model.fields, key)

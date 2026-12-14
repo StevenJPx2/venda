@@ -2,7 +2,7 @@
 // files they started from, and what readers were served against what was
 // ever published.
 import type { DatabaseSync } from 'node:sqlite';
-import type { Entry, FieldValue } from '@venda/content';
+import { unpublishAtOf, type Entry, type FieldValue } from '@venda/content';
 import { Option, Schema } from 'effect';
 import { canonical, Expected, utc, type Model } from './expected';
 
@@ -27,6 +27,7 @@ const entryRows = Schema.decodeUnknownSync(
       sha: Schema.String,
       draft: Schema.Number,
       published_at: Schema.NullOr(Schema.String),
+      unpublish_at: Schema.NullOr(Schema.String),
       data_json: Schema.String
     })
   )
@@ -101,6 +102,7 @@ function indexedAsRead(
     row.sha === file.sha &&
     row.draft === Number(entry.draft) &&
     row.published_at === utc(entry.publishedAt) &&
+    row.unpublish_at === utc(unpublishAtOf(entry)) &&
     canonical(decodeJson(row.data_json)) === canonical(entry.data)
   );
 }
@@ -196,7 +198,7 @@ export class IndexChecks {
     const rows = new Map(
       entryRows(
         this.#all(
-          'SELECT path, sha, draft, published_at, data_json FROM content_entries'
+          'SELECT path, sha, draft, published_at, unpublish_at, data_json FROM content_entries'
         )
       ).map(row => [row.path, row])
     );
@@ -316,7 +318,8 @@ export class IndexChecks {
       readonly data: Schema.Json;
     },
     from: number,
-    to: number
+    to: number,
+    at: number
   ): boolean {
     const path = `${entry.collection}/${entry.slug}.md`;
     const models = this.#modelsBetween(
@@ -336,6 +339,8 @@ export class IndexChecks {
         return (
           read !== null &&
           !read.draft &&
+          // Served at or after `at`, so its unpublish date was still ahead.
+          Date.parse(unpublishAtOf(read) ?? '9999-12-31T00:00:00Z') > at &&
           canonical(stored(read.data)) === canonical(stored(entry.data))
         );
       })

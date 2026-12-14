@@ -48,7 +48,8 @@ export const dayText = (
 const STATE_LABELS: Record<IndexedEntry['state'], string> = {
   published: 'Published',
   draft: 'Draft',
-  future: 'Scheduled'
+  future: 'Scheduled',
+  ended: 'Ended'
 };
 
 /** The status text beside an entry's dot. */

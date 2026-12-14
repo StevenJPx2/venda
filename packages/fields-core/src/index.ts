@@ -28,6 +28,11 @@ export default {
   ],
   panels: [
     {
+      id: 'venda.unpublish',
+      label: 'Unpublish',
+      load: () => import('./UnpublishPanel.vue')
+    },
+    {
       id: 'venda.references',
       label: 'Referenced by',
       load: () => import('./ReferencesPanel.vue')

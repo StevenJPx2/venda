@@ -88,10 +88,12 @@ export class IndexedEntry extends Schema.Class<IndexedEntry>(
 )({
   collection: Schema.String,
   slug: Schema.String,
-  state: Schema.Literals(['published', 'draft', 'future']),
+  /** `ended`: its unpublish date has passed. */
+  state: Schema.Literals(['published', 'draft', 'future', 'ended']),
   /** Unpublished work in the admin: none, changes to the file, or a new entry with no file yet. */
   copy: Schema.Literals(['none', 'changes', 'new']),
   publishedAt: Schema.NullOr(Schema.String),
+  unpublishAt: Schema.NullOr(Schema.String),
   data: Schema.Record(Schema.String, Schema.Json)
 }) {}
 

@@ -16,6 +16,7 @@ import {
   isNull,
   sql
 } from 'drizzle-orm';
+import { unpublishAtOf } from '@venda/content';
 import { Effect, Schema } from 'effect';
 import type { CanBrowseContent } from '../auth/proofs/can-browse-content';
 import { Database } from '../database';
@@ -65,6 +66,7 @@ const newEntry = (row: typeof contentWork.$inferSelect) =>
     state: 'draft',
     copy: 'new',
     publishedAt: row.publishedAt,
+    unpublishAt: unpublishAtOf({ extra: decodeData(row.extraJson) }) ?? null,
     data: decodeData(row.dataJson)
   });
 

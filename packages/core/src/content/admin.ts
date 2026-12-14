@@ -10,7 +10,7 @@ import {
   type UserId
 } from '@venda/contract';
 import { modelFrom } from '@venda/content';
-import { and, asc, eq, gt, isNull, lte, or, sql } from 'drizzle-orm';
+import { and, asc, eq, gt, or, sql } from 'drizzle-orm';
 import { DateTime, Effect, Result, Schema } from 'effect';
 import type { CanBrowseContent } from '../auth/proofs/can-browse-content';
 import type { IsAdministrator } from '../auth/proofs/is-administrator';
@@ -29,7 +29,7 @@ import {
   PAGE_SIZE,
   type EntryCursor
 } from './page-cursor';
-import { untranslated } from './read';
+import { live, untranslated } from './read';
 import { hasCollection } from './tables';
 
 const decodeJson = Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Json));
@@ -72,6 +72,15 @@ export interface EntryQuery {
   readonly q?: string | undefined;
 }
 
+function stateOf(row: typeof contentEntries.$inferSelect, now: string) {
+  if (row.draft) return 'draft';
+  if (row.unpublishAt !== null && row.unpublishAt <= now) return 'ended';
+
+  return row.publishedAt !== null && row.publishedAt > now
+    ? 'future'
+    : 'published';
+}
+
 export const indexedEntry = (
   row: typeof contentEntries.$inferSelect,
   now: string,
@@ -80,13 +89,10 @@ export const indexedEntry = (
   new IndexedEntry({
     collection: row.collection,
     slug: row.slug,
-    state: row.draft
-      ? 'draft'
-      : row.publishedAt !== null && row.publishedAt > now
-        ? 'future'
-        : 'published',
+    state: stateOf(row, now),
     copy: changed ? 'changes' : 'none',
     publishedAt: row.publishedAt,
+    unpublishAt: row.unpublishAt,
     data: decodeData(row.dataJson)
   });
 
@@ -98,13 +104,7 @@ export const visibleEntries = <U>(
   access.kind === 'CanReadAllContent'
     ? undefined
     : or(
-        and(
-          eq(contentEntries.draft, false),
-          or(
-            isNull(contentEntries.publishedAt),
-            lte(contentEntries.publishedAt, now)
-          )
-        ),
+        live(now),
         sql`EXISTS (SELECT 1 FROM ${contentWork} WHERE ${contentWork.collection} = ${contentEntries.collection}
         AND ${contentWork.slug} = ${contentEntries.slug} AND ${contentWork.ownerId} = ${user.value})`
       );

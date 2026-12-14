@@ -53,6 +53,10 @@ const SEO_THAT_DOES_NOT: ReadonlyArray<Schema.Json> = [
   { canonical: 'not an address' }
 ];
 
+/** An unpublish date around now: passed, or a few seconds on, so reads cross it. */
+const unpublishTime = (now: number, pick: number) =>
+  new Date(now + [-60_000, 1_000, 3_000, 600_000][pick]!).toISOString();
+
 // The address site.ts sometimes has: the sitemap needs one.
 const SITE_URL = 'https://site.test';
 
@@ -428,12 +432,25 @@ class Tab {
   }
 
   async #save(copy: Copy, action: number) {
+    const { sim } = this.#scenario;
+    const body = {
+      revision: copy.revision,
+      data: { ...copy.data, title: `${this.#person.name} ${action}` },
+      publishedAt: null
+    };
+
+    // Left out keeps the copy's unpublish date; null clears it.
     this.#keep(
-      await this.#call(`${entry(copy.slug)}/copy`, 'PUT', {
-        revision: copy.revision,
-        data: { ...copy.data, title: `${this.#person.name} ${action}` },
-        publishedAt: null
-      })
+      await this.#call(
+        `${entry(copy.slug)}/copy`,
+        'PUT',
+        sim.random.pick([
+          body,
+          body,
+          { ...body, unpublishAt: null },
+          { ...body, unpublishAt: unpublishTime(sim.now, sim.random.int(4)) }
+        ])
+      )
     );
   }
 
@@ -1614,7 +1631,7 @@ export class Scenario {
       body: {
         files: [...slugs].map(slug => ({
           path: `${COLLECTION}/${slug}.md`,
-          text: `---\ntitle: imported ${action}\nsummary: imported ${action}\n---\n\nBody.\n`
+          text: `---\ntitle: imported ${action}\nsummary: imported ${action}\n${this.sim.random.pick(['', `unpublishAt: ${unpublishTime(this.sim.now, this.sim.random.int(4))}\n`])}---\n\nBody.\n`
         }))
       }
     });
@@ -1624,6 +1641,7 @@ export class Scenario {
   async #reader() {
     const slug = this.sim.random.pick(this.slugs);
     const one = this.sim.random.chance(0.5);
+    const at = this.sim.now;
     const from = this.checks.index.mark();
     const answer = await this.call(
       [200, 404],
@@ -1639,7 +1657,7 @@ export class Scenario {
       : read(Schema.Array(PublicEntry), answer);
 
     for (const entry of entries)
-      if (!this.checks.index.published(entry, from, to))
+      if (!this.checks.index.published(entry, from, to, at))
         this.sim.fail(
           `a reader was served ${entry.collection}/${entry.slug}, which was not published that way while it read`
         );

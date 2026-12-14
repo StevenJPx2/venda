@@ -49,7 +49,7 @@ Status: `[ ]` not started · `[~]` partial · `[x]` done.
 - [x] Draft / published status (`draft: true` in the file; future `publishedAt` stays hidden)
 - [x] Draft edits that leave the live version untouched until published (working copy + published file)
 - [ ] Revisions with field comparison and restore (git history plus saves between publishes)
-- [~] Scheduled publishing (a future publish date; unpublishing on a date to do)
+- [x] Scheduled publishing: a future `publishedAt`, and `unpublishAt` takes it off the site on a date (the Unpublish panel in the editor)
 - [x] Preview links for unpublished content, opened on the site
 - [~] Trash / soft delete, restore (purge after 30 days to do)
 - [x] Search across collections

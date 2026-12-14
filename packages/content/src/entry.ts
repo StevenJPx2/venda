@@ -1,7 +1,7 @@
 // An entry file: `<collection>/<slug>.md` (or `.mdx`) with YAML frontmatter
 // for its fields and Markdown for its rich-text body.
 import type { RichTextDoc } from '@venda/richtext';
-import { Effect, Option, Result, Schema } from 'effect';
+import { Effect, Option, Predicate, Result, Schema } from 'effect';
 import {
   Document,
   isMap,
@@ -174,6 +174,13 @@ const decodePublishedAt = Schema.decodeUnknownResult(
   Schema.optional(IsoDateTime)
 );
 
+/** When an entry stops being published: `unpublishAt` in its frontmatter. */
+export const unpublishAtOf = (entry: Pick<Entry, 'extra'>) => {
+  const value = entry.extra.unpublishAt;
+
+  return Predicate.isString(value) ? value : undefined;
+};
+
 /** The entry a file spells out, or the line where it does not fit the model. */
 export const readEntry = Effect.fnUntraced(function* (
   model: CollectionModel,
@@ -205,6 +212,15 @@ export const readEntry = Effect.fnUntraced(function* (
     return yield* fail(
       `publishedAt: ${publishedAt.failure.message}`,
       lineOf('publishedAt')
+    );
+
+  // Kept with the other keys Venda does not model; reads hide the entry from then on.
+  const unpublishAt = decodePublishedAt(values.unpublishAt);
+
+  if (Result.isFailure(unpublishAt))
+    return yield* fail(
+      `unpublishAt: ${unpublishAt.failure.message}`,
+      lineOf('unpublishAt')
     );
   if (Result.isFailure(fields))
     return yield* fail(fields.failure.message, fields.failure.line);

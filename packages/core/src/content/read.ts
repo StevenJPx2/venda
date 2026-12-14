@@ -10,7 +10,18 @@ import {
   type RelatedEntry
 } from '@venda/contract';
 import { translationSlug, type Json } from '@venda/content';
-import { and, asc, desc, eq, inArray, isNull, lte, or, sql } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  gt,
+  inArray,
+  isNull,
+  lte,
+  or,
+  sql
+} from 'drizzle-orm';
 import { DateTime, Effect, Option, Predicate, Schema } from 'effect';
 import { contentEntries } from './schema';
 import { Database } from '../database';
@@ -55,12 +66,19 @@ export const toPublicEntries = Effect.fnUntraced(function* (
 });
 
 // Not a draft, and not dated in the future.
-export const published = (collection: string, now: string) =>
+/** Published at `now`: not a draft, its publish date reached, its unpublish date not. */
+export const live = (now: string) =>
   and(
-    eq(contentEntries.collection, collection),
     eq(contentEntries.draft, false),
-    or(isNull(contentEntries.publishedAt), lte(contentEntries.publishedAt, now))
+    or(
+      isNull(contentEntries.publishedAt),
+      lte(contentEntries.publishedAt, now)
+    ),
+    or(isNull(contentEntries.unpublishAt), gt(contentEntries.unpublishAt, now))
   );
+
+export const published = (collection: string, now: string) =>
+  and(eq(contentEntries.collection, collection), live(now));
 
 // An entry in the default language: a translation's slug has its locale after a dot.
 export const untranslated = sql`instr(${contentEntries.slug}, '.') = 0`;

@@ -25,6 +25,8 @@ export const contentEntries = sqliteTable(
     path: text().notNull().unique(),
     draft: integer({ mode: 'boolean' }).notNull(),
     publishedAt: text('published_at'),
+    // From then on reads leave it out (`unpublishAt`, in UTC); null for never.
+    unpublishAt: text('unpublish_at'),
     dataJson: text('data_json').notNull(),
     sha: text().notNull(),
     // The admin's order for the collection's kind (order.ts), then the slug.
