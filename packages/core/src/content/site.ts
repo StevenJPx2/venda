@@ -49,6 +49,7 @@ export const getSite = Effect.map(
     new PublicSite({
       name: settings.name ?? null,
       url: settings.url ?? null,
-      screens: settings.screens ?? {}
+      screens: settings.screens ?? {},
+      locales: settings.locales ?? []
     })
 );

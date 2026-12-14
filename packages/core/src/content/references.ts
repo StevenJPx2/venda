@@ -10,7 +10,12 @@ import { DateTime, Effect, Option, Result } from 'effect';
 import type { CanBrowseContent } from '../auth/proofs/can-browse-content';
 import { Database } from '../database';
 import { indexedEntry, visibleEntries } from './admin';
-import { published, requireCollection, toPublicEntry } from './read';
+import {
+  published,
+  requireCollection,
+  toPublicEntry,
+  untranslated
+} from './read';
 import { contentCollections, contentEntries } from './schema';
 import { decodeJson } from './tables';
 
@@ -82,7 +87,7 @@ export const listReferences = Effect.fnUntraced(function* (
 ) {
   const now = DateTime.formatIso(yield* DateTime.now);
   const rows = yield* pointingRows(collection, slug, pointer =>
-    published(pointer.collection, now)
+    and(published(pointer.collection, now), untranslated)
   );
 
   return yield* Effect.forEach(rows, ({ key, row }) =>

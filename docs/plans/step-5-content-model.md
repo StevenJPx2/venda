@@ -53,9 +53,14 @@ Types: `venda types` writes each new type (a group as an object type, a list as 
 ## Slice 10: translations
 
 - `content/site.ts` gains `locales`, like `['en', 'fr']`; the first is the default.
-- A translation is its own file next to the entry: `<collection>/<slug>.<locale>.md`.
-  It holds the fields it translates; the rest come from the default.
+- A translation is its own file next to the entry: `<collection>/<slug>.<locale>.md`,
+  whose slug is `<slug>.<locale>`. It is a whole entry: the admin starts one as a
+  copy of the entry, to translate. (Built this way rather than holding only the
+  translated fields, so every value a site shows in a language is one the
+  translation's own publish approved.)
 - Each translation has its own draft, publish, history and trash, as any file does.
+- Lists (public and admin) show entries in the default language only; the
+  language menu opens translations. Search finds translations too.
 - Public API: `?locale=fr` on list and get: each entry with its published translation over it.
   `PublicEntry` gains `locale`.
 - Admin: a language menu on the entry screen when the site has more than one locale.

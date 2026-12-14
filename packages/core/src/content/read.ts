@@ -1,18 +1,21 @@
-// The public content API's reads: published entries of file collections, with
-// the entries their relations name when `?expand` asks for them.
+// The public content API's reads: published entries of file collections, in
+// the site's default language unless `?locale` asks for another, with the
+// entries their relations name when `?expand` asks for them.
 import {
   CannotExpand,
   CollectionNotFound,
   EntryNotFound,
   PublicEntry,
+  UnknownLocale,
   type RelatedEntry
 } from '@venda/contract';
-import type { Json } from '@venda/content';
+import { translationSlug, type Json } from '@venda/content';
 import { and, asc, desc, eq, inArray, isNull, lte, or, sql } from 'drizzle-orm';
 import { DateTime, Effect, Option, Predicate, Schema } from 'effect';
 import { contentEntries } from './schema';
 import { Database } from '../database';
 import { bodyHtml } from './html';
+import { siteSettings } from './site';
 import { hasCollection, modelOf } from './tables';
 
 const decodeData = Schema.decodeUnknownEffect(
@@ -47,11 +50,40 @@ export const published = (collection: string, now: string) =>
     or(isNull(contentEntries.publishedAt), lte(contentEntries.publishedAt, now))
   );
 
+// An entry in the default language: a translation's slug has its locale after a dot.
+export const untranslated = sql`instr(${contentEntries.slug}, '.') = 0`;
+
 export const requireCollection = Effect.fnUntraced(function* (
   collection: string
 ) {
   if (!(yield* hasCollection(collection)))
     return yield* new CollectionNotFound({ collection });
+});
+
+/** What a read asks for besides the entries. */
+interface ReadOptions {
+  /** Relation fields to fill `related` for, comma-separated. */
+  readonly expand?: string | undefined;
+  readonly locale?: string | undefined;
+}
+
+interface Language {
+  readonly locale: string;
+  /** The site's default, which an entry with no translation is in. */
+  readonly fallback: string;
+}
+
+/** The language `?locale` asks for, if any, checked against site.ts. */
+const languageOf = Effect.fnUntraced(function* (locale: string | undefined) {
+  if (locale === undefined) return undefined;
+
+  const locales: ReadonlyArray<string> = (yield* siteSettings).locales ?? [];
+  const [fallback] = locales;
+
+  if (fallback === undefined || !locales.includes(locale))
+    return yield* new UnknownLocale({ locale });
+
+  return { locale, fallback } satisfies Language;
 });
 
 interface Expansion {
@@ -119,20 +151,67 @@ const publishedBySlug = Effect.fnUntraced(function* (
   return found;
 });
 
-/** The entries with `related` filled for each expansion; one query per field, not per entry. */
-const withRelated = Effect.fnUntraced(function* (
-  entries: ReadonlyArray<PublicEntry>,
-  fields: ReadonlyArray<Expansion>,
+/** The entries in `language`: each its published translation where it has one. */
+const translated = Effect.fnUntraced(function* (
+  collection: string,
+  entries: ReadonlyArray<Related>,
+  language: Language | undefined,
   now: string
 ) {
-  if (fields.length === 0) return entries;
+  if (language === undefined) return entries;
+
+  const { locale, fallback } = language;
+  const found =
+    locale === fallback
+      ? new Map<string, Related>()
+      : yield* publishedBySlug(
+          collection,
+          entries.map(entry => translationSlug(entry.slug, locale)),
+          now
+        );
+
+  return entries.map(entry => {
+    const translation = found.get(translationSlug(entry.slug, locale));
+
+    return translation
+      ? { ...translation, slug: entry.slug, locale }
+      : { ...entry, locale: fallback };
+  });
+});
+
+/** Each expansion's entries by slug, in `language`; one query per field, not per entry. */
+const relatedBySlug = Effect.fnUntraced(function* (
+  entries: ReadonlyArray<Related>,
+  field: Expansion,
+  language: Language | undefined,
+  now: string
+) {
+  const found = yield* publishedBySlug(
+    field.to,
+    entries.flatMap(entry => slugsOf(entry.data[field.key])),
+    now
+  );
+  const inLanguage = yield* translated(
+    field.to,
+    [...found.values()],
+    language,
+    now
+  );
+
+  return new Map(inLanguage.map(entry => [entry.slug, entry]));
+});
+
+/** The entries as the API serves them, with `related` filled for each expansion. */
+const served = Effect.fnUntraced(function* (
+  entries: ReadonlyArray<Related>,
+  fields: ReadonlyArray<Expansion>,
+  language: Language | undefined,
+  now: string
+) {
+  if (fields.length === 0) return entries.map(entry => new PublicEntry(entry));
 
   const found = yield* Effect.forEach(fields, field =>
-    publishedBySlug(
-      field.to,
-      entries.flatMap(entry => slugsOf(entry.data[field.key])),
-      now
-    )
+    relatedBySlug(entries, field, language, now)
   );
 
   return entries.map(
@@ -151,16 +230,27 @@ const withRelated = Effect.fnUntraced(function* (
   );
 });
 
-/** Published entries, newest first; undated ones after, by slug. */
-export const listPublished = Effect.fnUntraced(function* (
+/** What a read needs before it queries: the collection, the fields to expand, the language and the time. */
+const prepared = Effect.fnUntraced(function* (
   collection: string,
-  expand?: string
+  options: ReadOptions
 ) {
   yield* requireCollection(collection);
 
-  const fields = yield* expansions(collection, expand);
-  const db = yield* Database;
-  const now = DateTime.formatIso(yield* DateTime.now);
+  return {
+    fields: yield* expansions(collection, options.expand),
+    language: yield* languageOf(options.locale),
+    now: DateTime.formatIso(yield* DateTime.now),
+    db: yield* Database
+  };
+});
+
+/** Published entries, newest first; undated ones after, by slug. */
+export const listPublished = Effect.fnUntraced(function* (
+  collection: string,
+  options: ReadOptions = {}
+) {
+  const { fields, language, now, db } = yield* prepared(collection, options);
   const newestFirst = [
     sql`${contentEntries.publishedAt} IS NULL`,
     desc(contentEntries.publishedAt),
@@ -169,12 +259,14 @@ export const listPublished = Effect.fnUntraced(function* (
   const rows = yield* db
     .select()
     .from(contentEntries)
-    .where(published(collection, now))
+    .where(and(published(collection, now), untranslated))
     .orderBy(...newestFirst);
+  const entries = yield* Effect.forEach(rows, relatedEntry);
 
-  return yield* withRelated(
-    yield* Effect.forEach(rows, toPublicEntry),
+  return yield* served(
+    yield* translated(collection, entries, language, now),
     fields,
+    language,
     now
   );
 });
@@ -182,21 +274,29 @@ export const listPublished = Effect.fnUntraced(function* (
 export const getPublished = Effect.fnUntraced(function* (
   collection: string,
   slug: string,
-  expand?: string
+  options: ReadOptions = {}
 ) {
-  yield* requireCollection(collection);
-
-  const fields = yield* expansions(collection, expand);
-  const db = yield* Database;
-  const now = DateTime.formatIso(yield* DateTime.now);
+  const { fields, language, now, db } = yield* prepared(collection, options);
   const [row] = yield* db
     .select()
     .from(contentEntries)
-    .where(and(published(collection, now), eq(contentEntries.slug, slug)));
+    .where(
+      and(
+        published(collection, now),
+        untranslated,
+        eq(contentEntries.slug, slug)
+      )
+    );
 
   if (row === undefined) return yield* new EntryNotFound({ collection, slug });
 
-  const [entry] = yield* withRelated([yield* toPublicEntry(row)], fields, now);
+  const entries = yield* translated(
+    collection,
+    [yield* relatedEntry(row)],
+    language,
+    now
+  );
+  const [entry] = yield* served(entries, fields, language, now);
 
   return entry ?? (yield* toPublicEntry(row));
 });

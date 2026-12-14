@@ -7,7 +7,8 @@ import { screenDescription, windowTitle } from '../src/site';
 const saft = new SiteSettings({
   name: 'SAFT',
   url: null,
-  screens: { 'content.index': 'Everything SAFT publishes.', tokens: '' }
+  screens: { 'content.index': 'Everything SAFT publishes.', tokens: '' },
+  locales: []
 });
 
 it("describes a screen in the site's words, else its plugin's, and shows none for an empty string", () => {
@@ -31,7 +32,7 @@ it('titles windows "Page · Site", and "Page · Venda" until the site has a name
       const site =
         name === undefined
           ? null
-          : new SiteSettings({ name, url: null, screens: {} });
+          : new SiteSettings({ name, url: null, screens: {}, locales: [] });
 
       expect(windowTitle(site, page)).toBe(`${page} · ${name ?? 'Venda'}`);
     }

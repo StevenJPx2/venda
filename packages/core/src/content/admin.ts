@@ -29,6 +29,7 @@ import {
   PAGE_SIZE,
   type EntryCursor
 } from './page-cursor';
+import { untranslated } from './read';
 import { hasCollection } from './tables';
 
 const decodeJson = Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Json));
@@ -167,7 +168,8 @@ export const listIndexedEntries = <U>(
     // instr treats the search literally, including SQL wildcard characters.
     const search = query.q?.trim().toLowerCase();
     const cursor = pageCursor(query.cursor);
-    const scoped = and(filter, searchFiles(search));
+    // Translations open from their entry's language menu, not the list.
+    const scoped = and(filter, searchFiles(search), untranslated);
 
     if (cursor?.phase !== 'files') {
       const [file] = yield* db

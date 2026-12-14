@@ -1,4 +1,8 @@
-import type { VendaCollectionOptions, VendaEntry } from './types';
+import type {
+  VendaCollectionOptions,
+  VendaEntry,
+  VendaEntryOptions
+} from './types';
 
 /** Joins the configured API base and a content path without doubling slashes. */
 export function contentUrl(
@@ -14,9 +18,21 @@ export function contentUrl(
   return `${base}/content/${path}`;
 }
 
-/** The query that asks for related entries, or none. */
-export const expandQuery = (expand: string[] | undefined) =>
-  expand?.length ? { expand: expand.join(',') } : {};
+/** The query that asks for related entries and a language, or neither. */
+export const entryQuery = ({
+  expand,
+  locale
+}: VendaEntryOptions): Record<string, string> =>
+  Object.fromEntries(
+    [
+      ['expand', expand?.join(',') ?? ''],
+      ['locale', locale ?? '']
+    ].filter(([, value]) => value)
+  );
+
+/** The part of a cache key that the entry options change. */
+export const optionsKey = ({ expand, locale }: VendaEntryOptions) =>
+  `${expand?.join(',') ?? ''}:${locale ?? ''}`;
 
 function compare(a: unknown, b: unknown): number {
   if (a === b) return 0;
@@ -62,7 +78,7 @@ export function collectionKey<TData>(
     options.sortBy ?? '',
     options.order ?? '',
     options.limit ?? '',
-    options.expand?.join(',') ?? ''
+    optionsKey(options)
   ].join(':');
 }
 

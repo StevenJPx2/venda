@@ -2,6 +2,7 @@
 // called, where it lives, and the admin's copy in the owner's words.
 import { Result, Schema } from 'effect';
 import type { Json } from './literal';
+import { isLocale } from './locale';
 
 const atMost = (max: number) =>
   Schema.isMaxLength(max, { expected: `at most ${max} characters` });
@@ -22,6 +23,21 @@ const SiteInput = Schema.Struct({
   // gives; an empty string shows none.
   screens: Schema.optional(
     Schema.Record(Schema.String, Schema.String.check(atMost(300)))
+  ),
+  // The languages entries are written in; the first is the default. A
+  // translation of `hello` into `fr` is the entry `hello.fr`.
+  locales: Schema.optional(
+    Schema.NonEmptyArray(
+      Schema.String.check(
+        Schema.makeFilter(isLocale, {
+          expected: 'a lowercase locale code, like en, fr or pt-br'
+        })
+      )
+    ).check(
+      Schema.makeFilter(locales => new Set(locales).size === locales.length, {
+        expected: 'each locale once'
+      })
+    )
   )
 });
 

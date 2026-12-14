@@ -97,6 +97,8 @@ export const newEntries = <U>(
           eq(contentWork.collection, collection),
           isNull(contentWork.baseSha),
           eq(contentWork.dirty, true),
+          // A translation is listed under its entry's language menu.
+          sql`instr(${contentWork.slug}, '.') = 0`,
           visibleCopies(user, access),
           afterNew(cursor),
           search

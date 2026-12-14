@@ -9,11 +9,18 @@ interface Settings {
   readonly name: string | null;
   readonly url: string | null;
   readonly screens: Readonly<Record<string, string>>;
+  readonly locales: ReadonlyArray<string>;
 }
 
-/** `name=…`, `url=…` and `screen.<id>=…` applied to `settings`; an empty name or url removes it. */
+const listOf = (value: string) =>
+  value.split(',').flatMap(each => each.trim() || []);
+
+/**
+ * `name=…`, `url=…`, `locales=en,fr` and `screen.<id>=…` applied to
+ * `settings`; an empty name or url removes it, empty locales remove them all.
+ */
 export function withChanges(settings: Settings, pairs: ReadonlyArray<string>) {
-  let { name, url } = settings;
+  let { name, url, locales } = settings;
   const screens = { ...settings.screens };
 
   for (const pair of pairs) {
@@ -21,24 +28,26 @@ export function withChanges(settings: Settings, pairs: ReadonlyArray<string>) {
     const key = pair.slice(0, at);
     const value = pair.slice(at + 1);
 
-    if (at < 0 || !/^(name|url|screen\..+)$/.test(key))
+    if (at < 0 || !/^(name|url|locales|screen\..+)$/.test(key))
       throw new CliFailure(
         'BadArgument',
-        `${pair}: expected name=…, url=… or screen.<id>=…`
+        `${pair}: expected name=…, url=…, locales=… or screen.<id>=…`
       );
 
     if (key === 'name') name = value.trim() || null;
     else if (key === 'url') url = value.trim() || null;
+    else if (key === 'locales') locales = listOf(value);
     else screens[key.slice('screen.'.length)] = value;
   }
 
-  return { name, url, screens };
+  return { name, url, screens, locales: [...locales] };
 }
 
 const describe = (settings: Settings) =>
   [
     `name: ${settings.name ?? '(none)'}`,
     `url: ${settings.url ?? '(none)'}`,
+    `locales: ${settings.locales.join(', ') || '(one language)'}`,
     ...Object.entries(settings.screens).map(
       ([id, words]) => `screen.${id}: ${words || '(hidden)'}`
     )
@@ -49,6 +58,7 @@ const settingsReport = (settings: SiteSettings, sha: string | null) =>
     name: settings.name,
     url: settings.url,
     screens: settings.screens,
+    locales: settings.locales,
     sha
   });
 
@@ -62,7 +72,7 @@ export async function siteSet(context: Context, pairs: ReadonlyArray<string>) {
   if (pairs.length === 0)
     throw new CliFailure(
       'BadArgument',
-      'Nothing to set: give name=…, url=… or screen.<id>=…'
+      'Nothing to set: give name=…, url=…, locales=… or screen.<id>=…'
     );
 
   const document = await request(context.api.contentWrite.site());

@@ -120,7 +120,8 @@ export class ContentWriteApi extends HttpApiGroup.make('contentWrite')
         baseSha: Schema.NullOr(Schema.String),
         name: Schema.NullOr(Schema.String),
         url: Schema.NullOr(Schema.String),
-        screens: Schema.Record(Schema.String, Schema.String)
+        screens: Schema.Record(Schema.String, Schema.String),
+        locales: Schema.Array(Schema.String)
       }),
       success: SiteDocument,
       error: [Forbidden, Conflict, InvalidContent, ContentTooLarge]

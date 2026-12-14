@@ -10,7 +10,10 @@ const entryFields = {
   data: Schema.Record(Schema.String, Schema.Json),
   // The rich-text body as safe HTML, for sites that do not render documents;
   // null when the entry has none.
-  html: Schema.NullOr(Schema.String)
+  html: Schema.NullOr(Schema.String),
+  // With `?locale=fr`: the language this entry is in. `fr` when its published
+  // translation took its place, the site's default locale when there is none.
+  locale: Schema.optionalKey(Schema.String)
 };
 
 /** An entry a relation points to, as `related` holds it. */
@@ -43,7 +46,9 @@ export class SiteSettings extends Schema.Class<SiteSettings>(
   name: Schema.NullOr(Schema.String),
   url: Schema.NullOr(Schema.String),
   /** Screen descriptions by page id; an empty string shows none. */
-  screens: Schema.Record(Schema.String, Schema.String)
+  screens: Schema.Record(Schema.String, Schema.String),
+  /** The languages entries are written in, the default first; empty for one language. */
+  locales: Schema.Array(Schema.String)
 }) {}
 
 export class CollectionNotFound extends Schema.TaggedError<CollectionNotFound>()(
@@ -73,6 +78,13 @@ export class CannotExpand extends Schema.TaggedError<CannotExpand>()(
   { httpApiStatus: 400 }
 ) {}
 
+/** `?locale` named a language the site does not list in site.ts. */
+export class UnknownLocale extends Schema.TaggedError<UnknownLocale>()(
+  'UnknownLocale',
+  { locale: Schema.String },
+  { httpApiStatus: 400 }
+) {}
+
 /** A preview link that expired or never existed. */
 export class PreviewNotFound extends Schema.TaggedError<PreviewNotFound>()(
   'PreviewNotFound',
@@ -82,8 +94,13 @@ export class PreviewNotFound extends Schema.TaggedError<PreviewNotFound>()(
 
 const collection = Schema.String;
 
-// Relation fields to fill `related` for, comma-separated.
-const query = { expand: Schema.optional(Schema.String) };
+const query = {
+  // Relation fields to fill `related` for, comma-separated.
+  expand: Schema.optional(Schema.String),
+  // A locale from site.ts: each entry in that language where it has a
+  // published translation, related entries too.
+  locale: Schema.optional(Schema.String)
+};
 
 export class ContentApi extends HttpApiGroup.make('content').add(
   HttpApiEndpoint.get('site', '/site', { success: SiteSettings }),
@@ -92,13 +109,13 @@ export class ContentApi extends HttpApiGroup.make('content').add(
     params: { collection },
     query,
     success: Schema.Array(PublicEntry),
-    error: [CollectionNotFound, CannotExpand]
+    error: [CollectionNotFound, CannotExpand, UnknownLocale]
   }),
   HttpApiEndpoint.get('get', '/content/:collection/:slug', {
     params: { collection, slug: Schema.String },
     query,
     success: PublicEntry,
-    error: [CollectionNotFound, EntryNotFound, CannotExpand]
+    error: [CollectionNotFound, EntryNotFound, CannotExpand, UnknownLocale]
   }),
   // Published entries whose relations point to this one, by collection then slug.
   HttpApiEndpoint.get('references', '/content/:collection/:slug/references', {

@@ -32,6 +32,8 @@ export {
 
 export { siteFrom, type SiteSettings } from './site';
 
+export { isLocale, LOCALE, translationOf, translationSlug } from './locale';
+
 export { printCollectionConfig, printSiteConfig } from './print';
 
 export { checkEntryData } from './entry-data';

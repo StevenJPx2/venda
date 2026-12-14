@@ -63,6 +63,7 @@ export function printSiteConfig(settings: SiteSettings): string {
   if (settings.url !== undefined) defined.url = settings.url;
   if (settings.screens !== undefined && Object.keys(settings.screens).length)
     defined.screens = { ...settings.screens };
+  if (settings.locales !== undefined) defined.locales = [...settings.locales];
 
   return `import { defineSite } from 'venda';\n\nexport default defineSite(${printValue(defined, '')});\n`;
 }

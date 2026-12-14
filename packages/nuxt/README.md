@@ -78,12 +78,21 @@ const { data: post } = await useVendaEntry('blog', slug, { expand: ['authors'] }
 const posts = await useVenda().references('authors', 'ann-lee'); // published entries that name Ann, with the field that does
 ```
 
+### Languages
+
+When `site.ts` lists `locales` (the first is the default), a translation of `hello` into French is the entry `hello.fr`. Ask for a language with `locale`: each entry comes as its published translation where it has one, with `locale` saying which language came. Lists never show translations as entries of their own.
+
+```ts
+const { data: posts } = await useVendaCollection('blog', { locale: 'fr', expand: ['authors'] });
+// posts.value[0].locale: 'fr' (translated) or 'en' (the default, where no translation is published)
+```
+
 ## API
 
 | Export | Returns |
 | --- | --- |
-| `useVendaCollection<T>(collection, { sortBy?, order?, limit?, expand? })` | `useAsyncData` result with `VendaEntry<T>[]` |
-| `useVendaEntry<T>(collection, slug, { expand? })` | `useAsyncData` result with `VendaEntry<T> \| null` |
+| `useVendaCollection<T>(collection, { sortBy?, order?, limit?, expand?, locale? })` | `useAsyncData` result with `VendaEntry<T>[]` |
+| `useVendaEntry<T>(collection, slug, { expand?, locale? })` | `useAsyncData` result with `VendaEntry<T> \| null` |
 | `useVendaPreview<T>(token)` | The entry's latest saved edits for a preview link's token, or `null` |
 | `useVenda()` | `{ list, get, references, preview }` promise-based fetchers |
 | `<VendaContent :content as?>` | Rendered rich-text document |

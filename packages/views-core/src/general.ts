@@ -70,10 +70,24 @@ export const siteRequest = (
   sha: string | null,
   name: string,
   url: string,
+  locales: string,
   drafts: ReadonlyArray<ScreenDraft>
 ) => ({
-  payload: { baseSha: sha, name, url, screens: screensFrom(drafts) }
+  payload: {
+    baseSha: sha,
+    name,
+    url,
+    screens: screensFrom(drafts),
+    locales: localesFrom(locales)
+  }
 });
+
+/** Locales as typed, like `en, fr`: lowercase, each once, in order. */
+const localesFrom = (text: string) => [
+  ...new Set(
+    text.split(/[\s,]+/).flatMap(locale => locale.trim().toLowerCase() || [])
+  )
+];
 
 /** What site.ts records for the drafts: own words, or an empty string to hide one. */
 export function screensFrom(

@@ -50,10 +50,9 @@ const ContentHandlers = HttpApiBuilder.group(
 
     return handlers.handleAll({
       site: () => run(getSite),
-      list: ({ params, query }) =>
-        run(listPublished(params.collection, query.expand)),
+      list: ({ params, query }) => run(listPublished(params.collection, query)),
       get: ({ params, query }) =>
-        run(getPublished(params.collection, params.slug, query.expand)),
+        run(getPublished(params.collection, params.slug, query)),
       references: ({ params }) =>
         run(listReferences(params.collection, params.slug)),
       preview: ({ params }) => run(readPreview(params.token))

@@ -22,6 +22,7 @@ const document = useAdminResource(() =>
 );
 const name = shallowRef('');
 const url = shallowRef('');
+const locales = shallowRef('');
 const drafts = ref<ScreenDraft[]>([]);
 const conflict = shallowRef(false);
 const saved = shallowRef(false);
@@ -30,6 +31,7 @@ function fill(site: SiteDocument) {
   document.data.value = site;
   name.value = site.settings.name ?? '';
   url.value = site.settings.url ?? '';
+  locales.value = site.settings.locales.join(', ');
   drafts.value = screenDrafts(registry.pages, site.settings);
   conflict.value = false;
 }
@@ -49,6 +51,7 @@ const write = () =>
         document.data.value?.sha ?? null,
         name.value,
         url.value,
+        locales.value,
         drafts.value
       )
     )
@@ -117,6 +120,13 @@ const submit = () =>
       help="Where the site lives, like https://example.com."
     >
       <UInput v-model="url" type="url" class="w-full" />
+    </UFormField>
+
+    <UFormField
+      label="Languages"
+      help="Locale codes, like en, fr. The first is the default; each entry gets a language menu. Blank for one language."
+    >
+      <UInput v-model="locales" placeholder="en, fr" class="w-full font-mono" />
     </UFormField>
 
     <h2 class="mt-6 text-sm font-medium text-highlighted">

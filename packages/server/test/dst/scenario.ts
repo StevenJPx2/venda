@@ -9,7 +9,8 @@ import type { Simulation } from './simulation';
 import { read, type Answer, type Call, type World } from './world';
 
 const COLLECTION = 'journal';
-const SLUGS = ['one', 'two', 'three', 'four', 'five', 'six'];
+// The last is a translation of the first, created in the admin like any entry.
+const SLUGS = ['one', 'two', 'three', 'four', 'five', 'six', 'one.fr'];
 const IMPORTED = SLUGS.slice(0, 4);
 const ACTIONS = 6;
 const ROLES = ['editor', 'author', 'contributor'];
@@ -60,6 +61,10 @@ const Expanded = Schema.Struct({
   data: Schema.Record(Schema.String, Schema.Json),
   related: Schema.optional(Schema.Record(Schema.String, Schema.Array(Linked)))
 });
+
+const Listed = Schema.Array(
+  Schema.Struct({ slug: Schema.String, locale: Schema.optional(Schema.String) })
+);
 
 const References = Schema.Array(
   Schema.Struct({ field: Schema.String, entry: Linked })
@@ -209,7 +214,7 @@ class Tab {
     const { random } = this.#scenario.sim;
     const slug = random.pick(this.#scenario.slugs);
     const copy = this.#copies.get(slug);
-    const choice = random.int(14);
+    const choice = random.int(15);
 
     if (copy === undefined || choice === 0)
       this.#keep(await this.#call(`${entry(slug)}/copy`));
@@ -226,6 +231,7 @@ class Tab {
     else if (choice === 11) await this.#media(slug);
     else if (choice === 12 && copy) await this.#structured(copy);
     else if (choice === 13) await this.#relations(slug);
+    else if (choice === 14) await this.#languages();
     else
       this.#keep(
         await this.#call(`/admin/collections/${COLLECTION}/entries`, 'POST', {
@@ -385,6 +391,32 @@ class Tab {
       JSON.stringify(named.filter(each => brought.includes(String(each))))
     )
       sim.fail(`expand changed the order of ${slug}'s relations`);
+  }
+
+  /**
+   * Lists show entries by their own slugs: a translation never appears as an
+   * entry of its own, and `?locale` marks each entry with its language.
+   */
+  async #languages() {
+    const { sim } = this.#scenario;
+    const plain = await this.#scenario.call([200], `/content/${COLLECTION}`);
+    const french = await this.#scenario.call(
+      [200, 400],
+      `/content/${COLLECTION}?locale=fr`
+    );
+    const shown = [
+      ...read(Listed, plain),
+      ...(french.status === 200 ? read(Listed, french) : [])
+    ];
+
+    if (shown.some(each => each.slug.includes('.')))
+      sim.fail(`a translation was listed as an entry: ${plain.text}`);
+
+    if (
+      french.status === 200 &&
+      read(Listed, french).some(each => !each.locale)
+    )
+      sim.fail(`?locale left an entry without its language: ${french.text}`);
   }
 
   /** A preview shows the copy's saved edits, to anyone holding its token. */
@@ -754,7 +786,13 @@ export class Scenario {
     const saved = await this.call([200, 409], '/admin/site', {
       method: 'PUT',
       cookie: owner,
-      body: { baseSha: sha, name: `Site ${action}`, url: null, screens: {} }
+      body: {
+        baseSha: sha,
+        name: `Site ${action}`,
+        url: null,
+        screens: {},
+        locales: this.sim.random.pick([[], ['en', 'fr'], ['fr', 'en', 'de']])
+      }
     });
 
     if (saved.status === 200)

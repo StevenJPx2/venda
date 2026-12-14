@@ -6,7 +6,8 @@ import { withChanges } from '../src/commands/site';
 const settings = Arbitrary.all({
   name: oneOf(['Hill Notes', 'Field']),
   url: oneOf(['https://hill.test', 'https://field.test']),
-  screens: record(matching(/^[a-z.]{1,8}$/), matching(/^[a-z =]{0,8}$/))
+  screens: record(matching(/^[a-z.]{1,8}$/), matching(/^[a-z =]{0,8}$/)),
+  locales: Arbitrary.array(oneOf(['en', 'fr']), { maxLength: 2 })
 });
 
 const change = Arbitrary.all([

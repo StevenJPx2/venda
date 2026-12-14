@@ -14,9 +14,12 @@ import { EntriesDoNotFit } from './models';
 
 const NAME = '[a-z0-9][a-z0-9_-]*';
 
-/** A content file's path: `site.ts`, `<collection>/config.ts` or `<collection>/<slug>.md(x)`. */
+// A translation's locale, after its entry's slug: `hello.fr.md`.
+const LOCALE = '(?:\\.[a-z]{2,3}(?:-[a-z0-9]{2,8})*)?';
+
+/** A content file's path: `site.ts`, `<collection>/config.ts` or `<collection>/<slug>[.<locale>].md(x)`. */
 export const CONTENT_PATH = new RegExp(
-  `^(?:site\\.ts|${NAME}/config\\.ts|${NAME}/${NAME}\\.mdx?)$`
+  `^(?:site\\.ts|${NAME}/config\\.ts|${NAME}/${NAME}${LOCALE}\\.mdx?)$`
 );
 
 /** At most this many files in one write. */

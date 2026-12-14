@@ -19,7 +19,8 @@ const page = (id: string, description?: string): AdminPage => {
 const site = new SiteSettings({
   name: null,
   url: null,
-  screens: { people: 'Our writers.', tokens: '', peeple: 'Typo.' }
+  screens: { people: 'Our writers.', tokens: '', peeple: 'Typo.' },
+  locales: []
 });
 
 const pages = [
@@ -57,7 +58,9 @@ it('records own words and hidden screens, and leaves defaults and blank words ou
     tokens: '',
     peeple: 'Typo.'
   });
-  expect(siteRequest('abc', 'Hill Notes', '', drafts).payload).toMatchObject({
+  expect(
+    siteRequest('abc', 'Hill Notes', '', '', drafts).payload
+  ).toMatchObject({
     baseSha: 'abc',
     name: 'Hill Notes',
     screens: { tokens: '' }

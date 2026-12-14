@@ -15,6 +15,11 @@ export type VendaReference<TData = Record<string, unknown>> = Omit<
 export interface VendaEntryOptions {
   /** Relation fields whose entries to fetch along, into `related` by field. */
   expand?: string[];
+  /**
+   * A locale from site.ts: each entry is its published translation where it
+   * has one (related entries too), and `locale` says which language came.
+   */
+  locale?: string;
 }
 
 export interface VendaCollectionOptions<TData> extends VendaEntryOptions {

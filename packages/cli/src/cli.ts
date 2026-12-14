@@ -48,7 +48,7 @@ const HELP = `venda: a Venda site's content files from the command line
   venda show <path> [--at <sha>]     a file's text on the site, now or at a version
   venda restore <path> --to <sha>    publish an earlier version again
   venda site                         the site's settings
-  venda site set name=… url=… screen.<id>=…
+  venda site set name=… url=… locales=en,fr screen.<id>=…
   venda entry get <collection> <slug>
   venda entry set <collection> <slug> [--set field=text] [--set-json field=<JSON>]
                                      [--markdown field=<file.md>] [-m message]

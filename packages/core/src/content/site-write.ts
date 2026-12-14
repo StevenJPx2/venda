@@ -25,6 +25,7 @@ export interface SiteInput {
   readonly name: string | null;
   readonly url: string | null;
   readonly screens: Readonly<Record<string, string>>;
+  readonly locales: ReadonlyArray<string>;
 }
 
 export const getSiteDocument = <A>(_admin: IsAdministrator<A>) =>
@@ -43,7 +44,8 @@ export const getSiteDocument = <A>(_admin: IsAdministrator<A>) =>
       settings: new PublicSite({
         name: source.name ?? null,
         url: source.url ?? null,
-        screens: source.screens ?? {}
+        screens: source.screens ?? {},
+        locales: source.locales ?? []
       }),
       sha: file?.sha ?? null
     });
@@ -57,7 +59,8 @@ function settingsOf(input: SiteInput): Json {
   return Object.fromEntries([
     ...(name ? [['name', name]] : []),
     ...(url ? [['url', url]] : []),
-    ['screens', { ...input.screens }]
+    ['screens', { ...input.screens }],
+    ...(input.locales.length ? [['locales', [...input.locales]]] : [])
   ]);
 }
 

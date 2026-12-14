@@ -43,7 +43,8 @@ it('writes site.ts canonically, indexes it at once, and refuses a stale base', a
           baseSha: null,
           name: ' Hill Notes ',
           url: '',
-          screens: { settings: 'Ours.' }
+          screens: { settings: 'Ours.' },
+          locales: []
         },
         proof
       )
@@ -61,7 +62,7 @@ it('writes site.ts canonically, indexes it at once, and refuses a stale base', a
       asAdmin(admin, (user, proof) =>
         saveSiteFile(
           user,
-          { baseSha: null, name: 'Other', url: null, screens: {} },
+          { baseSha: null, name: 'Other', url: null, screens: {}, locales: [] },
           proof
         )
       )

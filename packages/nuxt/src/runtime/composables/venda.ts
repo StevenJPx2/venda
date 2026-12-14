@@ -10,7 +10,8 @@ import type {
 import {
   collectionKey,
   contentUrl,
-  expandQuery,
+  entryQuery,
+  optionsKey,
   isNotFound,
   shapeEntries
 } from '../utils';
@@ -39,7 +40,7 @@ export function useVenda() {
       options: VendaEntryOptions = {}
     ) =>
       $fetch<VendaEntry<TData>[]>(contentUrl(apiBase, collection), {
-        query: expandQuery(options.expand)
+        query: entryQuery(options)
       }),
     get: <TData = Record<string, unknown>>(
       collection: string,
@@ -47,7 +48,7 @@ export function useVenda() {
       options: VendaEntryOptions = {}
     ) =>
       $fetch<VendaEntry<TData>>(contentUrl(apiBase, collection, slug), {
-        query: expandQuery(options.expand)
+        query: entryQuery(options)
       }),
     /** Published entries whose relations point to this one. */
     references: <TData = Record<string, unknown>>(
@@ -95,7 +96,7 @@ export function useVendaEntry<TData = Record<string, unknown>>(
 
   return useAsyncData(
     () =>
-      `venda:${toValue(collection)}/${toValue(slug)}:${options.expand?.join(',') ?? ''}`,
+      `venda:${toValue(collection)}/${toValue(slug)}:${optionsKey(options)}`,
     async () => {
       try {
         return await get<TData>(toValue(collection), toValue(slug), options);

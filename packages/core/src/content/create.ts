@@ -10,7 +10,7 @@ import {
   ContentTooLarge,
   type UserId
 } from '@venda/contract';
-import { checkEntryData } from '@venda/content';
+import { checkEntryData, isLocale, translationOf } from '@venda/content';
 import { and, eq, isNotNull, or, sql } from 'drizzle-orm';
 import { DateTime, Effect, Result, Schema } from 'effect';
 import type { CanCreateEntry } from '../auth/proofs/can-create-entry';
@@ -27,12 +27,15 @@ export interface CreateInput {
   readonly data: Readonly<Record<string, Schema.Json>>;
 }
 
-/** Why a slug cannot be used in this collection, if it cannot. */
+/** Why a slug cannot be used in this collection, if it cannot. A translation's slug is its entry's with `.<locale>` after it. */
 const slugProblem = (kind: string, slug: string) => {
-  if (!SLUG.test(slug))
+  const translation = translationOf(slug);
+  const base = translation?.base ?? slug;
+
+  if (!SLUG.test(base) || (translation && !isLocale(translation.locale)))
     return 'A slug uses lowercase letters and digits, with hyphens between words';
 
-  if (kind === 'single' && slug !== 'index')
+  if (kind === 'single' && base !== 'index')
     return 'A single collection has one entry, index';
 };
 

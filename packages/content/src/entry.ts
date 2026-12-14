@@ -10,6 +10,7 @@ import {
   parseDocument,
   visit
 } from 'yaml';
+import { LOCALE } from './locale';
 import { InvalidEntry } from './errors';
 import { fieldSchema, IsoDateTime } from './fields';
 import { markdownToDoc } from './from-markdown';
@@ -33,7 +34,8 @@ export interface Entry {
 
 const NAME = '[a-z0-9]+(?:-[a-z0-9]+)*';
 
-const ENTRY_PATH = new RegExp(`^(${NAME})/(${NAME})\\.mdx?$`);
+// A translation's slug ends in its locale: `journal/hello.fr.md`.
+const ENTRY_PATH = new RegExp(`^(${NAME})/(${NAME}(?:\\.${LOCALE})?)\\.mdx?$`);
 
 const FRONTMATTER = /^---\r?\n([\s\S]*?)\r?\n?---[ \t]*(?:\r?\n|$)/;
 

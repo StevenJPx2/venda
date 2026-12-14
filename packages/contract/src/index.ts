@@ -32,7 +32,8 @@ export {
   RelatedEntry,
   PreviewNotFound,
   PublicEntry,
-  SiteSettings
+  SiteSettings,
+  UnknownLocale
 } from './content';
 
 export { HealthStatus, SystemApi } from './system';
