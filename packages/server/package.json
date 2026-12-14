@@ -18,7 +18,7 @@
     "@venda/core": "workspace:*",
     "drizzle-orm": "1.0.0-rc.5-5935859",
     "effect": "4.0.1",
-    "nitro": "3.0.260903-beta"
+    "nitro": "3.0.261211-rc"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "5.20261005.1",
@@ -29,7 +29,7 @@
     "@venda/testing": "workspace:*",
     "typescript": "5.9.3",
     "typescript-eslint": "8.70.1",
-    "unstorage": "1.17.5",
+    "unstorage": "2.0.0-beta.0",
     "vitest": "5.0.2",
     "wrangler": "4.136.3"
   }

@@ -1,4 +1,4 @@
-import { useStorage } from 'nitro/storage';
+import { useKV } from 'nitro/kv';
 import { appLoader } from '../src/app';
 import { target } from '../src/cloudflare';
 
@@ -6,9 +6,9 @@ import { target } from '../src/cloudflare';
 export const venda = appLoader(
   target,
   () => ({
-    migrations: useStorage('assets:migrations'),
-    keyValue: useStorage('kv'),
-    media: useStorage('media')
+    migrations: useKV('assets:migrations'),
+    keyValue: useKV('kv'),
+    media: useKV('media')
   }),
   () => process.env
 );
