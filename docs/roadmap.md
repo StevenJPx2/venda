@@ -32,7 +32,7 @@ Status: `[ ]` not started · `[~]` partial · `[x]` done.
 - [~] Storage and cache through Nitro storage mounts: sessions, media and kept reads each in a mount, and `VENDA_STORAGE` picks Workers KV, R2, KV over HTTP or memory for any of them ([storage](storage.md)); S3-compatible and Redis wait for their libraries, filesystem for a Node target
 - [x] Versioned migrations from drizzle-kit, applied atomically at startup on every database
 - [x] Object cache with invalidation on writes: public reads (entries, lists, menus, sections, settings, redirects) are kept in the `reads` Nitro storage mount until a file is written or a scheduled date passes
-- [ ] Secrets and key management guidance and rotation
+- [x] Secrets and key management guidance and rotation ([secrets](secrets.md))
 - [ ] Schema evolution on deployed sites without data loss
 
 ### 2. Content model

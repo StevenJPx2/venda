@@ -221,7 +221,7 @@ To deploy by hand:
 
 - The Worker: `pnpm --filter @venda/landing run deploy:venda`. It runs `pnpm deploy:site apps/landing/venda.wrangler.json`, which builds with that file and deploys.
 - The landing: `pnpm --filter @venda/landing run deploy`.
-- The owner password is a Worker secret, set once with `wrangler secret put VENDA_OWNER_PASSWORD`.
+- The owner password is a Worker secret, set once with `wrangler secret put VENDA_OWNER_PASSWORD`. [Secrets and rotation](docs/secrets.md) covers it and the other secrets.
 - The site's content started from `apps/landing/content`, brought in with `venda import`. The site holds the live copy; use `venda pull` to get it.
 
 ## A new site
