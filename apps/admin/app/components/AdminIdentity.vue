@@ -5,6 +5,15 @@ import { listed, useAdmin, useAdminAction, type AdminPage } from '@venda/admin';
 const props = defineProps<{ pages: ReadonlyArray<AdminPage> }>();
 const admin = useAdmin();
 const { error, perform } = useAdminAction();
+const colorMode = useColorMode();
+
+// Light, dark, or as the system is; @nuxtjs/color-mode keeps the choice in
+// this browser.
+const MODES = [
+  { preference: 'system', label: 'System', icon: 'i-lucide-monitor' },
+  { preference: 'light', label: 'Light', icon: 'i-lucide-sun' },
+  { preference: 'dark', label: 'Dark', icon: 'i-lucide-moon' }
+] as const;
 
 const name = computed(
   () => admin.user.value?.name || admin.user.value?.email || ''
@@ -18,6 +27,22 @@ const items = computed<DropdownMenuItem[][]>(() => [
       ? [{ label: page.nav.label, icon: page.nav.icon, to: `/${page.path}` }]
       : []
   ),
+  [
+    {
+      label: 'Appearance',
+      icon: 'i-lucide-sun-moon',
+      children: MODES.map(mode => ({
+        label: mode.label,
+        icon: mode.icon,
+        type: 'checkbox' as const,
+        checked: colorMode.preference === mode.preference,
+        onSelect(event: Event) {
+          event.preventDefault();
+          colorMode.preference = mode.preference;
+        }
+      }))
+    }
+  ],
   [{ label: 'Sign out', icon: 'i-lucide-log-out', onSelect: signOut }]
 ]);
 

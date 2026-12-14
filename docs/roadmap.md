@@ -112,7 +112,7 @@ Status: `[ ]` not started · `[~]` partial · `[x]` done.
 - [ ] Screens for every feature above
 - [ ] Inline visual editing from the live site
 - [ ] Admin UI translations
-- [ ] Dark mode
+- [x] Dark mode: follows the system, or Light or Dark from the account menu (Appearance), kept per browser
 
 ### 11. Optional integrations (last)
 - [ ] Decentralised identity login (AT Protocol)
