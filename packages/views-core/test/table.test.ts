@@ -12,7 +12,10 @@ const field = (key: string, type: string, label: string | null = null) =>
     required: false,
     options: null,
     min: null,
-    max: null
+    max: null,
+    to: null,
+    items: null,
+    fields: null
   });
 
 const records = (titleField: string | null) =>

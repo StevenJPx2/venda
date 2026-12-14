@@ -26,7 +26,8 @@ export {
   RESERVED_KEYS,
   type CollectionModel,
   type Field,
-  type ModelInput
+  type ModelInput,
+  type SubField
 } from './model';
 
 export { siteFrom, type SiteSettings } from './site';

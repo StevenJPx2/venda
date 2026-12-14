@@ -12,11 +12,12 @@ const field = <T extends string, F extends Schema.Struct.Fields>(
   fields: F
 ) => Schema.Struct({ type: Schema.Literal(type), ...common, ...fields });
 
-const FieldSchema = Schema.Union([
+const options = Schema.NonEmptyArray(Schema.String);
+
+// Types with one value each, which can also sit inside a group or a list.
+const PLAIN = [
   field('text', { max: Schema.optional(Schema.Int) }),
   field('textarea', { max: Schema.optional(Schema.Int) }),
-  // Stored as the file's body; a collection has at most one.
-  field('richtext', {}),
   field('number', {
     min: Schema.optional(Schema.Number),
     max: Schema.optional(Schema.Number)
@@ -26,14 +27,38 @@ const FieldSchema = Schema.Union([
   field('datetime', {}),
   field('tags', {}),
   field('image', {}),
+  // Any file from the media library, by its address.
+  field('file', {}),
   field('url', {}),
-  field('select', { options: Schema.NonEmptyArray(Schema.String) }),
+  field('slug', {}),
+  field('email', {}),
+  field('color', {}),
+  field('select', { options }),
+  // Several of its options, as a list.
+  field('multiselect', { options }),
   // The slug of an entry in another collection.
   field('relation', { to: Schema.String }),
   field('json', {})
+] as const;
+
+// Named sub-fields kept together, stored as an object.
+const GroupField = field('group', {
+  fields: Schema.Record(Schema.String, Schema.Union(PLAIN))
+});
+
+const FieldSchema = Schema.Union([
+  ...PLAIN,
+  // Stored as the file's body; a collection has at most one.
+  field('richtext', {}),
+  GroupField,
+  // A repeating value, stored as a list; a list of groups is a repeater.
+  field('list', { of: Schema.Union([...PLAIN, GroupField]) })
 ]);
 
 export type Field = typeof FieldSchema.Type;
+
+/** A field inside a group, or a list's item. */
+export type SubField = Exclude<Field, { type: 'richtext' | 'list' }>;
 
 export const KINDS = ['posts', 'pages', 'single', 'records'] as const;
 
@@ -75,6 +100,23 @@ const FIELD_KEY = /^[a-z][a-zA-Z0-9_]*$/;
 // Frontmatter keys Venda itself uses; fields cannot take them.
 export const RESERVED_KEYS = ['draft', 'publishedAt'] as const;
 
+/** What is wrong with a group's sub-field keys, or a list's group's, if anything. */
+function subFieldProblem(key: string, field: Field | undefined) {
+  const group = field?.type === 'list' ? field.of : field;
+
+  if (group?.type !== 'group') return undefined;
+
+  const keys = Object.keys(group.fields);
+
+  if (keys.length === 0) return `Group "${key}" needs at least one field`;
+
+  const bad = keys.find(sub => !FIELD_KEY.test(sub));
+
+  return bad === undefined
+    ? undefined
+    : `Field key "${key}.${bad}" must start with a lowercase letter and use only letters, digits and underscores`;
+}
+
 /** Rules that span fields, applied after the shapes decode. */
 export function resolveModel(
   input: typeof ModelInput.Type
@@ -86,6 +128,12 @@ export function resolveModel(
     return Result.fail(
       `Field key "${badKey}" must start with a lowercase letter and use only letters, digits and underscores`
     );
+
+  const subProblem = keys
+    .map(key => subFieldProblem(key, input.fields[key]))
+    .find(problem => problem !== undefined);
+
+  if (subProblem !== undefined) return Result.fail(subProblem);
 
   const reserved = keys.find(key => RESERVED_KEYS.some(name => name === key));
 

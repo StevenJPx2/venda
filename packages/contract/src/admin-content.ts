@@ -3,6 +3,25 @@ import { HttpApiEndpoint, HttpApiGroup } from 'effect/http-api';
 import { Authentication } from './auth';
 import { CollectionNotFound, EntryNotFound } from './content';
 
+/** A field as JSON carries it; a list's item and a group's fields nest. */
+export interface CollectionFieldJson {
+  readonly key: string;
+  readonly type: string;
+  readonly label: string | null;
+  readonly help: string | null;
+  readonly required: boolean;
+  readonly options: ReadonlyArray<string> | null;
+  readonly min: number | null;
+  readonly max: number | null;
+  readonly to: string | null;
+  readonly items: CollectionFieldJson | null;
+  readonly fields: ReadonlyArray<CollectionFieldJson> | null;
+}
+
+const nested = Schema.suspend(
+  (): Schema.Codec<CollectionField, CollectionFieldJson> => CollectionField
+);
+
 /** One field of a collection's model, as the admin lays it out. */
 export class CollectionField extends Schema.Class<CollectionField>(
   'venda/contract/CollectionField'
@@ -12,11 +31,17 @@ export class CollectionField extends Schema.Class<CollectionField>(
   label: Schema.NullOr(Schema.String),
   help: Schema.NullOr(Schema.String),
   required: Schema.Boolean,
-  /** A select field's choices. */
+  /** A select or multiselect field's choices. */
   options: Schema.NullOr(Schema.Array(Schema.String)),
   /** Bounds: a number's value, or a text's length. */
   min: Schema.NullOr(Schema.Number),
-  max: Schema.NullOr(Schema.Number)
+  max: Schema.NullOr(Schema.Number),
+  /** The collection a relation points to. */
+  to: Schema.NullOr(Schema.String),
+  /** What a list repeats; its key is empty. */
+  items: Schema.NullOr(nested),
+  /** A group's fields. */
+  fields: Schema.NullOr(Schema.Array(nested))
 }) {}
 
 export class CollectionSummary extends Schema.Class<CollectionSummary>(

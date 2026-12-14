@@ -1,5 +1,6 @@
 // A model's field as the admin lays it out: its label and help, and the rules
-// its input follows (required, a select's choices, a number's or text's bounds).
+// its input follows (required, a select's choices, a number's or text's bounds,
+// a list's item and a group's fields).
 import { CollectionField } from '@venda/contract';
 import type { Field } from '@venda/content';
 
@@ -14,13 +15,21 @@ function boundsOf(field: Field) {
   return { min: null, max: null };
 }
 
-export const collectionField = (key: string, field: Field) =>
+export const collectionField = (key: string, field: Field): CollectionField =>
   new CollectionField({
     key,
     type: field.type,
     label: field.label ?? null,
     help: field.help ?? null,
     required: field.required === true,
-    options: field.type === 'select' ? field.options : null,
-    ...boundsOf(field)
+    options: 'options' in field ? field.options : null,
+    ...boundsOf(field),
+    to: field.type === 'relation' ? field.to : null,
+    items: field.type === 'list' ? collectionField('', field.of) : null,
+    fields:
+      field.type === 'group'
+        ? Object.entries(field.fields).map(([sub, each]) =>
+            collectionField(sub, each)
+          )
+        : null
   });

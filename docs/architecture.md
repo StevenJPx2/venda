@@ -232,7 +232,7 @@ For three years every page on our site was rendered in a single region.
 | `@venda/views-core` | Content: collections, entries, search, new entries, the editing frame (status, Publish, conflicts), Settings → General and file problems. | admin plugin API |
 | `@venda/pages-core` | People, invitations, API tokens, your account and the join page. | admin plugin API |
 | `@venda/blocks-core` | Paragraph, headings, lists, quote, code, image, divider, callout. | content, admin plugin API |
-| `@venda/fields-core` | Text, textarea, number, toggle, date and time, tags, select, JSON and rich text; image and relation as text until their slices. | editor-kit |
+| `@venda/fields-core` | Text, textarea, number, toggle, date and time, tags, select and multiselect, color, slug, email, JSON and rich text; image and file from the media library; groups and lists, which place the installed input for each of their fields; relation as text until its slice. | editor-kit |
 | `@venda/nuxt` | Site module: typed reads, preview, `<VendaContent>`; can mount the server inside the site's own Nitro. | contract, richtext |
 | `@venda/cli` (`venda`) | `login`, `pull`, `status`, `push`, `resolve`, `history`, `show`, `restore`, `site`, `entry`, `import`, `export`; then `init`, `types`, `build`, `deploy`. Over the files API with an API token; bundled by tsdown into one file. | contract, content |
 

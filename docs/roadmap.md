@@ -39,7 +39,7 @@ Status: `[ ]` not started · `[~]` partial · `[x]` done.
 - [x] Collections as folders with a `config.ts` model, read as data; entries as Markdown files
 - [x] Collections and models edited in the admin (writing `config.ts`)
 - [x] Field types in models: text, textarea, rich text, number, boolean, date, datetime, tags, image, URL, select, relation, JSON
-- [ ] More field types: slug, email, URL, color, multi-select, file, repeater/list, group, blocks
+- [x] More field types: slug, email, color, multiselect, file, list (a repeater when it holds a group) and group; blocks move to page building (section 4)
 - [ ] Relations/references between collections (e.g. post → author), both directions
 - [x] Singletons (single-entry collections such as a home page): the `single` kind opens straight into its one entry, created and edited in the admin
 - [ ] Internationalization: locales, translated entries, translated taxonomies

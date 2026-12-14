@@ -31,11 +31,30 @@ export const TYPE_ITEMS: { label: string; value: FieldType }[] = [
   { label: 'Date and time', value: 'datetime' },
   { label: 'Tags', value: 'tags' },
   { label: 'Image', value: 'image' },
+  { label: 'File', value: 'file' },
   { label: 'Link', value: 'url' },
+  { label: 'Slug', value: 'slug' },
+  { label: 'Email', value: 'email' },
+  { label: 'Color', value: 'color' },
   { label: 'Choice', value: 'select' },
+  { label: 'Several choices', value: 'multiselect' },
   { label: 'Entry in a collection', value: 'relation' },
-  { label: 'JSON', value: 'json' }
+  { label: 'JSON', value: 'json' },
+  { label: 'Group of fields', value: 'group' },
+  { label: 'List', value: 'list' }
 ];
+
+const NOT_INSIDE = new Set<FieldType>(['richtext', 'group', 'list']);
+
+/** Types a group's field can have. */
+export const SUB_TYPE_ITEMS = TYPE_ITEMS.filter(
+  item => !NOT_INSIDE.has(item.value)
+);
+
+/** Types a list can repeat: a group makes each item a row of fields. */
+export const ITEM_TYPE_ITEMS = TYPE_ITEMS.filter(
+  item => item.value === 'group' || !NOT_INSIDE.has(item.value)
+);
 
 /** The item a select handed back, if it is one of those it was given. */
 export const picked = <V extends string>(
@@ -62,6 +81,13 @@ export interface FieldDraft {
   readonly options: string;
   /** The collection a relation points to. */
   readonly to: string;
+  /**
+   * What a list repeats. The list's limits, options, collection and fields
+   * above are its item's.
+   */
+  readonly of: FieldType;
+  /** A group's fields, or the fields of a list's group. */
+  readonly fields: ReadonlyArray<FieldDraft>;
 }
 
 export interface ModelDraft {
@@ -82,6 +108,15 @@ let nextId = 0;
 const limit = (value: number | undefined) =>
   value === undefined ? '' : String(value);
 
+/** A type's own settings as the draft types them. */
+const settingsDraft = (field: Field) => ({
+  min: limit('min' in field ? field.min : undefined),
+  max: limit('max' in field ? field.max : undefined),
+  options: 'options' in field ? field.options.join('\n') : '',
+  to: 'to' in field ? field.to : '',
+  fields: subDrafts(field)
+});
+
 function fieldDraft(key: string | null, field: Field): FieldDraft {
   nextId += 1;
 
@@ -93,12 +128,17 @@ function fieldDraft(key: string | null, field: Field): FieldDraft {
     label: field.label ?? '',
     help: field.help ?? '',
     required: field.required ?? false,
-    min: limit('min' in field ? field.min : undefined),
-    max: limit('max' in field ? field.max : undefined),
-    options: 'options' in field ? field.options.join('\n') : '',
-    to: 'to' in field ? field.to : ''
+    // A list's settings are its item's.
+    ...(field.type === 'list'
+      ? { ...settingsDraft(field.of), of: field.of.type }
+      : { ...settingsDraft(field), of: 'text' })
   };
 }
+
+const subDrafts = (field: Field): FieldDraft[] =>
+  field.type === 'group'
+    ? Object.entries(field.fields).map(([key, sub]) => fieldDraft(key, sub))
+    : [];
 
 export const newField = (): FieldDraft => fieldDraft(null, { type: 'text' });
 
@@ -143,22 +183,45 @@ function present(values: ReadonlyArray<readonly [string, Json | undefined]>) {
 
 const LIMITED = new Set<FieldType>(['text', 'textarea', 'number']);
 
-function fieldJson(field: FieldDraft) {
+const CHOICES = new Set<FieldType>(['select', 'multiselect']);
+
+/** The settings of a field of `type`: its limits, options, collection or fields. */
+function settingsJson(field: FieldDraft, type: FieldType) {
   const options = field.options
     .split('\n')
     .map(option => option.trim())
     .filter(Boolean);
 
-  return present([
+  return [
+    ['min', type === 'number' ? numberOf(field.min) : undefined],
+    ['max', LIMITED.has(type) ? numberOf(field.max) : undefined],
+    ['options', CHOICES.has(type) ? options : undefined],
+    ['to', type === 'relation' ? field.to.trim() : undefined],
+    [
+      'fields',
+      type === 'group'
+        ? Object.fromEntries(
+            field.fields.map(sub => [sub.key.trim(), fieldJson(sub)])
+          )
+        : undefined
+    ]
+  ] as const;
+}
+
+function fieldJson(field: FieldDraft): Record<string, Json> {
+  const words = [
     ['type', field.type],
     ['label', trimmed(field.label)],
     ['help', trimmed(field.help)],
-    ['required', field.required || undefined],
-    ['min', field.type === 'number' ? numberOf(field.min) : undefined],
-    ['max', LIMITED.has(field.type) ? numberOf(field.max) : undefined],
-    ['options', field.type === 'select' ? options : undefined],
-    ['to', field.type === 'relation' ? field.to.trim() : undefined]
-  ]);
+    ['required', field.required || undefined]
+  ] as const;
+
+  return field.type === 'list'
+    ? present([
+        ...words,
+        ['of', present([['type', field.of], ...settingsJson(field, field.of)])]
+      ])
+    : present([...words, ...settingsJson(field, field.type)]);
 }
 
 /** The model as `config.ts` will spell it out. */
@@ -189,13 +252,26 @@ export const renamesOf = (draft: ModelDraft): Record<string, string> =>
     )
   );
 
-/** What is wrong with the draft before the server reads it, if anything. */
-export function draftProblem(draft: ModelDraft): string | undefined {
-  const keys = draft.fields.map(field => field.key.trim());
+/** What is wrong with a list of fields' keys, if anything. */
+export function keysProblem(fields: ReadonlyArray<FieldDraft>) {
+  const keys = fields.map(field => field.key.trim());
   const twice = keys.find((key, index) => keys.indexOf(key) !== index);
 
   if (keys.includes('')) return 'Every field needs a key.';
   if (twice !== undefined) return `Two fields have the key "${twice}".`;
+
+  return undefined;
+}
+
+/** What is wrong with the draft before the server reads it, if anything. */
+export function draftProblem(draft: ModelDraft): string | undefined {
+  const problem =
+    keysProblem(draft.fields) ??
+    draft.fields
+      .map(field => keysProblem(field.fields))
+      .find(each => each !== undefined);
+
+  if (problem !== undefined) return problem;
 
   const checked = checkModel(modelJson(draft));
 

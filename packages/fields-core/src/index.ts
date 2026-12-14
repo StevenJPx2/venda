@@ -22,13 +22,13 @@ export default {
     {
       id: 'venda.field.text',
       label: 'Text',
-      types: ['text', 'url', 'relation', 'date'],
+      types: ['text', 'url', 'slug', 'email', 'relation', 'date'],
       load: () => import('./TextInput.vue')
     },
     {
       id: 'venda.field.image',
-      label: 'Image',
-      types: ['image'],
+      label: 'Image or file',
+      types: ['image', 'file'],
       load: () => import('./ImageInput.vue')
     },
     {
@@ -66,6 +66,30 @@ export default {
       label: 'Select',
       types: ['select'],
       load: () => import('./SelectInput.vue')
+    },
+    {
+      id: 'venda.field.multiselect',
+      label: 'Several choices',
+      types: ['multiselect'],
+      load: () => import('./MultiSelectInput.vue')
+    },
+    {
+      id: 'venda.field.color',
+      label: 'Color',
+      types: ['color'],
+      load: () => import('./ColorInput.vue')
+    },
+    {
+      id: 'venda.field.group',
+      label: 'Group',
+      types: ['group'],
+      load: () => import('./GroupInput.vue')
+    },
+    {
+      id: 'venda.field.list',
+      label: 'List',
+      types: ['list'],
+      load: () => import('./ListInput.vue')
     },
     {
       id: 'venda.field.json',

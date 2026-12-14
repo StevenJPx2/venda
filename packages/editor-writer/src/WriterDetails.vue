@@ -23,7 +23,10 @@ const publishDate = {
   required: false,
   options: null,
   min: null,
-  max: null
+  max: null,
+  to: null,
+  items: null,
+  fields: null
 } satisfies CollectionField;
 
 const dateInput = inputFor(publishDate.type);

@@ -14,7 +14,28 @@ const IMPORTED = SLUGS.slice(0, 4);
 const ACTIONS = 6;
 const ROLES = ['editor', 'author', 'contributor'];
 
-const CONFIG = `export default defineCollection({ name: 'Journal', kind: 'posts', fields: { title: { type: 'text', required: true }, body: { type: 'richtext' } } });`;
+const CONFIG = `export default defineCollection({ name: 'Journal', kind: 'posts', fields: { title: { type: 'text', required: true }, body: { type: 'richtext' }, links: { type: 'list', of: { type: 'group', fields: { label: { type: 'text', required: true }, slug: { type: 'slug' }, tone: { type: 'color' } } } }, owners: { type: 'list', of: { type: 'email' } } } });`;
+
+// Values for the journal's list and group fields: those that fit, then those that do not.
+const LINKS_THAT_FIT: ReadonlyArray<Schema.Json> = [
+  [{ label: 'Home' }],
+  [
+    { label: 'Spring', slug: 'spring-launch', tone: '#6366f1' },
+    { label: 'Notes', slug: 'notes' }
+  ]
+];
+
+const LINKS_THAT_DO_NOT: ReadonlyArray<Schema.Json> = [
+  [{ slug: 'no-label' }],
+  [{ label: 'Bad slug', slug: 'Not A Slug' }],
+  [{ label: 'Bad tone', tone: 'blue' }],
+  'not a list'
+];
+
+const OWNERS: ReadonlyArray<readonly [Schema.Json, boolean]> = [
+  [['ada@example.com', 'grace@example.org'], true],
+  [['not an email'], false]
+];
 
 // Refusals an editor meets in normal use, which the admin explains.
 const EXPECTED_INVALID = [/^There are no changes to publish$/];
@@ -164,7 +185,7 @@ class Tab {
     const { random } = this.#scenario.sim;
     const slug = random.pick(this.#scenario.slugs);
     const copy = this.#copies.get(slug);
-    const choice = random.int(12);
+    const choice = random.int(13);
 
     if (copy === undefined || choice === 0)
       this.#keep(await this.#call(`${entry(slug)}/copy`));
@@ -179,6 +200,7 @@ class Tab {
     else if (choice === 9) await this.#search(slug);
     else if (choice === 10) await this.#preview(copy);
     else if (choice === 11) await this.#media(slug);
+    else if (choice === 12 && copy) await this.#structured(copy);
     else
       this.#keep(
         await this.#call(`/admin/collections/${COLLECTION}/entries`, 'POST', {
@@ -224,6 +246,48 @@ class Tab {
 
     if (trash) this.#copies.delete(copy.slug);
     else this.#keep(answer);
+  }
+
+  /** List and group values save as sent when they fit their fields, and are refused when not. */
+  async #structured(copy: Copy) {
+    const { random } = this.#scenario.sim;
+    const fits = random.int(2) === 0;
+    const links = random.pick(fits ? LINKS_THAT_FIT : LINKS_THAT_DO_NOT);
+    const [owners, ownersFit] = random.pick(OWNERS);
+    const answer = await this.#scenario.call(
+      [200, 400, 401, 403, 404, 409],
+      `${entry(copy.slug)}/copy`,
+      {
+        method: 'PUT',
+        cookie: this.#person.cookie,
+        body: {
+          revision: copy.revision,
+          data: { ...copy.data, links, owners },
+          publishedAt: null
+        }
+      },
+      this.#instance
+    );
+    const valid = fits && ownersFit;
+
+    if (answer.status === 400 && valid)
+      this.#scenario.sim.fail(
+        `fitting list values were refused: ${answer.text}`
+      );
+
+    if (answer.status === 200 && !valid)
+      this.#scenario.sim.fail(`list values that do not fit were saved`);
+
+    if (answer.status !== 200) return;
+
+    const saved = this.#keep(answer);
+    const data = read(Copy, saved).data;
+
+    if (
+      JSON.stringify([data.links, data.owners]) !==
+      JSON.stringify([links, owners])
+    )
+      this.#scenario.sim.fail(`list values came back changed: ${saved.text}`);
   }
 
   /** A preview shows the copy's saved edits, to anyone holding its token. */

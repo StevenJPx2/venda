@@ -20,6 +20,27 @@ export const textValue = (text: string): string | null =>
 export const tagsOf = (value: FieldValue | null): string[] =>
   Array.isArray(value) ? value.filter(Predicate.isString) : [];
 
+/** A list's items. */
+export const itemsOf = (value: FieldValue | null): FieldValue[] =>
+  Array.isArray(value) ? [...value] : [];
+
+const isGroup = Schema.is(Schema.Record(Schema.String, Schema.Json));
+
+/** A group's values by sub-field key. */
+export const groupOf = (
+  value: FieldValue | null
+): Readonly<Record<string, FieldValue>> =>
+  isGroup(value) && !Array.isArray(value) ? value : {};
+
+/** Text as a slug while it is typed: lowercase, with hyphens for spaces and symbols. */
+export const slugText = (text: string) =>
+  text
+    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-/, '');
+
 /** A typed number, or null when the input is empty or not a number. */
 export function numberValue(text: string | number): number | null {
   const value = Predicate.isNumber(text) ? text : Number(text);

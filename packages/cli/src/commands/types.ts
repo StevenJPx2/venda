@@ -4,7 +4,8 @@ import { writeFile } from 'node:fs/promises';
 import {
   readCollectionConfig,
   type CollectionModel,
-  type Field
+  type Field,
+  type SubField
 } from '@venda/content';
 import { Effect, Result } from 'effect';
 import { report } from '../context';
@@ -13,7 +14,10 @@ import { readFolder } from '../folder';
 
 const CONFIG = /^([a-z0-9]+(?:-[a-z0-9]+)*)\/config\.ts$/;
 
-const TYPES: Record<Field['type'], string> = {
+const TYPES: Record<
+  Exclude<Field['type'], 'select' | 'multiselect' | 'group' | 'list'>,
+  string
+> = {
   text: 'string',
   textarea: 'string',
   richtext: 'RichTextDoc',
@@ -23,16 +27,38 @@ const TYPES: Record<Field['type'], string> = {
   datetime: 'string',
   tags: 'string[]',
   image: 'string',
+  file: 'string',
   url: 'string',
-  select: 'string',
+  slug: 'string',
+  email: 'string',
+  color: 'string',
   relation: 'string',
   json: 'unknown'
 };
 
-const typeOf = (field: Field) =>
-  'options' in field
-    ? field.options.map(option => JSON.stringify(option)).join(' | ')
-    : TYPES[field.type];
+const choices = (options: ReadonlyArray<string>) =>
+  options.map(option => JSON.stringify(option)).join(' | ');
+
+/** A group's fields as an object type, on one line. */
+const objectType = (fields: Readonly<Record<string, SubField>>) =>
+  `{ ${Object.entries(fields)
+    .map(([key, each]) => `${key}${each.required ? '' : '?'}: ${typeOf(each)};`)
+    .join(' ')} }`;
+
+function typeOf(field: Field): string {
+  switch (field.type) {
+    case 'select':
+      return choices(field.options);
+    case 'multiselect':
+      return `Array<${choices(field.options)}>`;
+    case 'group':
+      return objectType(field.fields);
+    case 'list':
+      return `Array<${typeOf(field.of)}>`;
+    default:
+      return TYPES[field.type];
+  }
+}
 
 /** `journal` → `JournalData`, `case-studies` → `CaseStudiesData`. */
 export const typeName = (collection: string) =>
