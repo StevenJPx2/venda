@@ -3,6 +3,7 @@ import type { CollectionSummary, IndexedEntry } from '@venda/contract';
 import { forKind, useAdmin, useAdminRegistry } from '@venda/admin';
 import { computed, onBeforeUnmount, onMounted } from 'vue';
 import { editStateOf, editStatus } from './edit-status';
+import { focusNamedField } from './field-focus';
 import { useEntryEdit } from './entry-edit';
 import EntryEditBar from './EntryEditBar.vue';
 import EntryEditNotices from './EntryEditNotices.vue';
@@ -55,7 +56,7 @@ const warnUnsaved = (event: BeforeUnloadEvent) => {
 onMounted(() => {
   admin.writing.value = props.collection.kind !== 'single';
   window.addEventListener('beforeunload', warnUnsaved);
-  void action.perform(editing.load);
+  void action.perform(editing.load).then(() => focusNamedField());
 });
 
 onBeforeUnmount(() => {

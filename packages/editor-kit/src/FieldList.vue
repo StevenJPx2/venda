@@ -35,6 +35,7 @@ const set = (key: string, value: FieldValue | null) =>
     :label="row.label"
     :help="row.field.help ?? ''"
     :required="row.field.required"
+    :data-field="row.field.key"
   >
     <component
       :is="row.input"

@@ -4,6 +4,22 @@ import type {
   VendaEntryOptions
 } from './types';
 
+/** `useState` key: true while a preview link's entry is shown. */
+export const EDITING_KEY = 'venda:editing';
+
+/** The admin beside the API: `https://cms.example.com/api` → `https://cms.example.com/admin`. */
+export const adminUrlOf = (apiBase: string) =>
+  `${apiBase.replace(/\/+$/, '').replace(/\/api$/, '')}/admin`;
+
+/** The admin's editor for an entry, opened at one field. */
+export const editUrl = (
+  adminUrl: string,
+  collection: string,
+  slug: string,
+  field: string
+) =>
+  `${adminUrl.replace(/\/+$/, '')}/content/${encodeURIComponent(collection)}/${encodeURIComponent(slug)}?field=${encodeURIComponent(field)}`;
+
 /** Joins the configured API base and a content path without doubling slashes. */
 export function contentUrl(
   apiBase: string,

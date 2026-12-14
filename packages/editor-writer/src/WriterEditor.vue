@@ -81,6 +81,7 @@ function setBody(doc: RichTextDoc): void {
       <article class="entry-preview writer-canvas">
         <WriterCover
           v-if="coverField !== null"
+          :data-field="coverField"
           :model-value="cover"
           :readonly="edit.readonly"
           @update:model-value="setCover"
@@ -88,6 +89,7 @@ function setBody(doc: RichTextDoc): void {
 
         <WriterTitle
           v-if="title !== null"
+          :data-field="collection.titleField"
           :model-value="title"
           :readonly="edit.readonly"
           @update:model-value="setTitle"
@@ -98,6 +100,7 @@ function setBody(doc: RichTextDoc): void {
         <WriterBody
           v-if="collection.bodyField !== null"
           ref="writerBody"
+          :data-field="collection.bodyField"
           class="writer-body-gap"
           :model-value="body"
           :readonly="edit.readonly"

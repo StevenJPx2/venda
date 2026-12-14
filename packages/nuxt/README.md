@@ -138,6 +138,30 @@ const { data: posts } = await useVendaCollection('blog', { locale: 'fr', expand:
 // posts.value[0].locale: 'fr' (translated) or 'en' (the default, where no translation is published)
 ```
 
+### Editing from the page
+
+Wrap what a field shows in `<VendaEdit>` on the page a preview link opens:
+
+```vue
+<script setup lang="ts">
+const route = useRoute();
+const { data: post } = await useVendaPreview(() => route.query.token);
+</script>
+
+<template>
+  <article v-if="post">
+    <VendaEdit :collection="post.collection" :slug="post.slug" field="title" as="h1">
+      {{ post.data.title }}
+    </VendaEdit>
+  </article>
+</template>
+```
+
+- Once `useVendaPreview` has shown an entry, each `<VendaEdit>` gets a dashed outline.
+- Clicking one opens the admin at that entry, with that field in view and focused.
+- Without a preview, `<VendaEdit>` renders its content in `as` (a `div` by default), and nothing more.
+- The admin is `/admin` beside the API. Set `venda.adminUrl` (or `NUXT_PUBLIC_VENDA_ADMIN_URL`) when it lives elsewhere.
+
 ## API
 
 | Export | Returns |
@@ -148,6 +172,7 @@ const { data: posts } = await useVendaCollection('blog', { locale: 'fr', expand:
 | `useVenda()` | `{ list, get, references, preview }` promise-based fetchers |
 | `<VendaContent :content as?>` | Rendered rich-text document |
 | `<VendaImage :src alt? sizes? widths?>`, `mediaSrcset(src, widths?)` | Responsive images from the media library |
+| `<VendaEdit :collection :slug :field as?>` | A field marked for editing while a preview is shown |
 | `VendaEntry<T>`, `VendaReference<T>`, `VendaCollectionOptions<T>`, `VendaEntryOptions`, `RichTextDoc` | Types, importable from `@venda/nuxt` |
 
 `collection` and `slug` accept refs or getters, so a changing route param refetches automatically.

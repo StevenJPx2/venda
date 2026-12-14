@@ -4,7 +4,8 @@ import {
   useHead,
   useRequestURL,
   useRuntimeConfig,
-  useSeoMeta
+  useSeoMeta,
+  useState
 } from '#imports';
 import type { AsyncData, NuxtError } from 'nuxt/app';
 import type {
@@ -20,6 +21,7 @@ import type {
 import {
   collectionKey,
   contentUrl,
+  EDITING_KEY,
   entryQuery,
   optionsKey,
   isNotFound,
@@ -129,6 +131,8 @@ export function useVendaPreview<TData = Record<string, unknown>>(
   token: MaybeRefOrGetter<string | null | undefined>
 ): AsyncData<VendaEntry<TData> | null, NuxtError<unknown> | undefined> {
   const { preview } = useVenda();
+  // <VendaEdit> marks fields while a preview's entry is shown.
+  const editing = useState(EDITING_KEY, () => false);
 
   return useAsyncData(
     () => `venda:preview:${toValue(token) ?? ''}`,
@@ -138,7 +142,11 @@ export function useVendaPreview<TData = Record<string, unknown>>(
       if (!value) return null;
 
       try {
-        return await preview<TData>(value);
+        const entry = await preview<TData>(value);
+
+        editing.value = true;
+
+        return entry;
       } catch (error) {
         if (isNotFound(error)) return null;
 

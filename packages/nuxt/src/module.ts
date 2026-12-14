@@ -14,10 +14,12 @@ export interface ModuleOptions {
   redirects?: boolean;
   /** Serve /sitemap.xml and /robots.txt from the Venda API. */
   sitemap?: boolean;
+  /** The admin, for `<VendaEdit>`'s links. Defaults to `/admin` beside the API. Overridable at runtime with `NUXT_PUBLIC_VENDA_ADMIN_URL`. */
+  adminUrl?: string;
 }
 
 export interface ModulePublicRuntimeConfig {
-  venda: { apiBase: string };
+  venda: { apiBase: string; adminUrl: string };
 }
 
 export type {
@@ -56,7 +58,10 @@ export default defineNuxtModule<ModuleOptions>({
     )?.apiBase;
     const apiBase = (configured || options.apiBase).replace(/\/+$/, '');
 
-    nuxt.options.runtimeConfig.public.venda = { apiBase };
+    nuxt.options.runtimeConfig.public.venda = {
+      apiBase,
+      adminUrl: options.adminUrl ?? ''
+    };
 
     // `nuxt prepare` (e.g. postinstall) only generates types, so stay quiet there.
     if (!apiBase && !nuxt.options._prepare)
@@ -105,6 +110,10 @@ export default defineNuxtModule<ModuleOptions>({
     addComponent({
       name: 'VendaImage',
       filePath: resolve('./runtime/components/VendaImage')
+    });
+    addComponent({
+      name: 'VendaEdit',
+      filePath: resolve('./runtime/components/VendaEdit')
     });
   }
 });

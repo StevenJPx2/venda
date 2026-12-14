@@ -110,7 +110,7 @@ Status: `[ ]` not started · `[~]` partial · `[x]` done.
 ### 10. Admin experience
 - [x] Ghost-style writing canvas and schema-driven forms, as editor plugins
 - [ ] Screens for every feature above
-- [ ] Inline visual editing from the live site
+- [x] Inline visual editing from the live site: `<VendaEdit>` in `@venda/nuxt` outlines fields on a preview link's page, and a click opens the admin at that field (`?field=`)
 - [ ] Admin UI translations
 - [x] Dark mode: follows the system, or Light or Dark from the account menu (Appearance), kept per browser
 
