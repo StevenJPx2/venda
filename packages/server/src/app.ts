@@ -2,7 +2,7 @@
 // database, which holds the content and its index; requests go to the Effect
 // API.
 import { Owner } from '@venda/core/auth';
-import { ImageTransformer, noImageTools } from '@venda/core/media';
+import { ImageTransformer, noImageTools, RemoteFiles } from '@venda/core/media';
 import { Effect, Layer, ManagedRuntime, Redacted } from 'effect';
 import { BuildInfo, toApiHandler } from './api';
 import { atomicWritesLayer } from './atomic-writes';
@@ -12,6 +12,7 @@ import type { DomainServices } from './infrastructure';
 import { keyValueLayer, type KeyValueMount } from './key-value';
 import { mediaStoreLayer, type MediaMount } from './media-store';
 import { mediaResponse } from './media-serve';
+import { fetchRemoteFiles } from './remote-files';
 import { migrate, type MigrationFiles, readMigrations } from './migrations';
 import type { Target } from './target';
 
@@ -53,6 +54,7 @@ async function build(
       keyValueLayer(mounts.keyValue),
       mediaStoreLayer(mounts.media),
       Layer.succeed(ImageTransformer, target.images ?? noImageTools),
+      Layer.succeed(RemoteFiles, target.remoteFiles ?? fetchRemoteFiles),
       owner
     )
   );

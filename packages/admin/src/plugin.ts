@@ -142,6 +142,19 @@ export interface AdminBlock {
   readonly load: () => Promise<{ default: Component }>;
 }
 
+/**
+ * A place files come from, in the media library's Add menu. Its component
+ * receives `folder` (the folder the library shows; empty for none) and emits
+ * `added` once it has put files in the library, through the admin API's
+ * media `upload` or `import`. Added after the API was frozen; optional.
+ */
+export interface AdminMediaSource {
+  readonly id: string;
+  readonly label: string;
+  readonly icon: string;
+  readonly load: () => Promise<{ default: Component }>;
+}
+
 export interface AdminPlugin {
   readonly id: string;
   readonly pages?: ReadonlyArray<AdminPage>;
@@ -151,6 +164,7 @@ export interface AdminPlugin {
   readonly actions?: ReadonlyArray<AdminAction>;
   readonly panels?: ReadonlyArray<AdminPanel>;
   readonly blocks?: ReadonlyArray<AdminBlock>;
+  readonly mediaSources?: ReadonlyArray<AdminMediaSource>;
 }
 
 /** Everything the installed plugins contribute, checked once at build time. */
@@ -162,6 +176,7 @@ export interface AdminRegistry {
   readonly actions: ReadonlyArray<AdminAction>;
   readonly panels: ReadonlyArray<AdminPanel>;
   readonly blocks: ReadonlyArray<AdminBlock>;
+  readonly mediaSources: ReadonlyArray<AdminMediaSource>;
 }
 
 /** The actions or panels that serve a collection's kind. */
@@ -340,6 +355,11 @@ export function registerPlugins(
         plugins.map(each => each.blocks),
         'block'
       )
+    ),
+    mediaSources: gather(
+      ids,
+      plugins.map(each => each.mediaSources),
+      'media source'
     )
   };
 }

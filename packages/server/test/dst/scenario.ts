@@ -503,6 +503,8 @@ class Tab {
 
     if (random.int(3) === 0) await this.#mediaLink(slug);
 
+    if (random.int(3) === 0) await this.#mediaImport(slug);
+
     if (random.int(2) === 0) return;
 
     const removed =
@@ -622,6 +624,45 @@ class Tab {
 
     await this.#scenario.call([404], path);
     await this.#scenario.call([404], version);
+  }
+
+  /** An image at an address comes in as an upload of it would; other addresses are refused. */
+  async #mediaImport(slug: string) {
+    const { sim } = this.#scenario;
+    const url = sim.random.pick([
+      `https://files.test/${slug}.png`,
+      `https://files.test/${slug}.txt`,
+      'https://files.test/missing',
+      `ftp://files.test/${slug}.png`,
+      'not an address'
+    ]);
+    const answer = await this.#scenario.call(
+      [200, 400, 401],
+      '/admin/media/import',
+      {
+        method: 'POST',
+        cookie: this.#person.cookie,
+        body: { url, folder: 'imports' }
+      },
+      this.#instance
+    );
+    const fits = url === `https://files.test/${slug}.png`;
+
+    if (answer.status === 401) return;
+
+    if ((answer.status === 200) !== fits)
+      sim.fail(`importing ${url} answered ${answer.status}`);
+
+    if (answer.status !== 200) return;
+
+    const item = read(Sized, answer);
+    const served = await this.#scenario.call(
+      [200],
+      new URL(item.url).pathname.slice('/api'.length)
+    );
+
+    if (served.text !== `remote /${slug}.png`)
+      sim.fail(`the import of ${url} serves other bytes`);
   }
 
   /** A file just uploaded is in no entry. */

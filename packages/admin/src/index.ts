@@ -10,6 +10,7 @@ export {
   type ActionContext,
   type AdminAction,
   type AdminBlock,
+  type AdminMediaSource,
   type BlockProps,
   type AdminEditor,
   type AdminPanel,

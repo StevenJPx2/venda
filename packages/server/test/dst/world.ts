@@ -6,7 +6,8 @@ import { syncBuiltinESMExports } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import type { ImageTools } from '@venda/core/media';
+import { InvalidMedia } from '@venda/contract';
+import type { ImageTools, RemoteFiles } from '@venda/core/media';
 import { Effect, Option, Schema } from 'effect';
 import { createStorage, type Storage } from 'unstorage';
 import memoryDriver from 'unstorage/drivers/memory';
@@ -222,6 +223,28 @@ const simulatedImages = (sim: Simulation): ImageTools => ({
   size: () => Effect.succeed(Option.some({ width: 1600, height: 900 }))
 });
 
+/**
+ * The web as imports see it: `https://files.test/<name>.png` is an image and
+ * `<name>.txt` is text, each holding `remote <path>`; anything else is missing.
+ */
+const simulatedWeb: RemoteFiles['Service'] = {
+  fetch: url => {
+    const type = url.pathname.endsWith('.png')
+      ? 'image/png'
+      : url.pathname.endsWith('.txt')
+        ? 'text/plain'
+        : undefined;
+
+    return url.host === 'files.test' && type
+      ? Effect.succeed({
+          name: url.pathname.slice(1),
+          type,
+          bytes: new TextEncoder().encode(`remote ${url.pathname}`)
+        })
+      : Effect.fail(new InvalidMedia({ message: 'The address answered 404' }));
+  }
+};
+
 export class World {
   readonly sim: Simulation;
   readonly db = new DatabaseSync(':memory:');
@@ -254,7 +277,8 @@ export class World {
       appLoader(
         {
           database: simulatedDatabase(this.db, this.sim, meter),
-          images: simulatedImages(this.sim)
+          images: simulatedImages(this.sim),
+          remoteFiles: simulatedWeb
         },
         () => ({
           migrations: files,

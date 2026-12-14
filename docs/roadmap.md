@@ -74,7 +74,7 @@ Status: `[ ]` not started · `[~]` partial · `[x]` done.
 - [x] Image transformations (resize, format, quality, focal-point crops) and responsive renderers
 - [x] Alt text, captions and a focal point
 - [x] Usage tracking (where each file is referenced)
-- [ ] External media providers
+- [x] External media providers (a `mediaSources` plugin slot; From a link built in)
 
 ### 6. Users and authentication
 - [x] Server-side sessions, revoked on password, role or status changes
@@ -136,7 +136,7 @@ loop. Slice 6 finishes and freezes the plugin API.
 3. Structured rich text editing and the write path (slice 3). **Done.**
 4. The D1 content store with every revision kept, and the agent CLI (pull, push, history, restore); then the content lifecycle: drafts vs live, scheduling, preview, trash, search (slices 4 and 5); then freeze the plugin API and finish the CLI (slices 6 and 7). **Done**, with a first media library.
 5. Content model: new field types, relations, singletons, i18n, typegen ([plan](plans/step-5-content-model.md)). **Done**, but for translated taxonomies, which wait for taxonomies.
-6. Media library.
+6. Media library ([plan](plans/step-6-media.md)). **Done**.
 7. Site structure: taxonomies, menus, widgets, sections, settings, redirects, SEO.
 8. Framework adapters and renderers (Astro, Next.js, SvelteKit, Hono).
 9. MCP server, CLI, webhooks, agent skills.

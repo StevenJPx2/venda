@@ -51,4 +51,4 @@ API, admin screens and DST checks.
   back files or addresses. Additive; the frozen plugin API keeps every slot it had.
 - Built in: "From a link", which imports a file from an address
   (`POST /admin/media/import`: same type and size rules as uploads).
-- The example plugin shows a source.
+- The example plugin shows a source: "Colour swatch" draws an SVG and uploads it.

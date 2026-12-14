@@ -26,7 +26,7 @@ const limitFor = (url: string) => {
 };
 
 /** A body's bytes, or null once it passes `max`: streamed, so a lying length cannot get past. */
-async function boundedBody(
+export async function boundedBody(
   body: ReadableStream<Uint8Array>,
   max: number
 ): Promise<Uint8Array<ArrayBuffer> | null> {

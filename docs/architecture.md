@@ -165,7 +165,7 @@ For three years every page on our site was rendered in a single region.
 | Schedules, trash tombstones, preview tokens | database | none |
 | Users, roles, invitations, API tokens | database | none |
 | Sessions | key-value store | none |
-| Media | object store (R2) | `media` table |
+| Media | object store (R2): each file, and the resized versions made of images | `media` table (folder, alt text, caption, focal point, size); `media_upload_links` |
 | Instance settings and plugins | `venda.config.ts` (read at build) | none |
 
 ## Flows
@@ -381,6 +381,7 @@ A plugin contributes to these slots and nothing else:
 | `settings` | A settings section | Team, API tokens |
 | `panel` | A section of the editor's sidebar | SEO, "linked from" |
 | `action` | A command on an entry | Duplicate, send as newsletter |
+| `mediaSource` | A place files come from, in the media library's Add menu | From a link, a stock photo search |
 
 Rules for plugins:
 

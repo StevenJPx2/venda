@@ -18,6 +18,14 @@ export default {
       nav: { label: 'Media', icon: 'i-lucide-images' }
     }
   ],
+  mediaSources: [
+    {
+      id: 'venda.media.link',
+      label: 'From a link',
+      icon: 'i-lucide-link',
+      load: () => import('./LinkSource.vue')
+    }
+  ],
   panels: [
     {
       id: 'venda.references',

@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { computed, shallowRef } from 'vue';
+import MediaSources from './MediaSources.vue';
 import {
   ALL_FOLDERS,
+  folderQueryOf,
   KIND_ITEMS,
   NO_FOLDER,
   type MediaLibraryState
@@ -70,6 +72,11 @@ function picked(event: Event) {
       color="neutral"
       variant="outline"
       @click="emit('select', !selecting)"
+    />
+
+    <MediaSources
+      :folder="folderQueryOf(library.folder.value) ?? ''"
+      @added="library.reload"
     />
 
     <UButton

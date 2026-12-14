@@ -26,7 +26,7 @@ export const ALL_FOLDERS = '*';
 export const NO_FOLDER = '-';
 
 /** The list's folder filter for the one chosen: undefined for all, empty for none. */
-const folderQuery = (chosen: string) => {
+export const folderQueryOf = (chosen: string) => {
   if (chosen === ALL_FOLDERS) return undefined;
 
   return chosen === NO_FOLDER ? '' : chosen;
@@ -113,7 +113,7 @@ export function useMediaLibrary() {
       admin.api.media.list({
         query: {
           q: search.value.trim() || undefined,
-          folder: folderQuery(folder.value),
+          folder: folderQueryOf(folder.value),
           kind: kind.value === 'all' ? undefined : kind.value
         }
       })
@@ -147,7 +147,7 @@ export function useMediaLibrary() {
   // A new file goes into the folder being looked at.
   const upload = (files: ReadonlyArray<File>) =>
     action.perform(async () => {
-      const into = folderQuery(folder.value) || undefined;
+      const into = folderQueryOf(folder.value) || undefined;
 
       for (const file of files)
         await admin.request(

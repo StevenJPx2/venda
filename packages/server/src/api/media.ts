@@ -8,6 +8,7 @@ import {
 import {
   bulkMedia,
   createUploadLink,
+  importMedia,
   listFolders,
   listMedia,
   mediaUsage,
@@ -82,6 +83,14 @@ export const MediaHandlers = HttpApiBuilder.group(
         ),
       remove: ({ params }) =>
         editor((_, proof) => removeMedia(params.id, proof)),
+      import: ({ payload, request }) =>
+        Effect.flatMap(CurrentActor, actor =>
+          run(
+            name(actor.userId, user =>
+              importMedia(user, payload, originOf(request))
+            )
+          )
+        ),
       usage: ({ params }) =>
         Effect.flatMap(CurrentActor, actor =>
           run(

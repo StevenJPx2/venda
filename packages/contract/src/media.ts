@@ -167,6 +167,15 @@ export class MediaApi extends HttpApiGroup.make('media')
       success: MediaItem,
       error: [Forbidden, MediaNotFound, InvalidMedia]
     }),
+    // A file fetched from an address on the web, as an upload of it would be.
+    HttpApiEndpoint.post('import', '/admin/media/import', {
+      payload: Schema.Struct({
+        url: Schema.String,
+        folder: Schema.optional(Schema.String)
+      }),
+      success: MediaItem,
+      error: InvalidMedia
+    }),
     HttpApiEndpoint.post('uploadLink', '/admin/media/upload-links', {
       payload: Schema.Struct({ folder: Schema.optional(Schema.String) }),
       success: UploadLink,

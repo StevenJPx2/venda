@@ -81,8 +81,8 @@ importers:
         specifier: 4.3.3
         version: 4.3.3
       venda-plugin-example:
-        specifier: github:StevenJPx2/venda-plugin-example#b7d8d6ae2d59954c3d26a93baf77839d9242ff59
-        version: https://codeload.github.com/StevenJPx2/venda-plugin-example/tar.gz/b7d8d6ae2d59954c3d26a93baf77839d9242ff59(@venda/admin@packages+admin)(@venda/contract@packages+contract)(vue@3.5.43(typescript@5.9.3))
+        specifier: github:StevenJPx2/venda-plugin-example#7043ef9b149c8930da4ba45849641f1e09043ead
+        version: https://codeload.github.com/StevenJPx2/venda-plugin-example/tar.gz/7043ef9b149c8930da4ba45849641f1e09043ead(@venda/admin@packages+admin)(@venda/contract@packages+contract)(vue@3.5.43(typescript@5.9.3))
       vue:
         specifier: latest
         version: 3.5.43(typescript@5.9.3)
@@ -8069,8 +8069,8 @@ packages:
       reka-ui: ^2.0.0
       vue: ^3.3.0
 
-  venda-plugin-example@https://codeload.github.com/StevenJPx2/venda-plugin-example/tar.gz/b7d8d6ae2d59954c3d26a93baf77839d9242ff59:
-    resolution: {tarball: https://codeload.github.com/StevenJPx2/venda-plugin-example/tar.gz/b7d8d6ae2d59954c3d26a93baf77839d9242ff59}
+  venda-plugin-example@https://codeload.github.com/StevenJPx2/venda-plugin-example/tar.gz/7043ef9b149c8930da4ba45849641f1e09043ead:
+    resolution: {tarball: https://codeload.github.com/StevenJPx2/venda-plugin-example/tar.gz/7043ef9b149c8930da4ba45849641f1e09043ead}
     version: 0.1.0
     peerDependencies:
       '@venda/admin': '*'
@@ -18448,7 +18448,7 @@ snapshots:
     transitivePeerDependencies:
       - '@vue/composition-api'
 
-  venda-plugin-example@https://codeload.github.com/StevenJPx2/venda-plugin-example/tar.gz/b7d8d6ae2d59954c3d26a93baf77839d9242ff59(@venda/admin@packages+admin)(@venda/contract@packages+contract)(vue@3.5.43(typescript@5.9.3)):
+  venda-plugin-example@https://codeload.github.com/StevenJPx2/venda-plugin-example/tar.gz/7043ef9b149c8930da4ba45849641f1e09043ead(@venda/admin@packages+admin)(@venda/contract@packages+contract)(vue@3.5.43(typescript@5.9.3)):
     dependencies:
       '@venda/admin': link:packages/admin
       '@venda/contract': link:packages/contract
