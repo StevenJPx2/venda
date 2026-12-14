@@ -1,62 +1,60 @@
 <script setup lang="ts">
 import type { MediaItem } from '@venda/contract';
 import { computed, onMounted, shallowRef } from 'vue';
+import MediaBulkBar from './MediaBulkBar.vue';
 import MediaDetails from './MediaDetails.vue';
-import { isImage, useMediaLibrary } from './media';
+import MediaTile from './MediaTile.vue';
+import MediaToolbar from './MediaToolbar.vue';
+import { useMediaLibrary } from './media';
 
-// Uploaded files as a grid: upload, search by name, and pick one. On its
-// screen a file opens its details; in an image field it is chosen.
+// Uploaded files as a grid: upload, search, filter by folder and kind, and
+// pick one. On its screen a file opens its details, and Select picks several
+// to move or delete; in an image field a file is chosen.
 const props = defineProps<{ choosing?: boolean }>();
 const emit = defineEmits<{ choose: [item: MediaItem] }>();
 const library = useMediaLibrary();
-const picker = shallowRef<HTMLInputElement>();
 const selected = shallowRef<MediaItem>();
+const selecting = shallowRef(false);
+const marked = shallowRef(new Set<string>());
 const list = computed(() => library.items.data.value?.items ?? []);
 
-onMounted(library.items.reload);
+onMounted(library.reload);
 
-function picked(event: Event) {
-  const input = event.target;
+function toggle(item: MediaItem) {
+  const next = new Set(marked.value);
 
-  if (!(input instanceof HTMLInputElement) || !input.files) return;
+  if (!next.delete(item.id)) next.add(item.id);
 
-  void library.upload([...input.files]);
-  input.value = '';
+  marked.value = next;
 }
 
 function open(item: MediaItem) {
   if (props.choosing) emit('choose', item);
+  else if (selecting.value) toggle(item);
   else selected.value = item;
+}
+
+function select(on: boolean) {
+  selecting.value = on;
+  marked.value = new Set();
 }
 </script>
 
 <template>
-  <div class="flex flex-wrap items-center gap-2">
-    <UInput
-      v-model="library.search.value"
-      icon="i-lucide-search"
-      placeholder="Search by name"
-      aria-label="Search media"
-      class="min-w-56 flex-1"
-      @update:model-value="library.items.reload"
-    />
+  <MediaToolbar
+    :library="library"
+    :choosing="choosing"
+    :selecting="selecting"
+    @select="select"
+  />
 
-    <UButton
-      label="Upload"
-      icon="i-lucide-upload"
-      :loading="library.action.busy.value"
-      @click="picker?.click()"
-    />
-
-    <input
-      ref="picker"
-      type="file"
-      multiple
-      accept="image/*,application/pdf,audio/*,video/*"
-      class="hidden"
-      @change="picked"
-    />
-  </div>
+  <MediaBulkBar
+    v-if="selecting"
+    :ids="[...marked]"
+    :library="library"
+    @all="marked = new Set(list.map(item => item.id))"
+    @done="select(false)"
+  />
 
   <p
     v-if="library.action.error.value"
@@ -77,11 +75,12 @@ function open(item: MediaItem) {
 
   <ul class="media-grid" :aria-busy="library.items.busy.value">
     <li v-for="item in list" :key="item.id">
-      <button type="button" class="media-tile" @click="open(item)">
-        <img v-if="isImage(item)" :src="item.url" :alt="item.alt" />
-        <UIcon v-else name="i-lucide-file" class="size-8 text-muted" />
-        <span class="truncate text-xs">{{ item.name }}</span>
-      </button>
+      <MediaTile
+        :item="item"
+        :selecting="selecting"
+        :marked="marked.has(item.id)"
+        @open="open(item)"
+      />
     </li>
   </ul>
 

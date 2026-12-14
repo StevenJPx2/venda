@@ -69,10 +69,10 @@ Status: `[ ]` not started · `[~]` partial · `[x]` done.
 
 ### 5. Media library
 - [x] Uploads to object storage with size limits
-- [~] Media library screen with search (folders and bulk actions to do)
+- [x] Media library screen with search, folders, kind filters and bulk move and delete
 - [ ] Direct uploads via signed URLs; replace file in place
 - [ ] Image transformations (resize, format, quality) and responsive renderers
-- [~] Alt text (captions and focal point to do)
+- [x] Alt text, captions and a focal point
 - [ ] Usage tracking (where each file is referenced)
 - [ ] External media providers
 

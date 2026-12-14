@@ -52,6 +52,21 @@ type Copy = typeof Copy.Type;
 
 const MediaFile = Schema.Struct({ id: Schema.String, url: Schema.String });
 
+const Organised = Schema.Struct({
+  id: Schema.String,
+  folder: Schema.String,
+  focus: Schema.NullOr(Schema.Struct({ x: Schema.Number, y: Schema.Number }))
+});
+
+const MediaList = Schema.Struct({ items: Schema.Array(Organised) });
+
+const Folders = Schema.Array(
+  Schema.Struct({ name: Schema.String, count: Schema.Int })
+);
+
+// Where uploads go: none, a folder, one inside it, and one that is no folder's name.
+const FOLDERS = ['', 'blog', 'blog/2026', 'Team/'] as const;
+
 const Linked = Schema.Struct({
   slug: Schema.String,
   data: Schema.Record(Schema.String, Schema.Json)
@@ -440,9 +455,10 @@ class Tab {
   async #media(slug: string) {
     const { random } = this.#scenario.sim;
     const text = `${slug} ${random.int(1_000_000)}`;
+    const folder = random.pick(FOLDERS);
     const made = await this.#scenario.call(
-      [200, 401],
-      `/admin/media?name=${slug}.txt&type=image/svg%2Bxml`,
+      [200, 400, 401],
+      `/admin/media?name=${slug}.txt&type=image/svg%2Bxml&folder=${encodeURIComponent(folder)}`,
       {
         method: 'POST',
         cookie: this.#person.cookie,
@@ -451,10 +467,15 @@ class Tab {
       this.#instance
     );
 
+    if (made.status === 400 && folder !== 'Team/')
+      this.#scenario.sim.fail(`an upload into "${folder}" was refused`);
+
     if (made.status !== 200) return;
 
     const item = read(MediaFile, made);
     const path = new URL(item.url).pathname.slice('/api'.length);
+
+    await this.#mediaFolder(item.id, slug, read(Organised, made).folder);
     const served = await this.#scenario.call([200], path);
 
     if (served.text !== text)
@@ -464,9 +485,72 @@ class Tab {
 
     if (random.int(2) === 0) return;
 
-    const removed = await this.#call(`/admin/media/${item.id}`, 'DELETE');
+    const removed =
+      random.int(2) === 0
+        ? await this.#call(`/admin/media/${item.id}`, 'DELETE')
+        : await this.#call('/admin/media/bulk', 'POST', {
+            ids: [item.id, item.id],
+            action: 'delete'
+          });
 
     if (removed.status === 200) await this.#scenario.call([404], path);
+  }
+
+  /** A file is listed in its folder, and the folder is listed. */
+  async #mediaFolder(id: string, slug: string, folder: string) {
+    const { sim } = this.#scenario;
+    const listed = await this.#call(
+      `/admin/media?q=${slug}.txt&folder=${encodeURIComponent(folder)}`
+    );
+
+    if (
+      listed.status === 200 &&
+      !read(MediaList, listed).items.some(each => each.id === id)
+    )
+      sim.fail(`media ${id} is not listed in its folder "${folder}"`);
+
+    const folders = await this.#call('/admin/media/folders');
+    const named =
+      folders.status !== 200 ||
+      read(Folders, folders).some(each => each.name === folder);
+
+    if (folder !== '' && !named)
+      sim.fail(`the folder "${folder}" holds ${id} but is not listed`);
+
+    await this.#mediaMove(id, slug);
+  }
+
+  /** Moving a file, alone or in a bulk action, puts it in that folder. */
+  async #mediaMove(id: string, slug: string) {
+    const { sim } = this.#scenario;
+    const { random } = sim;
+    const focus =
+      random.int(3) === 0
+        ? null
+        : { x: random.int(101) / 100, y: random.int(101) / 100 };
+    const into = random.pick(FOLDERS).toLowerCase().replaceAll('/', '').trim();
+    const changed =
+      random.int(2) === 0
+        ? await this.#call(`/admin/media/${id}`, 'PATCH', {
+            focus,
+            folder: into
+          })
+        : await this.#call('/admin/media/bulk', 'POST', {
+            ids: [id],
+            action: 'move',
+            folder: into
+          });
+
+    if (changed.status !== 200) return;
+
+    const after = await this.#call(`/admin/media?q=${slug}.txt`);
+    const now =
+      after.status === 200
+        ? read(MediaList, after).items.find(each => each.id === id)
+        : undefined;
+
+    if (now !== undefined && now.folder !== into)
+      sim.fail(`media ${id} is in "${now.folder}", not "${into}"`);
   }
 
   /** A Range header gets exactly those bytes, as a video player asks for them. */

@@ -10,12 +10,32 @@ export const MAX_MEDIA_BYTES = 25 * 1024 * 1024;
 export const MEDIA_TYPE =
   /^(image\/(png|jpeg|gif|webp|avif|svg\+xml)|application\/pdf|audio\/[a-z0-9.+-]+|video\/[a-z0-9.+-]+)$/;
 
+/** What a file is, for filtering: by its type's first part, PDFs as documents. */
+export const MEDIA_KINDS = ['image', 'video', 'audio', 'document'] as const;
+
+export type MediaKind = (typeof MEDIA_KINDS)[number];
+
+/** A folder: lowercase words with hyphens, nested with slashes, like `team/2026`. */
+export const MEDIA_FOLDER =
+  /^(?:[a-z0-9]+(?:-[a-z0-9]+)*)(?:\/[a-z0-9]+(?:-[a-z0-9]+)*)*$/;
+
+/** Where the subject of an image is: 0 to 1 across from the left, and down from the top. */
+export const MediaFocus = Schema.Struct({
+  x: Schema.Number.check(Schema.isBetween({ minimum: 0, maximum: 1 })),
+  y: Schema.Number.check(Schema.isBetween({ minimum: 0, maximum: 1 }))
+});
+
 export class MediaItem extends Schema.Class<MediaItem>('venda/MediaItem')({
   id: Schema.String,
   name: Schema.String,
   type: Schema.String,
   size: Schema.Int,
   alt: Schema.String,
+  caption: Schema.String,
+  /** Empty for a file in no folder. */
+  folder: Schema.String,
+  /** Null for the middle. */
+  focus: Schema.NullOr(MediaFocus),
   /** Where the file is served, absolute. */
   url: Schema.String,
   uploadedAt: Schema.String
@@ -38,6 +58,13 @@ export class InvalidMedia extends Schema.TaggedError<InvalidMedia>()(
   { httpApiStatus: 400 }
 ) {}
 
+export class MediaFolder extends Schema.Class<MediaFolder>('venda/MediaFolder')(
+  { name: Schema.String, count: Schema.Int }
+) {}
+
+/** At most this many files in one bulk action. */
+export const MAX_BULK_MEDIA = 100;
+
 const params = { id: Schema.String };
 
 export class MediaApi extends HttpApiGroup.make('media')
@@ -45,21 +72,50 @@ export class MediaApi extends HttpApiGroup.make('media')
     HttpApiEndpoint.get('list', '/admin/media', {
       query: {
         q: Schema.optional(Schema.String),
-        cursor: Schema.optional(Schema.String)
+        cursor: Schema.optional(Schema.String),
+        // Files in this folder and the folders inside it; empty for those in none.
+        folder: Schema.optional(Schema.String),
+        kind: Schema.optional(Schema.Literals(MEDIA_KINDS))
       },
       success: MediaPage
     }),
+    HttpApiEndpoint.get('folders', '/admin/media/folders', {
+      success: Schema.Array(MediaFolder)
+    }),
+    HttpApiEndpoint.post('bulk', '/admin/media/bulk', {
+      payload: Schema.Struct({
+        ids: Schema.Array(Schema.String).check(
+          Schema.isMaxLength(MAX_BULK_MEDIA)
+        ),
+        action: Schema.Literals(['move', 'delete']),
+        // Where `move` puts them; empty for no folder.
+        folder: Schema.optional(Schema.String)
+      }),
+      // How many files the action changed; ids no longer listed are skipped.
+      success: Schema.Struct({ changed: Schema.Int }),
+      error: [Forbidden, InvalidMedia]
+    }),
     HttpApiEndpoint.post('upload', '/admin/media', {
-      query: { name: Schema.String, type: Schema.String },
+      query: {
+        name: Schema.String,
+        type: Schema.String,
+        folder: Schema.optional(Schema.String)
+      },
       payload: Schema.Uint8Array.pipe(HttpApiSchema.asUint8Array()),
       success: MediaItem,
       error: InvalidMedia
     }),
     HttpApiEndpoint.patch('update', '/admin/media/:id', {
       params,
-      payload: Schema.Struct({ alt: Schema.String }),
+      // Each given setting changes; the rest stay.
+      payload: Schema.Struct({
+        alt: Schema.optional(Schema.String),
+        caption: Schema.optional(Schema.String),
+        folder: Schema.optional(Schema.String),
+        focus: Schema.optional(Schema.NullOr(MediaFocus))
+      }),
       success: MediaItem,
-      error: [Forbidden, MediaNotFound]
+      error: [Forbidden, MediaNotFound, InvalidMedia]
     }),
     HttpApiEndpoint.delete('remove', '/admin/media/:id', {
       params,

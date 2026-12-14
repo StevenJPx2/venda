@@ -1,21 +1,31 @@
 <script setup lang="ts">
 import type { MediaItem } from '@venda/contract';
 import { shallowRef } from 'vue';
-import { isImage, sizeText, type useMediaLibrary } from './media';
+import MediaFocus from './MediaFocus.vue';
+import { isImage, sizeText, type MediaLibraryState } from './media';
 
-// One file: its preview, alt text, address and delete.
+// One file: its preview and focal point, alt text, caption, folder, address
+// and delete.
 const props = defineProps<{
   item: MediaItem;
-  library: ReturnType<typeof useMediaLibrary>;
+  library: MediaLibraryState;
 }>();
 const emit = defineEmits<{ close: [] }>();
 const alt = shallowRef(props.item.alt);
+const caption = shallowRef(props.item.caption);
+const folder = shallowRef(props.item.folder);
+const focus = shallowRef(props.item.focus);
 const confirming = shallowRef(false);
 
 const copy = () => navigator.clipboard.writeText(props.item.url);
 
 async function save() {
-  await props.library.saveAlt(props.item, alt.value);
+  await props.library.save(props.item, {
+    alt: alt.value,
+    caption: caption.value,
+    folder: folder.value,
+    focus: focus.value
+  });
 
   if (!props.library.action.error.value) emit('close');
 }
@@ -36,19 +46,28 @@ async function remove() {
     @update:open="emit('close')"
   >
     <template #body>
-      <div class="grid gap-4">
-        <img
-          v-if="isImage(item)"
-          :src="item.url"
-          :alt="item.alt"
-          class="max-h-72 w-full rounded-md object-contain"
-        />
+      <form class="grid gap-4" @submit.prevent="save">
+        <MediaFocus v-if="isImage(item)" v-model="focus" :item="item" />
 
         <UFormField
           label="Alt text"
           help="What the image shows, for people who cannot see it."
         >
           <UTextarea v-model="alt" :rows="2" class="w-full" />
+        </UFormField>
+
+        <UFormField
+          label="Caption"
+          help="Shown under the file where a site wants it."
+        >
+          <UTextarea v-model="caption" :rows="2" class="w-full" />
+        </UFormField>
+
+        <UFormField
+          label="Folder"
+          help="Like blog or team/2026; blank for none."
+        >
+          <UInput v-model="folder" class="w-full font-mono" />
         </UFormField>
 
         <UFormField label="Address">
@@ -65,9 +84,9 @@ async function remove() {
 
         <div class="flex flex-wrap gap-2">
           <UButton
+            type="submit"
             label="Save"
             :loading="library.action.busy.value"
-            @click="save"
           />
 
           <UButton
@@ -86,7 +105,7 @@ async function remove() {
             @click="confirming = true"
           />
         </div>
-      </div>
+      </form>
     </template>
   </USlideover>
 

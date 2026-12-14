@@ -9,19 +9,21 @@ import {
   MediaItem,
   MediaNotFound,
   MediaPage,
+  type MediaKind,
   type UserId
 } from '@venda/contract';
-import { and, desc, eq, lt, or, sql } from 'drizzle-orm';
+import { and, desc, eq, like, lt, or, sql } from 'drizzle-orm';
 import { DateTime, Effect, Option } from 'effect';
 import { randomSecret } from '../auth/crypto';
 import type { CanEditFiles } from '../auth/proofs/can-edit-files';
 import { Database } from '../database';
+import { folderOf } from './folder';
 import { media } from './schema';
 import { MediaStore } from './store';
 
 const PAGE = 60;
 
-type Row = typeof media.$inferSelect;
+export type Row = typeof media.$inferSelect;
 
 /** A file's name as its URL's last segment: letters, digits, dots and dashes. */
 const safeName = (name: string) =>
@@ -31,13 +33,21 @@ const safeName = (name: string) =>
     .replaceAll(/^-+|-+$/g, '')
     .slice(0, 120) || 'file';
 
-const itemOf = (row: Row, origin: string) =>
+const focusOf = (row: Row) =>
+  row.focusX === null || row.focusY === null
+    ? null
+    : { x: row.focusX, y: row.focusY };
+
+export const itemOf = (row: Row, origin: string) =>
   new MediaItem({
     id: row.id,
     name: row.name,
     type: row.type,
     size: row.size,
     alt: row.alt,
+    caption: row.caption,
+    folder: row.folder,
+    focus: focusOf(row),
     url: `${origin}/api/media/${row.id}/${encodeURIComponent(row.name)}`,
     uploadedAt: row.uploadedAt
   });
@@ -48,6 +58,7 @@ export const uploadMedia = <A>(
     readonly name: string;
     readonly type: string;
     readonly bytes: Uint8Array;
+    readonly folder?: string;
   },
   origin: string
 ) =>
@@ -71,6 +82,10 @@ export const uploadMedia = <A>(
       type: file.type,
       size: file.bytes.byteLength,
       alt: '',
+      caption: '',
+      folder: yield* folderOf(file.folder ?? ''),
+      focusX: null,
+      focusY: null,
       uploadedBy: user.value,
       uploadedAt: DateTime.formatIso(yield* DateTime.now)
     };
@@ -87,13 +102,31 @@ const decodeCursor = (cursor: string | undefined) => {
   return at && id ? { at, id } : undefined;
 };
 
-export const listMedia = (
-  query: {
-    readonly q?: string | undefined;
-    readonly cursor?: string | undefined;
-  },
-  origin: string
-) =>
+// What each kind's types start with; a PDF is a document.
+const KIND_TYPES: Record<MediaKind, string> = {
+  image: 'image/%',
+  video: 'video/%',
+  audio: 'audio/%',
+  document: 'application/%'
+};
+
+/** Files in `folder` and the folders inside it; those in none for an empty one. */
+const inFolder = (folder: string | undefined) => {
+  if (folder === undefined) return undefined;
+
+  return folder === ''
+    ? eq(media.folder, '')
+    : or(eq(media.folder, folder), like(media.folder, `${folder}/%`));
+};
+
+export interface MediaQuery {
+  readonly q?: string | undefined;
+  readonly cursor?: string | undefined;
+  readonly folder?: string | undefined;
+  readonly kind?: MediaKind | undefined;
+}
+
+export const listMedia = (query: MediaQuery, origin: string) =>
   Effect.gen(function* () {
     const db = yield* Database;
     const search = query.q?.trim().toLowerCase();
@@ -103,7 +136,11 @@ export const listMedia = (
       .from(media)
       .where(
         and(
-          search ? sql`instr(lower(${media.name}), ${search}) > 0` : undefined,
+          search
+            ? sql`(instr(lower(${media.name}), ${search}) > 0 OR instr(lower(${media.alt}), ${search}) > 0 OR instr(lower(${media.caption}), ${search}) > 0)`
+            : undefined,
+          inFolder(query.folder),
+          query.kind ? like(media.type, KIND_TYPES[query.kind]) : undefined,
           after
             ? or(
                 lt(media.uploadedAt, after.at),
@@ -122,24 +159,6 @@ export const listMedia = (
       nextCursor:
         rows.length > PAGE && last ? `${last.uploadedAt}|${last.id}` : null
     });
-  });
-
-export const updateMedia = <A>(
-  id: string,
-  alt: string,
-  origin: string,
-  _proof: CanEditFiles<A>
-) =>
-  Effect.gen(function* () {
-    const [row] = yield* (yield* Database)
-      .update(media)
-      .set({ alt: alt.trim().slice(0, 500) })
-      .where(eq(media.id, id))
-      .returning();
-
-    if (row === undefined) return yield* new MediaNotFound({ id });
-
-    return itemOf(row, origin);
   });
 
 export const removeMedia = <A>(id: string, _proof: CanEditFiles<A>) =>
