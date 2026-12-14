@@ -2,6 +2,7 @@
 // Cloudflare Workers in production and in local development
 // (src/cloudflare.ts); an in-memory SQLite target in tests.
 import type { Database } from '@venda/core/database';
+import type { ImageTools } from '@venda/core/media';
 import type { Config, Effect, Layer, Schema } from 'effect';
 import type { SqlClient, SqlError, Statement } from 'effect/sql';
 
@@ -19,4 +20,6 @@ export interface DatabaseDriver {
 
 export interface Target {
   readonly database: DatabaseDriver;
+  /** Resizes images; without it, images are served as uploaded. */
+  readonly images?: ImageTools | undefined;
 }

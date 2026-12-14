@@ -67,5 +67,10 @@ export default defineNuxtModule<ModuleOptions>({
       name: 'VendaContent',
       filePath: resolve('./runtime/components/VendaContent')
     });
+    addImports({ name: 'mediaSrcset', from: '@venda/richtext' });
+    addComponent({
+      name: 'VendaImage',
+      filePath: resolve('./runtime/components/VendaImage')
+    });
   }
 });

@@ -1,10 +1,19 @@
-export { listMedia, readMedia, removeMedia, uploadMedia } from './media';
+export { listMedia, removeMedia, uploadMedia } from './media';
+
+export {
+  ImageTransformer,
+  noImageTools,
+  type ImageTools,
+  type ImageVariant
+} from './images';
 
 export { createUploadLink, uploadByLink } from './links';
 
 export { bulkMedia, listFolders, updateMedia } from './organise';
 
 export { replaceMedia } from './replace';
+
+export { readMedia, type ServedFile } from './serve';
 
 export { MediaStore, MediaStoreError } from './store';
 

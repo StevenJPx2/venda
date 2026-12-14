@@ -23,6 +23,8 @@ export const media = sqliteTable(
     focusY: real('focus_y'),
     // Goes up each time the file is replaced: the served file's ETag.
     version: integer().notNull().default(1),
+    width: integer(),
+    height: integer(),
     uploadedBy: text('uploaded_by').notNull(),
     uploadedAt: text('uploaded_at').notNull()
   },

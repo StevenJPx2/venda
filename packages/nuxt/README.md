@@ -67,6 +67,18 @@ const entries = await venda.list('blog');
 const entry = await venda.get('blog', 'hello-venda'); // rejects with a 404 error if missing
 ```
 
+### Images
+
+Venda's media addresses take `?w=` (and `h`, `format`, `q`) and give a resized copy, when the install has Cloudflare's Images binding; without it they give the original.
+
+- `<VendaImage :src alt sizes?>` renders an `<img>` with a `srcset` of 640, 1080 and 1920 wide copies. Other addresses render as a plain `<img>`.
+- `mediaSrcset(src, widths?)` gives that `srcset` text, for your own markup.
+- `<VendaContent>` gives images in rich text the same `srcset`.
+
+```vue
+<VendaImage :src="post.data.cover" :alt="post.data.title" sizes="(min-width: 64rem) 50vw, 100vw" />
+```
+
 ### Related entries
 
 A `relation` field keeps slugs. Ask for the entries themselves with `expand`; they arrive in `related`, by field, in the field's order. Unpublished ones are left out.
@@ -96,6 +108,7 @@ const { data: posts } = await useVendaCollection('blog', { locale: 'fr', expand:
 | `useVendaPreview<T>(token)` | The entry's latest saved edits for a preview link's token, or `null` |
 | `useVenda()` | `{ list, get, references, preview }` promise-based fetchers |
 | `<VendaContent :content as?>` | Rendered rich-text document |
+| `<VendaImage :src alt? sizes? widths?>`, `mediaSrcset(src, widths?)` | Responsive images from the media library |
 | `VendaEntry<T>`, `VendaReference<T>`, `VendaCollectionOptions<T>`, `VendaEntryOptions`, `RichTextDoc` | Types, importable from `@venda/nuxt` |
 
 `collection` and `slug` accept refs or getters, so a changing route param refetches automatically.

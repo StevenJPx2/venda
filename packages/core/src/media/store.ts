@@ -21,5 +21,9 @@ export class MediaStore extends Context.Service<
       id: string
     ) => Effect.Effect<Option.Option<Uint8Array>, MediaStoreError>;
     readonly remove: (id: string) => Effect.Effect<void, MediaStoreError>;
+    /** Removes the versions made of a file (`<id>:…`), leaving the original. */
+    readonly removeVariants: (
+      id: string
+    ) => Effect.Effect<void, MediaStoreError>;
   }
 >()('venda/core/media/MediaStore') {}

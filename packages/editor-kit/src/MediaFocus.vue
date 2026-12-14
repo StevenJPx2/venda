@@ -43,7 +43,7 @@ const dot = computed(() =>
       @click="place"
     >
       <img
-        :src="previewOf(item)"
+        :src="previewOf(item, 1080)"
         :alt="item.alt"
         class="block max-h-72 w-auto rounded-md"
       />

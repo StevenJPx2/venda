@@ -3,40 +3,54 @@
 // its ETag, which changes with each replacement. Files are sandboxed so an SVG on
 // the admin's origin cannot run script. A Range header gets those bytes only:
 // browsers play video that way, and Safari plays nothing without it.
-import { readMedia } from '@venda/core/media';
+// `?w=&h=&format=&q=` asks for a version of an image (core/media/variants.ts).
 import { MediaNotFound } from '@venda/contract';
-import { Option, type Effect } from 'effect';
 import type { Database } from '@venda/core/database';
-import type { MediaStore } from '@venda/core/media';
+import {
+  readMedia,
+  type ImageTransformer,
+  type MediaStore,
+  type ServedFile
+} from '@venda/core/media';
+import { Option, type Effect } from 'effect';
 
 const PATH = /^\/api\/media\/([\w-]+)\/[^/]+$/;
 
-interface File {
-  readonly bytes: Uint8Array;
-  readonly type: string;
-  readonly etag: string;
-}
-
-type Found = Option.Option<File>;
+type Found = Option.Option<ServedFile>;
 
 export async function mediaResponse(
   request: Request,
   run: (
-    effect: Effect.Effect<Found, unknown, Database | MediaStore>
+    effect: Effect.Effect<
+      Found,
+      unknown,
+      Database | MediaStore | ImageTransformer
+    >
   ) => Promise<Found>
 ): Promise<Response | undefined> {
-  const id = PATH.exec(new URL(request.url).pathname)?.[1];
+  const url = new URL(request.url);
+  const id = PATH.exec(url.pathname)?.[1];
 
-  if (id === undefined || request.method !== 'GET') return undefined;
+  if (id === undefined || !['GET', 'HEAD'].includes(request.method))
+    return undefined;
 
-  const found = await run(readMedia(id));
+  const found = await run(readMedia(id, url.searchParams));
 
   return Option.match(found, {
     onNone: () => Response.json(new MediaNotFound({ id }), { status: 404 }),
-    onSome: file =>
-      request.headers.get('if-none-match') === file.etag
-        ? new Response(null, { status: 304, headers: { ETag: file.etag } })
-        : served(file, request.headers.get('range'))
+    onSome: file => {
+      if (request.headers.get('if-none-match') === file.etag)
+        return new Response(null, {
+          status: 304,
+          headers: { ETag: file.etag }
+        });
+
+      const response = served(file, request.headers.get('range'));
+
+      return request.method === 'HEAD'
+        ? new Response(null, response)
+        : response;
+    }
   });
 }
 
@@ -55,7 +69,7 @@ function byteRange(header: string | null, size: number) {
   return { start, end };
 }
 
-function served({ bytes, type, etag }: File, range: string | null) {
+function served({ bytes, type, etag }: ServedFile, range: string | null) {
   const headers = new Headers({
     'Content-Type': type,
     'Accept-Ranges': 'bytes',

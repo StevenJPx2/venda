@@ -5,7 +5,7 @@ import { eq, sql } from 'drizzle-orm';
 import { Effect } from 'effect';
 import type { CanEditFiles } from '../auth/proofs/can-edit-files';
 import { Database } from '../database';
-import { checkFile, foundItem, requireListed } from './media';
+import { checkFile, foundItem, requireListed, sizeOf } from './media';
 import { media } from './schema';
 import { MediaStore } from './store';
 
@@ -18,13 +18,17 @@ export const replaceMedia = <A>(
   Effect.gen(function* () {
     yield* checkFile(file.type, file.bytes);
     yield* requireListed(id);
-    yield* (yield* MediaStore).put(id, file.bytes);
+    const store = yield* MediaStore;
+
+    yield* store.put(id, file.bytes);
+    yield* store.removeVariants(id);
 
     const [row] = yield* (yield* Database)
       .update(media)
       .set({
         type: file.type,
         size: file.bytes.byteLength,
+        ...(yield* sizeOf(file.type, file.bytes)),
         version: sql`${media.version} + 1`
       })
       .where(eq(media.id, id))

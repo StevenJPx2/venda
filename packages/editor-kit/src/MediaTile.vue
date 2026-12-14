@@ -23,7 +23,7 @@ defineEmits<{ open: [] }>();
       class="absolute top-2 left-2 size-5 rounded bg-default text-primary"
     />
 
-    <img v-if="isImage(item)" :src="previewOf(item)" :alt="item.alt" />
+    <img v-if="isImage(item)" :src="previewOf(item, 384)" :alt="item.alt" />
     <UIcon v-else name="i-lucide-file" class="size-8 text-muted" />
     <span class="truncate text-xs">{{ item.name }}</span>
   </button>

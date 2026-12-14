@@ -52,6 +52,7 @@ export default defineConfig({
       ],
       kv_namespaces: [{ binding: 'VENDA_KV', id: 'local' }],
       r2_buckets: [{ binding: 'VENDA_MEDIA', bucket_name: 'venda-media' }],
+      images: { binding: 'IMAGES' },
       ...site
     }
   }

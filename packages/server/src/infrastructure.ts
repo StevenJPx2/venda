@@ -3,11 +3,11 @@
 // key-value store) are server errors, never a domain answer like "not found".
 import { KeyValue, Owner } from '@venda/core/auth';
 import { AtomicWrites, Database } from '@venda/core/database';
-import { MediaStore } from '@venda/core/media';
+import { ImageTransformer, MediaStore } from '@venda/core/media';
 import { Context, Effect } from 'effect';
 
 export type DomainServices =
-  Database | AtomicWrites | KeyValue | Owner | MediaStore;
+  Database | AtomicWrites | KeyValue | Owner | MediaStore | ImageTransformer;
 
 /** Captures the domain services once, so handlers can run domain effects with them. */
 export const domainRunner = Effect.map(
@@ -30,7 +30,8 @@ export const domainRunner = Effect.map(
             AtomicWrites,
             KeyValue,
             Owner,
-            MediaStore
+            MediaStore,
+            ImageTransformer
           )(services)
         )
       )

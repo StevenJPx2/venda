@@ -11,6 +11,19 @@ export const MAX_MEDIA_BYTES = 25 * 1024 * 1024;
 export const MEDIA_TYPE =
   /^(image\/(png|jpeg|gif|webp|avif|svg\+xml)|application\/pdf|audio\/[a-z0-9.+-]+|video\/[a-z0-9.+-]+)$/;
 
+/** The widths and heights an image is made at: a request snaps up to the next. */
+export const IMAGE_SIZES = [
+  64, 128, 256, 384, 640, 750, 828, 1080, 1200, 1920, 2048, 3840
+] as const;
+
+/** What `?format=` takes; without it a resized image is WebP. */
+export const IMAGE_FORMATS = ['webp', 'avif', 'jpeg', 'png'] as const;
+
+export type ImageFormat = (typeof IMAGE_FORMATS)[number];
+
+/** What `?q=` snaps to; 75 without it. */
+export const IMAGE_QUALITIES = [50, 75, 90] as const;
+
 /** What a file is, for filtering: by its type's first part, PDFs as documents. */
 export const MEDIA_KINDS = ['image', 'video', 'audio', 'document'] as const;
 
@@ -39,6 +52,9 @@ export class MediaItem extends Schema.Class<MediaItem>('venda/MediaItem')({
   focus: Schema.NullOr(MediaFocus),
   /** Goes up each time the file is replaced under its address. */
   version: Schema.Int,
+  /** An image's size in pixels; null for other files, or when it could not be read. */
+  width: Schema.NullOr(Schema.Int),
+  height: Schema.NullOr(Schema.Int),
   /** Where the file is served, absolute. */
   url: Schema.String,
   uploadedAt: Schema.String

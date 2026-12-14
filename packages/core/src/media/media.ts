@@ -18,6 +18,7 @@ import { randomSecret } from '../auth/crypto';
 import type { CanEditFiles } from '../auth/proofs/can-edit-files';
 import { Database } from '../database';
 import { folderOf } from './folder';
+import { ImageTransformer, TRANSFORMABLE } from './images';
 import { media } from './schema';
 import { MediaStore } from './store';
 
@@ -49,6 +50,8 @@ const itemOf = (row: Row, origin: string) =>
     folder: row.folder,
     focus: focusOf(row),
     version: row.version,
+    width: row.width,
+    height: row.height,
     url: `${origin}/api/media/${row.id}/${encodeURIComponent(row.name)}`,
     uploadedAt: row.uploadedAt
   });
@@ -68,6 +71,19 @@ export const requireListed = (id: string) =>
       .where(eq(media.id, id));
 
     if (listed === undefined) return yield* new MediaNotFound({ id });
+  });
+
+/** An image's width and height, when the transformer can read them. */
+export const sizeOf = (type: string, bytes: Uint8Array) =>
+  Effect.gen(function* () {
+    if (!TRANSFORMABLE.test(type)) return { width: null, height: null };
+
+    const size = yield* (yield* ImageTransformer).size(bytes);
+
+    return Option.match(size, {
+      onNone: () => ({ width: null, height: null }),
+      onSome: ({ width, height }) => ({ width, height })
+    });
   });
 
 /** Fails unless the bytes are a file the library takes. */
@@ -111,6 +127,7 @@ export const uploadMedia = <A>(
       focusX: null,
       focusY: null,
       version: 1,
+      ...(yield* sizeOf(file.type, file.bytes)),
       uploadedBy: user.value,
       uploadedAt: DateTime.formatIso(yield* DateTime.now)
     };
@@ -198,23 +215,4 @@ export const removeMedia = <A>(id: string, _proof: CanEditFiles<A>) =>
     yield* (yield* MediaStore).remove(id);
 
     return null;
-  });
-
-/** A file's bytes and type for the public URL, if it is listed. */
-export const readMedia = (id: string) =>
-  Effect.gen(function* () {
-    const [row] = yield* (yield* Database)
-      .select()
-      .from(media)
-      .where(eq(media.id, id));
-
-    if (row === undefined) return Option.none();
-
-    const bytes = yield* (yield* MediaStore).get(id);
-
-    return Option.map(bytes, data => ({
-      bytes: data,
-      type: row.type,
-      etag: `"${row.id}.${row.version}"`
-    }));
   });

@@ -1,3 +1,4 @@
+import { mediaSrcset } from './media';
 import {
   MAX_DEPTH,
   type RichTextDoc,
@@ -79,7 +80,12 @@ function renderImage(node: RichTextNode): string {
     typeof node.attrs?.title === 'string'
       ? ` title="${escapeHtml(node.attrs.title)}"`
       : '';
-  return `<img src="${escapeHtml(src)}" alt="${escapeHtml(alt)}"${title} loading="lazy">`;
+  const srcset = mediaSrcset(src);
+  const responsive = srcset
+    ? ` srcset="${escapeHtml(srcset)}" sizes="(min-width: 48rem) 48rem, 100vw"`
+    : '';
+
+  return `<img src="${escapeHtml(src)}"${responsive} alt="${escapeHtml(alt)}"${title} loading="lazy">`;
 }
 
 function wrap(node: RichTextNode, inner: string): string {

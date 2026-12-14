@@ -8,6 +8,7 @@ export interface MediaMount {
   getItemRaw(key: string): Promise<Uint8Array | ArrayBuffer | null>;
   setItemRaw(key: string, value: Uint8Array): Promise<void>;
   removeItem(key: string): Promise<void>;
+  getKeys(base: string): Promise<string[]>;
 }
 
 const failure = (message: string) => (cause: unknown) =>
@@ -19,6 +20,16 @@ const bytesOf = (raw: Uint8Array | ArrayBuffer | null) => {
 
   return Option.some(raw instanceof Uint8Array ? raw : new Uint8Array(raw));
 };
+
+/** The versions made of a file are kept under `<id>:…`. */
+const removeVariants = (mount: MediaMount, id: string) =>
+  Effect.tryPromise({
+    try: async () => {
+      for (const key of await mount.getKeys(id))
+        if (key.startsWith(`${id}:`)) await mount.removeItem(key);
+    },
+    catch: failure(`Could not remove the versions of ${id}`)
+  });
 
 export const mediaStoreLayer = (mount: MediaMount) =>
   Layer.succeed(MediaStore, {
@@ -36,8 +47,12 @@ export const mediaStoreLayer = (mount: MediaMount) =>
         bytesOf
       ),
     remove: id =>
-      Effect.tryPromise({
-        try: () => mount.removeItem(id),
-        catch: failure(`Could not remove ${id}`)
-      })
+      Effect.andThen(
+        Effect.tryPromise({
+          try: () => mount.removeItem(id),
+          catch: failure(`Could not remove ${id}`)
+        }),
+        removeVariants(mount, id)
+      ),
+    removeVariants: id => removeVariants(mount, id)
   });

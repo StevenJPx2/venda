@@ -6,7 +6,8 @@ import { syncBuiltinESMExports } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { Option, Schema } from 'effect';
+import type { ImageTools } from '@venda/core/media';
+import { Effect, Option, Schema } from 'effect';
 import { createStorage, type Storage } from 'unstorage';
 import memoryDriver from 'unstorage/drivers/memory';
 import { vi } from 'vitest';
@@ -204,6 +205,23 @@ function keyValueAt(sim: Simulation, store: Storage): KeyValueMount {
   };
 }
 
+/**
+ * Images as the binding would make them, in words: the version asked for, the
+ * original's length, and a random stamp, so a version made twice shows. Every
+ * image reads as 1600 by 900.
+ */
+const simulatedImages = (sim: Simulation): ImageTools => ({
+  transform: (bytes, variant) =>
+    Effect.sync(() =>
+      Option.some(
+        new TextEncoder().encode(
+          `${variant.width ?? 0}x${variant.height ?? 0} ${variant.format} q${variant.quality} of ${bytes.byteLength} #${sim.random.int(1_000_000_000)}`
+        )
+      )
+    ),
+  size: () => Effect.succeed(Option.some({ width: 1600, height: 900 }))
+});
+
 export class World {
   readonly sim: Simulation;
   readonly db = new DatabaseSync(':memory:');
@@ -234,7 +252,10 @@ export class World {
 
     this.instances = Array.from({ length: instances }, () =>
       appLoader(
-        { database: simulatedDatabase(this.db, this.sim, meter) },
+        {
+          database: simulatedDatabase(this.db, this.sim, meter),
+          images: simulatedImages(this.sim)
+        },
         () => ({
           migrations: files,
           keyValue: keyValueAt(this.sim, store),

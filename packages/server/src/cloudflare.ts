@@ -1,10 +1,11 @@
 // Cloudflare Workers: the D1 binding named in nitro.config.ts, which holds the
-// content as well as everything else.
+// content as well as everything else, and the Images binding when there is one.
 import { D1Client } from '@effect/sql-d1';
 import { Database } from '@venda/core/database';
 import { env } from 'cloudflare:workers';
 import * as D1Drizzle from 'drizzle-orm/effect-d1';
-import { Effect, Layer, Predicate, Schema } from 'effect';
+import { Effect, Layer, Option, Predicate, Schema } from 'effect';
+import { cloudflareImages } from './images';
 import type { Target } from './target';
 
 const D1Binding = Schema.declare(
@@ -25,7 +26,25 @@ const client = Layer.unwrap(
   )
 );
 
+const ImagesBindingSchema = Schema.declare(
+  (value: unknown): value is ImagesBinding =>
+    Predicate.isObject(value) &&
+    Predicate.isFunction(value.input) &&
+    Predicate.isFunction(value.info)
+);
+
+// An install without Images enabled has no binding, and serves images as uploaded.
+const images = Option.getOrUndefined(
+  Option.map(
+    Schema.decodeUnknownOption(Schema.Struct({ IMAGES: ImagesBindingSchema }))(
+      env
+    ),
+    ({ IMAGES }) => cloudflareImages(IMAGES)
+  )
+);
+
 export const target: Target = {
+  images,
   database: {
     layer: Layer.provideMerge(
       Layer.effect(Database, D1Drizzle.makeWithDefaults({})),

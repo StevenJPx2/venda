@@ -2,6 +2,7 @@
 // database, which holds the content and its index; requests go to the Effect
 // API.
 import { Owner } from '@venda/core/auth';
+import { ImageTransformer, noImageTools } from '@venda/core/media';
 import { Effect, Layer, ManagedRuntime, Redacted } from 'effect';
 import { BuildInfo, toApiHandler } from './api';
 import { atomicWritesLayer } from './atomic-writes';
@@ -51,6 +52,7 @@ async function build(
       ),
       keyValueLayer(mounts.keyValue),
       mediaStoreLayer(mounts.media),
+      Layer.succeed(ImageTransformer, target.images ?? noImageTools),
       owner
     )
   );

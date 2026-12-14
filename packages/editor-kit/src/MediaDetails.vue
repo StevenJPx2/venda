@@ -61,7 +61,15 @@ async function remove() {
   <USlideover
     :open="true"
     :title="item.name"
-    :description="`${item.type}, ${sizeText(item.size)}`"
+    :description="
+      [
+        item.type,
+        item.width && item.height ? `${item.width} × ${item.height}` : '',
+        sizeText(item.size)
+      ]
+        .filter(Boolean)
+        .join(', ')
+    "
     @update:open="emit('close')"
   >
     <template #body>

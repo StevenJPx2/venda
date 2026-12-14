@@ -60,6 +60,13 @@ const Organised = Schema.Struct({
 
 const MediaList = Schema.Struct({ items: Schema.Array(Organised) });
 
+const Sized = Schema.Struct({
+  id: Schema.String,
+  url: Schema.String,
+  width: Schema.NullOr(Schema.Int),
+  height: Schema.NullOr(Schema.Int)
+});
+
 const Folders = Schema.Array(
   Schema.Struct({ name: Schema.String, count: Schema.Int })
 );
@@ -492,6 +499,8 @@ class Tab {
 
     if (random.int(2) === 0) await this.#mediaReplace(id, path);
 
+    if (random.int(2) === 0) await this.#image(slug);
+
     if (random.int(3) === 0) await this.#mediaLink(slug);
 
     if (random.int(2) === 0) return;
@@ -562,6 +571,57 @@ class Tab {
 
     if (now !== undefined && now.folder !== into)
       sim.fail(`media ${id} is in "${now.folder}", not "${into}"`);
+  }
+
+  /**
+   * An image is read for its size; a version asked for is made once at a
+   * snapped size and kept, made anew after a replacement, and gone with the
+   * file. An SVG, or a query that asks for no change, gets the original.
+   */
+  async #image(slug: string) {
+    const { sim } = this.#scenario;
+    const bytes = new TextEncoder().encode(`png ${slug}`);
+    const made = await this.#scenario.call(
+      [200, 401],
+      `/admin/media?name=${slug}.png&type=image/png`,
+      { method: 'POST', cookie: this.#person.cookie, bytes },
+      this.#instance
+    );
+
+    if (made.status !== 200) return;
+
+    const item = read(Sized, made);
+
+    if (item.width !== 1600 || item.height !== 900)
+      sim.fail(`image ${item.id} was not read as 1600 by 900`);
+
+    const path = new URL(item.url).pathname.slice('/api'.length);
+    const wide = sim.random.pick(['500', '640', 'abc', '']);
+    const version = `${path}?w=${wide}&q=80`;
+    const first = await this.#scenario.call([200], version);
+    const expected = ['500', '640'].includes(wide)
+      ? `640x0 webp q90 of ${bytes.length} #`
+      : `png ${slug}`;
+
+    if (!first.text.startsWith(expected))
+      sim.fail(`${version} served "${first.text}", not "${expected}…"`);
+
+    const again = await this.#scenario.call([200], version);
+
+    if (again.text !== first.text)
+      sim.fail(`${version} was made again instead of kept`);
+
+    await this.#imageGone(item.id, path, version);
+  }
+
+  /** Deleting an image takes its versions too. */
+  async #imageGone(id: string, path: string, version: string) {
+    const removed = await this.#call(`/admin/media/${id}`, 'DELETE');
+
+    if (removed.status !== 200) return;
+
+    await this.#scenario.call([404], path);
+    await this.#scenario.call([404], version);
   }
 
   /** A file just uploaded is in no entry. */

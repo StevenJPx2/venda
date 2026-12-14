@@ -6,7 +6,10 @@ import { shallowRef } from 'vue';
 export const isImage = (item: MediaItem) => item.type.startsWith('image/');
 
 /** The file's address for a preview, new after each replacement, past any cache. */
-export const previewOf = (item: MediaItem) => `${item.url}?v=${item.version}`;
+export const previewOf = (item: MediaItem, width?: number) =>
+  width
+    ? `${item.url}?v=${item.version}&w=${width}`
+    : `${item.url}?v=${item.version}`;
 
 /** `1536` → `1.5 KB`. */
 export function sizeText(bytes: number) {

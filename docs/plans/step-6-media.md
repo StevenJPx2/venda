@@ -40,8 +40,10 @@ API, admin screens and DST checks.
 - Without the binding (or when it fails) the original is served, so nothing breaks.
 - Width and height are read at upload (the binding's free `info()`), shown in the
   admin and sent with each file.
-- Responsive renderers: rich-text HTML gives Venda images a `srcset`, `sizes`, width
-  and height; `@venda/nuxt` gets `<VendaImage>` and `mediaSrcset()`.
+- Responsive renderers: rich-text HTML gives Venda images a `srcset` and `sizes`;
+  `@venda/nuxt` gets `<VendaImage>` and `mediaSrcset()`. (No width and height in
+  rich text: an image node holds only its address.)
+- The admin's grid shows 384-wide thumbnails.
 
 ## Slice 15: external sources
 
