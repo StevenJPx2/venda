@@ -2,6 +2,7 @@
 // database, which holds the content and its index; requests go to the Effect
 // API.
 import { Owner } from '@venda/core/auth';
+import { purgeOldTrash } from '@venda/core/content';
 import { ImageTransformer, noImageTools, RemoteFiles } from '@venda/core/media';
 import { Effect, Layer, ManagedRuntime, Redacted } from 'effect';
 import { BuildInfo, toApiHandler } from './api';
@@ -26,6 +27,8 @@ export interface Mounts {
 
 export interface VendaApp {
   fetch(request: Request): Promise<Response>;
+  /** The daily job: empties entries 30 days in the trash; how many went. */
+  purgeTrash(): Promise<number>;
   /** Closes the database. */
   close(): Promise<void>;
 }
@@ -100,6 +103,7 @@ async function build(
 
       return response;
     },
+    purgeTrash: () => runtime.runPromise(purgeOldTrash),
     async close() {
       await Promise.all([runtime.dispose(), api.dispose()]);
     }

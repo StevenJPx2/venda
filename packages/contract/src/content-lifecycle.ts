@@ -82,6 +82,12 @@ export class ContentLifecycleApi extends HttpApiGroup.make('contentLifecycle')
       query: { cursor: Schema.optional(Schema.String) },
       success: TrashPage,
       error: Forbidden
+    }),
+    // Administrators: entries trashed before `before` (all, when left out) go for good.
+    HttpApiEndpoint.post('emptyTrash', '/admin/trash/empty', {
+      payload: Schema.Struct({ before: Schema.optionalKey(Schema.String) }),
+      success: Schema.Struct({ purged: Schema.Int }),
+      error: Forbidden
     })
   )
   .middleware(Authentication) {}

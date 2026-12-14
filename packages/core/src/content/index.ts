@@ -19,6 +19,8 @@ export { setEntryVisibility, trashEntry, restoreEntry } from './lifecycle';
 
 export { listTrash } from './trash-read';
 
+export { emptyTrash, purgeOldTrash, TRASH_DAYS } from './trash-purge';
+
 export { getRedirect, getRedirects, getSite, siteSettings } from './site';
 
 export { robotsTxt, sitemapXml } from './sitemap';

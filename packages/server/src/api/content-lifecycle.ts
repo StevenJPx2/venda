@@ -1,7 +1,12 @@
 import { name } from '@gdp-ts/core';
 import { CurrentActor, VendaApi } from '@venda/contract';
-import { canBrowseContent, canPublishEntry } from '@venda/core/auth';
 import {
+  canBrowseContent,
+  canPublishEntry,
+  isAdministrator
+} from '@venda/core/auth';
+import {
+  emptyTrash,
   listTrash,
   restoreEntry,
   setEntryVisibility,
@@ -49,6 +54,18 @@ export const ContentLifecycleHandlers = HttpApiBuilder.group(
             name(actor.userId, user =>
               Effect.flatMap(canBrowseContent(user), proof =>
                 listTrash(user, query.cursor, proof)
+              )
+            )
+          )
+        ),
+      emptyTrash: ({ payload }) =>
+        Effect.flatMap(CurrentActor, actor =>
+          run(
+            name(actor.userId, admin =>
+              Effect.flatMap(isAdministrator(admin), proof =>
+                Effect.map(emptyTrash(payload.before, proof), purged => ({
+                  purged
+                }))
               )
             )
           )

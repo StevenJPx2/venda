@@ -1,7 +1,7 @@
 import { useAdmin, useAdminAction, useAdminResource } from '@venda/admin';
 import { EntryRef, type TrashedEntry } from '@venda/contract';
 import { Schema } from 'effect';
-import { onMounted, shallowRef } from 'vue';
+import { computed, onMounted, shallowRef } from 'vue';
 import { entryPath } from '../entries';
 
 const decodeRef = Schema.decodeUnknownSync(EntryRef);
@@ -11,6 +11,8 @@ export function useTrash() {
   const admin = useAdmin();
   const moreAction = useAdminAction();
   const restoreAction = useAdminAction();
+  const emptyAction = useAdminAction();
+  const canEmpty = computed(() => admin.user.value?.role === 'administrator');
   const selected = shallowRef<TrashedEntry | null>(null);
   const read = (cursor?: string) =>
     admin.request(
@@ -54,5 +56,25 @@ export function useTrash() {
       await admin.navigate(entryPath(entry.collection, entry.slug));
     });
 
-  return { entries, selected, moreAction, restoreAction, more, pick, restore };
+  // Everything in the trash goes for good; the history keeps the texts.
+  const empty = () =>
+    emptyAction.perform(async () => {
+      await admin.request(
+        admin.api.contentLifecycle.emptyTrash({ payload: {} })
+      );
+      await entries.reload();
+    });
+
+  return {
+    entries,
+    selected,
+    moreAction,
+    restoreAction,
+    emptyAction,
+    canEmpty,
+    more,
+    pick,
+    restore,
+    empty
+  };
 }

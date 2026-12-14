@@ -549,6 +549,8 @@ async function startWorker(dir) {
     'wrangler',
     'dev',
     '--local',
+    // GET /cdn-cgi/handler/scheduled?cron=… runs the scheduled tasks, as a Cron Trigger would.
+    '--test-scheduled',
     '--persist-to',
     DATA,
     '--config',

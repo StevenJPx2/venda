@@ -51,7 +51,7 @@ Status: `[ ]` not started · `[~]` partial · `[x]` done.
 - [ ] Revisions with field comparison and restore (git history plus saves between publishes)
 - [x] Scheduled publishing: a future `publishedAt`, and `unpublishAt` takes it off the site on a date (the Unpublish panel in the editor)
 - [x] Preview links for unpublished content, opened on the site
-- [~] Trash / soft delete, restore (purge after 30 days to do)
+- [x] Trash / soft delete, restore; a daily Nitro task empties what has been in the trash for 30 days, and administrators can empty it now
 - [x] Search across collections
 - [x] Bylines / multiple authors per entry: a `relation` with `many: true` to an authors collection
 - [ ] Comments with moderation

@@ -219,7 +219,12 @@ const Hit = Schema.Struct({
 
 const Trash = Schema.Struct({
   items: Schema.Array(
-    Schema.Struct({ slug: Schema.String, revision: Schema.Number })
+    Schema.Struct({
+      collection: Schema.String,
+      slug: Schema.String,
+      revision: Schema.Number,
+      trashedAt: Schema.String
+    })
   )
 });
 const Joined = Schema.Struct({ id: Schema.String });
@@ -1416,12 +1421,13 @@ export class Scenario {
 
   /** The owner in Settings: the site's name, people, and imports. */
   async #admin(owner: string, action: number) {
-    const choice = this.sim.random.int(10);
+    const choice = this.sim.random.int(11);
 
     if (choice < 4) await this.#saveSite(owner, action);
     else if (choice < 6) await this.#changeRole(owner);
     else if (choice < 8) await this.#toggleSomeone(owner);
-    else await this.#import(owner, action);
+    else if (choice < 10) await this.#import(owner, action);
+    else await this.#emptyTrash(owner);
   }
 
   /**
@@ -1615,6 +1621,45 @@ export class Scenario {
         parentSha: sha,
         by: this.sim.current
       });
+  }
+
+  /**
+   * Empties the trash up to a moment a little while ago, or all of it: what
+   * was trashed before then is gone, and nothing trashed since.
+   */
+  async #emptyTrash(owner: string) {
+    const before = this.sim.random.chance(0.5)
+      ? undefined
+      : new Date(this.sim.now - this.sim.random.int(5_000)).toISOString();
+    const listed = async () =>
+      read(Trash, await this.call([200], '/admin/trash', { cookie: owner }))
+        .items;
+    const kept = (await listed()).filter(
+      item => before !== undefined && item.trashedAt >= before
+    );
+    // Emptying all of it empties what was trashed before the call, at least.
+    const gone = before ?? new Date(this.sim.now).toISOString();
+
+    await this.call([200], '/admin/trash/empty', {
+      method: 'POST',
+      cookie: owner,
+      body: before === undefined ? {} : { before }
+    });
+
+    const after = await listed();
+    const left = new Set(after.map(item => `${item.collection}/${item.slug}`));
+
+    for (const item of after)
+      if (item.trashedAt < gone)
+        this.sim.fail(
+          `${item.slug} trashed at ${item.trashedAt} is still in the trash`
+        );
+
+    for (const item of kept)
+      if (!left.has(`${item.collection}/${item.slug}`))
+        this.sim.fail(
+          `${item.slug}, trashed at ${item.trashedAt}, was emptied too early`
+        );
   }
 
   /** Imports a folder holding new versions of a few entries. */

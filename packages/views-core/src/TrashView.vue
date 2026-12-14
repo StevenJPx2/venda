@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import TrashList from './trash/TrashList.vue';
 import TrashRestoreDialog from './trash/TrashRestoreDialog.vue';
+import { ref } from 'vue';
 import { useTrash } from './trash/use-trash';
 
 const trash = useTrash();
+const confirming = ref(false);
 </script>
 
 <template>
@@ -17,14 +19,54 @@ const trash = useTrash();
       :disabled="trash.restoreAction.busy.value"
       @click="trash.entries.reload"
     />
+
+    <UButton
+      v-if="trash.canEmpty.value && trash.entries.data.value?.items.length"
+      label="Empty trash"
+      icon="i-lucide-trash-2"
+      color="error"
+      variant="ghost"
+      :loading="trash.emptyAction.busy.value"
+      @click="confirming = true"
+    />
   </AdminScreenHeader>
+
+  <UModal
+    v-model:open="confirming"
+    title="Empty the trash?"
+    description="Every entry here is gone for good, and its slug free again. Entries left in the trash go by themselves after 30 days."
+  >
+    <template #footer>
+      <UButton
+        label="Cancel"
+        color="neutral"
+        variant="ghost"
+        @click="confirming = false"
+      />
+
+      <UButton
+        label="Empty trash"
+        color="error"
+        :loading="trash.emptyAction.busy.value"
+        @click="trash.empty().then(() => (confirming = false))"
+      />
+    </template>
+  </UModal>
+
+  <p
+    v-if="trash.emptyAction.error.value"
+    role="alert"
+    class="text-sm text-error mb-4"
+  >
+    {{ trash.emptyAction.error.value }}
+  </p>
 
   <AdminFeedback
     :busy="trash.entries.busy.value"
     :error="trash.entries.error.value"
     :empty="trash.entries.data.value?.items.length === 0"
     title="Trash is empty"
-    description="Entries you move to trash appear here. Restore them as drafts when you need them."
+    description="Entries you move to trash appear here for 30 days. Restore them as drafts when you need them."
     @retry="trash.entries.reload"
   />
 

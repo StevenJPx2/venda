@@ -20,6 +20,9 @@ export default defineConfig({
   preset: 'cloudflare_module',
   compatibilityDate: '2026-09-22',
   serverDir: './server',
+  // Jobs on a timer (server/tasks); Cloudflare runs them as Cron Triggers.
+  experimental: { tasks: true },
+  scheduledTasks: { '0 3 * * *': ['content:purge-trash'] },
   // VENDA_OUTPUT_DIR gives a long-running caller (`pnpm try`) its own output, so another build cannot pull files from under it.
   output: { dir: process.env.VENDA_OUTPUT_DIR ?? '.output' },
   alias: {
