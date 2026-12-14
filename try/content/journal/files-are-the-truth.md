@@ -5,9 +5,11 @@ excerpt: Every entry is a Markdown file; the database only indexes it.
 tags: [venda, files]
 mood: curious
 topics: [storage]
+seo:
+  title: Files are the truth, and the database an index
+  description: Why every Venda entry is a Markdown file in Git.
 publishedAt: 2026-10-05T09:00:00Z
 ---
-authors: [ann-lee]
 
 ## Why files
 

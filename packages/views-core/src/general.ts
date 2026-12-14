@@ -75,6 +75,8 @@ export interface GeneralForm {
   social: { label: string; url: string }[];
   accent: string;
   mode: 'light' | 'dark' | 'system';
+  /** Paths hidden from search engines, one per line. */
+  robots: string;
 }
 
 /** A form with nothing in it, until the settings load. */
@@ -86,11 +88,15 @@ export const blankForm = (): GeneralForm => ({
   logo: '',
   social: [],
   accent: '',
-  mode: 'system'
+  mode: 'system',
+  robots: ''
 });
 
 /** The form for the settings as site.ts has them. */
-export const generalForm = (settings: SiteSettings): GeneralForm => ({
+export const generalForm = (
+  settings: SiteSettings,
+  robots: ReadonlyArray<string>
+): GeneralForm => ({
   name: settings.name ?? '',
   url: settings.url ?? '',
   locales: settings.locales.join(', '),
@@ -98,7 +104,8 @@ export const generalForm = (settings: SiteSettings): GeneralForm => ({
   logo: settings.logo ?? '',
   social: settings.social.map(link => ({ ...link })),
   accent: settings.theme.accent ?? '',
-  mode: settings.theme.mode
+  mode: settings.theme.mode,
+  robots: robots.join('\n')
 });
 
 /** The request that writes the settings, from the file's SHA they were read at. */
@@ -121,7 +128,8 @@ export const siteRequest = (
         ? [{ label: link.label.trim(), url: link.url.trim() }]
         : []
     ),
-    theme: { accent: form.accent.trim() || null, mode: form.mode }
+    theme: { accent: form.accent.trim() || null, mode: form.mode },
+    robots: form.robots.split('\n').flatMap(path => path.trim() || [])
   }
 });
 

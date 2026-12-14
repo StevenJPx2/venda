@@ -12,6 +12,8 @@ export interface ModuleOptions {
   apiBase: string;
   /** Send page requests on as site.ts's redirects say (Settings → Redirects). */
   redirects?: boolean;
+  /** Serve /sitemap.xml and /robots.txt from the Venda API. */
+  sitemap?: boolean;
 }
 
 export interface ModulePublicRuntimeConfig {
@@ -26,6 +28,7 @@ export type {
   VendaEntryOptions,
   VendaMenuItem,
   VendaReference,
+  VendaSeo,
   VendaSite
 } from './runtime/types';
 export type { RichTextDoc } from '@venda/richtext';
@@ -38,7 +41,8 @@ export default defineNuxtModule<ModuleOptions>({
   },
   defaults: {
     apiBase: '',
-    redirects: false
+    redirects: false,
+    sitemap: false
   },
   setup(options, nuxt) {
     const { resolve } = createResolver(import.meta.url);
@@ -65,7 +69,8 @@ export default defineNuxtModule<ModuleOptions>({
         'useVendaCollection',
         'useVendaEntry',
         'useVendaPreview',
-        'useVendaSite'
+        'useVendaSite',
+        'useVendaSeo'
       ].map(name => ({
         name,
         from: composables
@@ -82,6 +87,12 @@ export default defineNuxtModule<ModuleOptions>({
       addServerHandler({
         middleware: true,
         handler: resolve('./runtime/server/redirects')
+      });
+
+    for (const route of options.sitemap ? ['/sitemap.xml', '/robots.txt'] : [])
+      addServerHandler({
+        route,
+        handler: resolve('./runtime/server/site-files')
       });
 
     addComponent({

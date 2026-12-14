@@ -2,7 +2,7 @@
 // tabs, scripts on API tokens, an administrator and a reader work at once
 // across the instances.
 import { matchRedirect, Redirect, REDIRECT_STATUSES } from '@venda/contract';
-import { Option, Schema } from 'effect';
+import { Option, Predicate, Schema } from 'effect';
 import { OWNER } from '../support';
 import type { Checks } from './checks';
 import { CliScript } from './cli-actor';
@@ -20,7 +20,7 @@ const ROLES = ['editor', 'author', 'contributor'];
 const TOPICS_CONFIG = `export default defineCollection({ name: 'Topics', kind: 'taxonomy', fields: { title: { type: 'text', required: true }, parent: { type: 'relation', to: 'topics' } } });`;
 const TERMS = { places: '', hills: 'places', notes: '' } as const;
 
-const CONFIG = `export default defineCollection({ name: 'Journal', kind: 'posts', path: '/journal/:slug', fields: { topics: { type: 'relation', to: 'topics', many: true }, title: { type: 'text', required: true }, body: { type: 'richtext' }, links: { type: 'list', of: { type: 'group', fields: { label: { type: 'text', required: true }, slug: { type: 'slug' }, tone: { type: 'color' } } } }, owners: { type: 'list', of: { type: 'email' } }, related: { type: 'relation', to: 'journal', many: true }, nav: { type: 'menu' }, content: { type: 'blocks', blocks: { hero: { fields: { heading: { type: 'text', required: true } } } } } } });`;
+const CONFIG = `export default defineCollection({ name: 'Journal', kind: 'posts', path: '/journal/:slug', fields: { topics: { type: 'relation', to: 'topics', many: true }, title: { type: 'text', required: true }, body: { type: 'richtext' }, links: { type: 'list', of: { type: 'group', fields: { label: { type: 'text', required: true }, slug: { type: 'slug' }, tone: { type: 'color' } } } }, owners: { type: 'list', of: { type: 'email' } }, related: { type: 'relation', to: 'journal', many: true }, nav: { type: 'menu' }, seo: { type: 'seo' }, content: { type: 'blocks', blocks: { hero: { fields: { heading: { type: 'text', required: true } } } } } } });`;
 
 // Sections: parts/cta holds a hero, and a section of its own, which is not
 // placed again.
@@ -40,6 +40,21 @@ const BLOCKS_THAT_FIT: ReadonlyArray<Schema.Json> = [
     { type: 'entries', collection: 'nowhere' }
   ]
 ];
+
+const SEO_THAT_FITS: ReadonlyArray<Schema.Json> = [
+  { title: 'Shown in search' },
+  { title: 'Hidden', noindex: true },
+  { noindex: true },
+  { description: 'About it', canonical: 'https://example.com/original' }
+];
+
+const SEO_THAT_DOES_NOT: ReadonlyArray<Schema.Json> = [
+  { noindex: 'yes' },
+  { canonical: 'not an address' }
+];
+
+// The address site.ts sometimes has: the sitemap needs one.
+const SITE_URL = 'https://site.test';
 
 const BLOCKS_THAT_DO_NOT: ReadonlyArray<Schema.Json> = [
   [{ type: 'hero' }],
@@ -325,6 +340,7 @@ interface StructuredValues {
     readonly topics: ReadonlyArray<string>;
     readonly nav: Schema.Json;
     readonly content: Schema.Json;
+    readonly seo: Schema.Json;
   };
 }
 
@@ -484,10 +500,11 @@ class Tab {
     const fits = random.int(2) === 0;
     const navFits = random.int(3) > 0;
     const blocksFit = random.int(3) > 0;
+    const seoFits = random.int(6) > 0;
     const [owners, ownersFit] = random.pick(OWNERS);
 
     return {
-      valid: fits && ownersFit && navFits && blocksFit,
+      valid: fits && ownersFit && navFits && blocksFit && seoFits,
       data: {
         links: random.pick(fits ? LINKS_THAT_FIT : LINKS_THAT_DO_NOT),
         owners,
@@ -501,7 +518,8 @@ class Tab {
           ['places', 'notes']
         ]),
         nav: random.pick(navFits ? MENUS_THAT_FIT : MENUS_THAT_DO_NOT),
-        content: random.pick(blocksFit ? BLOCKS_THAT_FIT : BLOCKS_THAT_DO_NOT)
+        content: random.pick(blocksFit ? BLOCKS_THAT_FIT : BLOCKS_THAT_DO_NOT),
+        seo: random.pick(seoFits ? SEO_THAT_FITS : SEO_THAT_DOES_NOT)
       }
     };
   }
@@ -536,6 +554,7 @@ class Tab {
    */
   async #relations(slug: string) {
     await this.#expanded(slug);
+    await this.#sitemap();
     await this.#terms();
     await this.#nested(slug);
 
@@ -694,6 +713,39 @@ class Tab {
       this.#scenario.sim.fail(
         `${slug}'s widget was filled wrongly: ${JSON.stringify(block)}`
       );
+  }
+
+  /**
+   * While the journal holds still, the sitemap lists each published entry's
+   * page unless its seo field says noindex; robots.txt always answers.
+   */
+  async #sitemap() {
+    const { sim } = this.#scenario;
+    const list = `/content/${COLLECTION}`;
+    const before = await this.#scenario.call([200], list);
+    const map = await this.#scenario.call([200, 404], '/sitemap.xml');
+    const after = await this.#scenario.call([200], list);
+    const robots = await this.#scenario.call([200], '/robots.txt');
+
+    if (!robots.text.startsWith('User-agent: *'))
+      sim.fail(`robots.txt reads: ${robots.text}`);
+
+    if (map.status !== 200 || before.text !== after.text) return;
+
+    const locs = new Set(
+      [...map.text.matchAll(/<loc>([^<]*)<\/loc>/g)].map(match => match[1])
+    );
+
+    for (const each of read(Schema.Array(Placed), before)) {
+      const seo = each.data.seo;
+      const hidden =
+        Predicate.hasProperty(seo, 'noindex') && seo.noindex === true;
+
+      if (hidden === locs.has(`${SITE_URL}/journal/${each.slug}`))
+        sim.fail(
+          `the sitemap ${hidden ? 'lists' : 'leaves out'} ${each.slug}: ${map.text}`
+        );
+    }
   }
 
   async #expanded(slug: string) {
@@ -1173,6 +1225,10 @@ export class Scenario {
         files: [
           { path: `${COLLECTION}/config.ts`, text: CONFIG },
           { path: 'topics/config.ts', text: TOPICS_CONFIG },
+          {
+            path: 'site.ts',
+            text: `export default defineSite({ url: '${SITE_URL}' });`
+          },
           { path: 'parts/config.ts', text: PARTS_CONFIG },
           { path: 'parts/cta.md', text: PART },
           ...Object.entries(TERMS).map(([term, parent]) => ({
@@ -1370,7 +1426,7 @@ export class Scenario {
     const body = {
       baseSha: before.sha,
       name: `Site ${action}`,
-      url: null,
+      url: random.pick([null, SITE_URL]),
       screens: {},
       locales: random.pick([[], ['en', 'fr'], ['fr', 'en', 'de']]),
       theme

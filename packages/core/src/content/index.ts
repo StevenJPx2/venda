@@ -21,6 +21,8 @@ export { listTrash } from './trash-read';
 
 export { getRedirect, getRedirects, getSite, siteSettings } from './site';
 
+export { robotsTxt, sitemapXml } from './sitemap';
+
 export {
   getWorkingCopy,
   saveWorkingCopy,

@@ -45,7 +45,8 @@ export const TYPE_ITEMS: { label: string; value: FieldType }[] = [
   { label: 'Group of fields', value: 'group' },
   { label: 'List', value: 'list' },
   { label: 'Menu', value: 'menu' },
-  { label: 'Blocks', value: 'blocks' }
+  { label: 'Blocks', value: 'blocks' },
+  { label: 'SEO (search and sharing)', value: 'seo' }
 ];
 
 const NOT_INSIDE = new Set<FieldType>([
@@ -53,7 +54,8 @@ const NOT_INSIDE = new Set<FieldType>([
   'group',
   'list',
   'menu',
-  'blocks'
+  'blocks',
+  'seo'
 ]);
 
 /** Types a group's field can have. */

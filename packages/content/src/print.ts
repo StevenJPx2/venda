@@ -67,6 +67,7 @@ export function printSiteConfig(settings: SiteSettings): string {
     locales: settings.locales,
     social: settings.social,
     theme: settings.theme,
+    robots: settings.robots,
     redirects: settings.redirects
   };
 

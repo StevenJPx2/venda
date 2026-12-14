@@ -64,8 +64,8 @@ Status: `[ ]` not started · `[~]` partial · `[x]` done.
 - [x] Page layouts and a block library for page building: the `blocks` field type, standard blocks, a blocks editor and `<VendaBlocks>`
 - [x] Site settings (title, logo, social links, custom settings): name, address, description, logo, links, theme and admin copy in `content/site.ts`, edited in Settings → General; custom settings are a single collection
 - [x] Redirects manager: `redirects` in site.ts, Settings → Redirects, `GET /redirects` and `/redirects/match`, `@venda/nuxt` `redirects: true`
-- [ ] SEO: per-entry meta, Open Graph, canonical URLs, sitemap.xml, robots.txt
-- [ ] Dark-mode and theming hooks for frontends
+- [x] SEO: per-entry meta, Open Graph, canonical URLs, sitemap.xml, robots.txt: the `seo` field type, `useVendaSeo()`, `/api/sitemap.xml` and `/api/robots.txt`
+- [x] Dark-mode and theming hooks for frontends: `theme` in site.ts, `useVendaSite()` sets `--venda-accent` and `data-venda-mode`
 
 ### 5. Media library
 - [x] Uploads to object storage with size limits
@@ -135,9 +135,9 @@ loop. Slice 6 finishes and freezes the plugin API.
 2. Users, roles, sessions, API tokens, because every later feature records who did what (slice 2). **Done.**
 3. Structured rich text editing and the write path (slice 3). **Done.**
 4. The D1 content store with every revision kept, and the agent CLI (pull, push, history, restore); then the content lifecycle: drafts vs live, scheduling, preview, trash, search (slices 4 and 5); then freeze the plugin API and finish the CLI (slices 6 and 7). **Done**, with a first media library.
-5. Content model: new field types, relations, singletons, i18n, typegen ([plan](plans/step-5-content-model.md)). **Done**, but for translated taxonomies, which wait for taxonomies.
+5. Content model: new field types, relations, singletons, i18n, typegen ([plan](plans/step-5-content-model.md)). **Done**; translated taxonomies came with step 7.
 6. Media library ([plan](plans/step-6-media.md)). **Done**.
-7. Site structure: taxonomies, menus, widgets, sections, settings, redirects, SEO.
+7. Site structure: taxonomies, menus, widgets, sections, settings, redirects, SEO ([plan](plans/step-7-site-structure.md)). **Done**.
 8. Framework adapters and renderers (Astro, Next.js, SvelteKit, Hono).
 9. MCP server, CLI, webhooks, agent skills.
 10. Plugins and sandbox.

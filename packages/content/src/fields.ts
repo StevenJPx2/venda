@@ -63,6 +63,17 @@ const group = (fields: Readonly<Record<string, SubField>>) =>
 
 const SECTION = /^[a-z0-9]+(?:-[a-z0-9]+)*\/[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
+/** An seo field's value: what search engines and shared links show. */
+const Seo = Schema.Struct({
+  title: Schema.optionalKey(text(200)),
+  description: Schema.optionalKey(text(500)),
+  image: Schema.optionalKey(Schema.String),
+  canonical: Schema.optionalKey(
+    pattern(/^https?:\/\/\S+$/, 'an http or https address')
+  ),
+  noindex: Schema.optionalKey(Schema.Boolean)
+});
+
 /** Entries a widget lists at most. */
 export const WIDGET_MAX = 20;
 
@@ -151,6 +162,8 @@ export function fieldSchema(
       return MenuSchema;
     case 'blocks':
       return blocks(field.blocks);
+    case 'seo':
+      return Seo;
     default:
       return valueSchema(field);
   }

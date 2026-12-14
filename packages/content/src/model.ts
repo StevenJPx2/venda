@@ -74,7 +74,9 @@ const FieldSchema = Schema.Union([
   // A tree of links to entries and addresses (menu.ts).
   field('menu', {}),
   // A list of blocks, each of a type declared here or built in (blocks.ts).
-  field('blocks', { blocks: Schema.Record(Schema.String, BlockType) })
+  field('blocks', { blocks: Schema.Record(Schema.String, BlockType) }),
+  // How search engines and shared links show the entry (fields.ts).
+  field('seo', {})
 ]);
 
 export type Field = typeof FieldSchema.Type;
@@ -82,7 +84,7 @@ export type Field = typeof FieldSchema.Type;
 /** A field inside a group, or a list's item. */
 export type SubField = Exclude<
   Field,
-  { type: 'richtext' | 'list' | 'menu' | 'blocks' }
+  { type: 'richtext' | 'list' | 'menu' | 'blocks' | 'seo' }
 >;
 
 /** A field of a block. */

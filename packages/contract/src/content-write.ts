@@ -98,6 +98,8 @@ export class SiteDocument extends Schema.Class<SiteDocument>(
 )({
   settings: SiteSettings,
   redirects: Schema.Array(Redirect),
+  /** Paths search engines are asked not to visit. */
+  robots: Schema.Array(Schema.String),
   /** Null while `site.ts` does not exist. */
   sha: Schema.NullOr(Schema.String)
 }) {}
@@ -116,6 +118,7 @@ export const SiteChanges = Schema.Struct({
   logo: Schema.optionalKey(Schema.NullOr(Schema.String)),
   social: Schema.optionalKey(Schema.Array(SocialLink)),
   theme: Schema.optionalKey(Theme),
+  robots: Schema.optionalKey(Schema.Array(Schema.String)),
   redirects: Schema.optionalKey(
     Schema.Array(
       Schema.Struct({

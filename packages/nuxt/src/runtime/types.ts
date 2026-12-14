@@ -28,6 +28,15 @@ export interface VendaMenuItem {
   readonly children?: ReadonlyArray<VendaMenuItem>;
 }
 
+/** An seo field's value: what search engines and shared links show. */
+export interface VendaSeo {
+  readonly title?: string;
+  readonly description?: string;
+  readonly image?: string;
+  readonly canonical?: string;
+  readonly noindex?: boolean;
+}
+
 /** A block from a blocks field: its type, and its fields' values. */
 export interface VendaBlock {
   readonly type: string;

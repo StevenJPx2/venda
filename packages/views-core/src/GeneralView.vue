@@ -24,7 +24,7 @@ const drafts = ref<ScreenDraft[]>([]);
 
 const { admin, save, document, conflict, saved, load, submit } = useSiteFile(
   (site: SiteDocument) => {
-    form.value = generalForm(site.settings);
+    form.value = generalForm(site.settings, site.robots);
     drafts.value = screenDrafts(registry.pages, site.settings);
   }
 );
@@ -125,6 +125,19 @@ const write = () =>
           <USelect v-model="form.mode" :items="MODES" class="w-full" />
         </UFormField>
       </div>
+
+      <UFormField
+        class="mt-6"
+        label="Hidden from search engines"
+        help="Paths robots.txt asks search engines not to visit, one per line, like /drafts."
+      >
+        <UTextarea
+          v-model="form.robots"
+          autoresize
+          placeholder="/drafts"
+          class="w-full font-mono"
+        />
+      </UFormField>
 
       <h2 class="mt-6 text-sm font-medium text-highlighted">
         Screen descriptions

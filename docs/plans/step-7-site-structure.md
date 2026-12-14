@@ -73,12 +73,14 @@ API, admin screens, `@venda/nuxt` support and DST checks.
 
 ## Slice 20: SEO
 
-- A collection with `seo: true` keeps `seo` in each entry: title, description,
-  image, canonical and noindex. An SEO panel in the editor edits it, with a
-  search result preview.
+- An `seo` field type (`seo: { type: 'seo' }`, like menus and blocks, so it
+  needs no model flag or panel of its own): title, description, image,
+  canonical and noindex. Its input shows a search result preview.
 - `GET /sitemap.xml`: published entries of collections with a `path`, with
   their last change and their translations as alternates; noindex ones left out.
-- `GET /robots.txt`: from `site.ts`'s `robots` (everything allowed by default),
-  naming the sitemap.
+- `GET /robots.txt`: from `site.ts`'s `robots`, paths to hide (everything
+  allowed by default), edited in Settings → General, naming the sitemap.
+- Both are served at `/api/` beside the API; `@venda/nuxt`'s `sitemap: true`
+  serves them at the site's root. The sitemap needs the site's address.
 - `@venda/nuxt`: `useVendaSeo(entry)` sets the title, description, Open Graph
   and canonical tags.

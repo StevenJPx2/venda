@@ -12,6 +12,7 @@ export default defineCollection({
     tags: { type: 'tags' },
     mood: { type: 'select', options: ['calm', 'curious', 'tired'] },
     topics: { type: 'relation', to: 'topics', many: true },
+    seo: { type: 'seo', label: 'Search and sharing' },
     authors: {
       type: 'relation',
       to: 'authors',

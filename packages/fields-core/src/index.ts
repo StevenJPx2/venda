@@ -119,6 +119,12 @@ export default {
       load: () => import('./BlocksInput.vue')
     },
     {
+      id: 'venda.field.seo',
+      label: 'SEO',
+      types: ['seo'],
+      load: () => import('./SeoInput.vue')
+    },
+    {
       id: 'venda.field.menu',
       label: 'Menu',
       types: ['menu'],

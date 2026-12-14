@@ -12,6 +12,7 @@ import type { DomainServices } from './infrastructure';
 import { keyValueLayer, type KeyValueMount } from './key-value';
 import { mediaStoreLayer, type MediaMount } from './media-store';
 import { mediaResponse } from './media-serve';
+import { siteFileResponse } from './site-files';
 import { fetchRemoteFiles } from './remote-files';
 import { migrate, type MigrationFiles, readMigrations } from './migrations';
 import type { Target } from './target';
@@ -77,6 +78,12 @@ async function build(
       );
 
       if (served) return served;
+
+      const file = await siteFileResponse(request, effect =>
+        runtime.runPromise(effect)
+      );
+
+      if (file) return file;
 
       const bounded = await limitContentRequest(request);
 

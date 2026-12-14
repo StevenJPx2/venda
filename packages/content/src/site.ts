@@ -68,6 +68,14 @@ const SiteInput = Schema.Struct({
       mode: Schema.optional(Schema.Literals(['light', 'dark', 'system']))
     })
   ),
+  // Paths search engines are asked not to visit (robots.txt).
+  robots: Schema.optional(
+    Schema.Array(
+      Schema.String.check(
+        Schema.isPattern(/^\/\S*$/, { expected: 'a path starting with /' })
+      )
+    ).check(Schema.isMaxLength(100, { expected: 'at most 100 paths' }))
+  ),
   // Old paths and where they went, checked in order; each from once.
   redirects: Schema.optional(
     Schema.Array(Redirect).check(

@@ -1,11 +1,18 @@
 import { toValue, type MaybeRefOrGetter } from 'vue';
-import { useAsyncData, useHead, useRuntimeConfig } from '#imports';
+import {
+  useAsyncData,
+  useHead,
+  useRequestURL,
+  useRuntimeConfig,
+  useSeoMeta
+} from '#imports';
 import type { AsyncData, NuxtError } from 'nuxt/app';
 import type {
   VendaCollectionOptions,
   VendaEntry,
   VendaEntryOptions,
   VendaReference,
+  VendaSeo,
   VendaSite
 } from '../types';
 import {
@@ -171,4 +178,48 @@ export function useVendaSite(): AsyncData<
   });
 
   return site;
+}
+
+const textOr = (value: unknown, fallback?: string) =>
+  typeof value === 'string' && value ? value : fallback;
+
+/** The entry's seo field, or none. */
+function seoOf(entry: VendaEntry | null | undefined, field: string): VendaSeo {
+  const value = entry?.data[field];
+
+  return value && typeof value === 'object' && !Array.isArray(value)
+    ? (value as VendaSeo)
+    : {};
+}
+
+/**
+ * Sets the page's title, description, Open Graph tags, robots and canonical
+ * link from an entry's seo field (`seo` unless `field` says), falling back
+ * to its `title` and, for the canonical link, its page on this site.
+ */
+export function useVendaSeo(
+  entry: MaybeRefOrGetter<VendaEntry | null | undefined>,
+  options: { field?: string } = {}
+): void {
+  const origin = useRequestURL().origin;
+  const field = options.field ?? 'seo';
+  const seo = () => seoOf(toValue(entry), field);
+  const title = () => textOr(seo().title, textOr(toValue(entry)?.data.title));
+  const description = () => textOr(seo().description);
+
+  useSeoMeta({
+    title,
+    description,
+    ogTitle: title,
+    ogDescription: description,
+    ogImage: () => textOr(seo().image),
+    robots: () => (seo().noindex ? 'noindex' : undefined)
+  });
+
+  useHead(() => {
+    const path = toValue(entry)?.path;
+    const href = textOr(seo().canonical, path ? `${origin}${path}` : undefined);
+
+    return { link: href ? [{ rel: 'canonical', href }] : [] };
+  });
 }

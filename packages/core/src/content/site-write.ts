@@ -43,6 +43,7 @@ export const getSiteDocument = <A>(_admin: IsAdministrator<A>) =>
       new SiteDocument({
         settings: publicSite(settings),
         redirects: redirectsOf(settings),
+        robots: settings.robots ?? [],
         sha
       })
   );
@@ -96,6 +97,7 @@ function settingsOf(now: SiteSettings, changes: SiteChanges): Json {
     locales: listOf(changes.locales, now.locales),
     social: listOf(changes.social, now.social),
     theme: themeOf(changes.theme, now.theme),
+    robots: listOf(changes.robots, now.robots),
     redirects: listOf(redirectsIn(changes.redirects), now.redirects)
   };
 

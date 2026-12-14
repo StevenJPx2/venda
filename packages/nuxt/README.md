@@ -92,6 +92,12 @@ Venda's media addresses take `?w=` (and `h`, `format`, `q`) and give a resized c
 - With `venda: { redirects: true }`, page requests whose path is in Settings → Redirects are sent on (301 unless the redirect says). The list is read at most once a minute.
 - Without Nuxt: `GET /api/redirects` lists them, and `GET /api/redirects/match?path=/old` gives the one for a path, or 404.
 
+### SEO
+
+- An `seo` field (`seo: { type: 'seo' }`) keeps a title, description, image, canonical address and noindex; its input in the admin shows a search result preview.
+- `useVendaSeo(entry)` sets the title, description, Open Graph tags, robots and the canonical link (the entry's page on this site unless the field names another).
+- With `venda: { sitemap: true }`, the site serves `/sitemap.xml` and `/robots.txt` from the API. The sitemap lists published pages of collections with a `path`, translations as alternates, and leaves out noindex entries; it needs the site's address in Settings → General.
+
 ### Blocks
 
 - A `blocks` field is a list of blocks, each `{ type, ...fields }`. Its types come from config.ts; the model editor adds standard ones (hero, text, image, gallery, call to action, quote).
