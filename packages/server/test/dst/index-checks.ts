@@ -2,8 +2,8 @@
 // files they started from, and what readers were served against what was
 // ever published.
 import type { DatabaseSync } from 'node:sqlite';
-import type { Entry } from '@venda/content';
-import { Schema } from 'effect';
+import type { Entry, FieldValue } from '@venda/content';
+import { Option, Schema } from 'effect';
 import { canonical, Expected, utc, type Model } from './expected';
 
 interface File {
@@ -104,6 +104,22 @@ function indexedAsRead(
     canonical(decodeJson(row.data_json)) === canonical(entry.data)
   );
 }
+
+// Fields a public read fills in: menu hrefs, sections in place, widgets' items.
+const FILLED = new Set(['nav', 'content']);
+
+const asRecord = Schema.decodeUnknownOption(
+  Schema.Record(Schema.String, Schema.Json)
+);
+
+const stored = (data: Schema.Json | Readonly<Record<string, FieldValue>>) =>
+  Option.match(asRecord(data), {
+    onNone: () => data,
+    onSome: record =>
+      Object.fromEntries(
+        Object.entries(record).filter(([key]) => !FILLED.has(key))
+      )
+  });
 
 export class IndexChecks {
   readonly #db: DatabaseSync;
@@ -289,6 +305,10 @@ export class IndexChecks {
    * between the marks `from` and `to`: in the version current at `from`,
    * or in one written after it, up to `to`.
    */
+  /**
+   * Whether the entry was published so between the marks. Menus and blocks
+   * are left out: a read fills them in (scenario.ts checks them on their own).
+   */
   published(
     entry: {
       readonly collection: string;
@@ -316,7 +336,7 @@ export class IndexChecks {
         return (
           read !== null &&
           !read.draft &&
-          canonical(read.data) === canonical(entry.data)
+          canonical(stored(read.data)) === canonical(stored(entry.data))
         );
       })
     );

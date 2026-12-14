@@ -42,14 +42,18 @@ API, admin screens, `@venda/nuxt` support and DST checks.
   rich text inside blocks yet: the file has one body.)
 - The model editor offers a library of standard blocks to add: hero, text,
   image, gallery, call to action, quote.
-- A new kind, `sections`: reusable blocks. Any blocks field can place a section
-  (`{ type: 'section', section: 'footer-cta' }`); public reads put the section's
-  blocks inline.
+- A new kind, `sections`: reusable blocks, in a `blocks` field. Any blocks
+  field can place a section (`{ type: 'section', section: 'sections/footer-cta' }`);
+  public reads put the section's blocks inline (one level: a section inside a
+  section is left out).
 - Widgets are blocks a public read fills: `entries` (a collection's latest, by
   count and `where`) gets its `items`. A widget area is a section a site
   places by name, like `sidebar`.
-- Admin: a blocks editor (add by type, edit, move, remove). `@venda/nuxt` gets
-  `<VendaBlocks :blocks :components>`.
+- Admin: a blocks editor (add by type, edit, move, remove); the field sheet adds
+  and removes standard block types (their fields are changed in config.ts).
+  `@venda/nuxt` gets `<VendaBlocks :blocks :components>`.
+- Widgets: 5 entries unless `count` says (at most 20); 10 distinct widgets per
+  read; a widget's own entries keep their widgets empty.
 
 ## Slice 19: site settings, redirects and theming
 

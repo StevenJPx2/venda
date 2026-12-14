@@ -7,7 +7,8 @@ export const COLLECTION_KINDS = [
   'pages',
   'single',
   'records',
-  'taxonomy'
+  'taxonomy',
+  'sections'
 ] as const;
 
 export type CollectionKind = (typeof COLLECTION_KINDS)[number];

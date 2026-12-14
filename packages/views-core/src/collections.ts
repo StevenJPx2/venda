@@ -11,7 +11,9 @@ const RANK: Record<Kind, number> = {
   pages: 1,
   single: 2,
   records: 3,
-  taxonomy: 4
+  taxonomy: 4,
+  // Beside single entries, under Site.
+  sections: 2
 };
 
 // The heading each group shows in the sidebar.
@@ -20,7 +22,8 @@ const GROUP: Record<Kind, string> = {
   pages: 'Writing',
   single: 'Site',
   records: 'Data',
-  taxonomy: 'Data'
+  taxonomy: 'Data',
+  sections: 'Site'
 };
 
 export const KIND_ICON: Record<Kind, string> = {
@@ -28,7 +31,8 @@ export const KIND_ICON: Record<Kind, string> = {
   pages: 'i-lucide-file-text',
   single: 'i-lucide-file',
   records: 'i-lucide-table-2',
-  taxonomy: 'i-lucide-tags'
+  taxonomy: 'i-lucide-tags',
+  sections: 'i-lucide-layout-template'
 };
 
 /**

@@ -85,6 +85,13 @@ Venda's media addresses take `?w=` (and `h`, `format`, `q`) and give a resized c
 - `useVendaCollection('journal', { where: { topics: 'design' } })` lists entries with that term, or a term inside it.
 - Each entry has `path`, its page on the site from the collection's `path` (like `/journal/:slug`), with the locale first for a translation.
 
+### Blocks
+
+- A `blocks` field is a list of blocks, each `{ type, ...fields }`. Its types come from config.ts; the model editor adds standard ones (hero, text, image, gallery, call to action, quote).
+- A `section` block names an entry of a `sections` collection (`sections/footer-cta`); the API puts that section's blocks in its place.
+- An `entries` block is a widget: the API fills `items` with the collection's latest published entries (`count`, 5 by default, and `where`).
+- `<VendaBlocks :blocks="entry.data.content" :components="{ hero: HeroBlock, entries: LatestList }" />` renders each block in its component as the `block` prop.
+
 ### Menus
 
 - A `menu` field is a list of `VendaMenuItem`: `label`, `to`, `href` and maybe `children` (three levels at most).

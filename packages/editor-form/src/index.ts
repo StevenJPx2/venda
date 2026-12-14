@@ -7,7 +7,7 @@ export default {
     {
       id: 'venda.form',
       label: 'Form',
-      kinds: ['single', 'records', 'taxonomy'],
+      kinds: ['single', 'records', 'taxonomy', 'sections'],
       load: () => import('./FormEditor.vue')
     }
   ]

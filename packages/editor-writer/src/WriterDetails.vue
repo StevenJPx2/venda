@@ -27,7 +27,8 @@ const publishDate = {
   to: null,
   many: false,
   items: null,
-  fields: null
+  fields: null,
+  blocks: null
 } satisfies CollectionField;
 
 const dateInput = inputFor(publishDate.type);

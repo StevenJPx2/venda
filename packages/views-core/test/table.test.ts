@@ -16,6 +16,7 @@ const field = (key: string, type: string, label: string | null = null) =>
     to: null,
     many: false,
     items: null,
+    blocks: null,
     fields: null
   });
 

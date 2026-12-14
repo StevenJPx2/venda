@@ -113,6 +113,12 @@ export default {
       load: () => import('./ListInput.vue')
     },
     {
+      id: 'venda.field.blocks',
+      label: 'Blocks',
+      types: ['blocks'],
+      load: () => import('./BlocksInput.vue')
+    },
+    {
       id: 'venda.field.menu',
       label: 'Menu',
       types: ['menu'],

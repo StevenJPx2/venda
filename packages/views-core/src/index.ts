@@ -107,7 +107,7 @@ export default {
     {
       id: 'venda.table',
       label: 'Table',
-      kinds: ['records', 'taxonomy'],
+      kinds: ['records', 'taxonomy', 'sections'],
       load: () => import('./views/TableView.vue')
     },
     {

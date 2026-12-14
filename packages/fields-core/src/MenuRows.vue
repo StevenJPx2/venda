@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { MENU_DEPTH, menuRow, type MenuRow } from './menu';
 import MenuLink from './MenuLink.vue';
+import RowButtons from './RowButtons.vue';
+import { moved } from './values';
 
 // One level of a menu: each item's label and link, moved, removed or given
 // items of its own until the menu is as deep as it may be.
@@ -15,15 +17,6 @@ const send = (rows: ReadonlyArray<MenuRow>) => emit('update:rows', rows);
 
 const change = (id: number, next: Partial<Omit<MenuRow, 'id'>>) =>
   send(props.rows.map(row => (row.id === id ? { ...row, ...next } : row)));
-
-function move(from: number, to: number) {
-  const next = [...props.rows];
-  const [row] = next.splice(from, 1);
-
-  if (row) next.splice(to, 0, row);
-
-  send(next);
-}
 
 const remove = (id: number) => send(props.rows.filter(row => row.id !== id));
 
@@ -60,30 +53,12 @@ const nest = (row: MenuRow) =>
             @click="nest(row)"
           />
 
-          <UButton
-            icon="i-lucide-arrow-up"
-            color="neutral"
-            variant="ghost"
-            :aria-label="`Move ${row.label || 'item'} up`"
-            :disabled="index === 0"
-            @click="move(index, index - 1)"
-          />
-
-          <UButton
-            icon="i-lucide-arrow-down"
-            color="neutral"
-            variant="ghost"
-            :aria-label="`Move ${row.label || 'item'} down`"
-            :disabled="index === rows.length - 1"
-            @click="move(index, index + 1)"
-          />
-
-          <UButton
-            icon="i-lucide-x"
-            color="neutral"
-            variant="ghost"
-            :aria-label="`Remove ${row.label || 'item'}`"
-            @click="remove(row.id)"
+          <RowButtons
+            :index="index"
+            :count="rows.length"
+            :name="row.label || 'item'"
+            @move="to => send(moved(rows, index, to))"
+            @remove="remove(row.id)"
           />
         </template>
       </div>

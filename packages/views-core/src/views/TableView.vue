@@ -6,10 +6,15 @@ import EntryBrowser from '../EntryBrowser.vue';
 import { tableColumns } from '../table';
 import { cellText } from '../text';
 
-// Records: a table whose columns are the collection's leading fields; the
+// Records, terms and sections: a table whose columns are the collection's leading fields; the
 // first cell names the entry and opens it.
 const props = defineProps<{ collection: CollectionSummary }>();
 const table = computed(() => tableColumns(props.collection));
+
+const NEW_LABEL = new Map([
+  ['taxonomy', 'New term'],
+  ['sections', 'New section']
+]);
 
 const rowsOf = (items: ReadonlyArray<IndexedEntry>) =>
   items.map(entry => ({
@@ -23,7 +28,7 @@ const rowsOf = (items: ReadonlyArray<IndexedEntry>) =>
     :collection="collection"
     empty-title="No records found"
     empty-description="Try another search, or add a record."
-    :new-label="collection.kind === 'taxonomy' ? 'New term' : 'New record'"
+    :new-label="NEW_LABEL.get(collection.kind) ?? 'New record'"
   >
     <template #default="{ items, busy }">
       <div class="table-surface" :aria-busy="busy">

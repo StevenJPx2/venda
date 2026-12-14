@@ -19,7 +19,33 @@ const ROLES = ['editor', 'author', 'contributor'];
 const TOPICS_CONFIG = `export default defineCollection({ name: 'Topics', kind: 'taxonomy', fields: { title: { type: 'text', required: true }, parent: { type: 'relation', to: 'topics' } } });`;
 const TERMS = { places: '', hills: 'places', notes: '' } as const;
 
-const CONFIG = `export default defineCollection({ name: 'Journal', kind: 'posts', path: '/journal/:slug', fields: { topics: { type: 'relation', to: 'topics', many: true }, title: { type: 'text', required: true }, body: { type: 'richtext' }, links: { type: 'list', of: { type: 'group', fields: { label: { type: 'text', required: true }, slug: { type: 'slug' }, tone: { type: 'color' } } } }, owners: { type: 'list', of: { type: 'email' } }, related: { type: 'relation', to: 'journal', many: true }, nav: { type: 'menu' } } });`;
+const CONFIG = `export default defineCollection({ name: 'Journal', kind: 'posts', path: '/journal/:slug', fields: { topics: { type: 'relation', to: 'topics', many: true }, title: { type: 'text', required: true }, body: { type: 'richtext' }, links: { type: 'list', of: { type: 'group', fields: { label: { type: 'text', required: true }, slug: { type: 'slug' }, tone: { type: 'color' } } } }, owners: { type: 'list', of: { type: 'email' } }, related: { type: 'relation', to: 'journal', many: true }, nav: { type: 'menu' }, content: { type: 'blocks', blocks: { hero: { fields: { heading: { type: 'text', required: true } } } } } } });`;
+
+// Sections: parts/cta holds a hero, and a section of its own, which is not
+// placed again.
+const PARTS_CONFIG = `export default defineCollection({ name: 'Parts', kind: 'sections', fields: { title: { type: 'text', required: true }, blocks: { type: 'blocks', blocks: { hero: { fields: { heading: { type: 'text', required: true } } } } } } });`;
+const PART = `---\ntitle: Call\nblocks:\n  - type: hero\n    heading: From a section\n  - type: section\n    section: parts/cta\n---\n`;
+
+const BLOCKS_THAT_FIT: ReadonlyArray<Schema.Json> = [
+  [],
+  [{ type: 'hero', heading: 'Hello' }],
+  [
+    { type: 'section', section: 'parts/cta' },
+    { type: 'entries', collection: 'journal', count: 2 }
+  ],
+  [
+    { type: 'section', section: 'parts/missing' },
+    { type: 'entries', collection: 'journal', where: 'topics:places' },
+    { type: 'entries', collection: 'nowhere' }
+  ]
+];
+
+const BLOCKS_THAT_DO_NOT: ReadonlyArray<Schema.Json> = [
+  [{ type: 'hero' }],
+  [{ type: 'unknown' }],
+  [{ type: 'entries', collection: 'journal', count: 50 }],
+  [{ type: 'section', section: 'cta' }]
+];
 
 // Menus: links to journal entries (pages at /journal/:slug), to topics (no
 // pages, so left out), and addresses; then menus the model refuses.
@@ -108,6 +134,24 @@ const decodeMenu = Schema.decodeUnknownOption(
     })
   )
 );
+
+const Block = Schema.Struct({
+  type: Schema.String,
+  section: Schema.optional(Schema.String),
+  collection: Schema.optional(Schema.String),
+  count: Schema.optional(Schema.Number),
+  where: Schema.optional(Schema.String),
+  items: Schema.optional(
+    Schema.Array(
+      Schema.Struct({
+        collection: Schema.String,
+        data: Schema.Record(Schema.String, Schema.Json)
+      })
+    )
+  )
+});
+
+const decodeBlocks = Schema.decodeUnknownOption(Schema.Array(Block));
 
 const Placed = Schema.Struct({
   slug: Schema.String,
@@ -234,6 +278,7 @@ interface StructuredValues {
     readonly related: ReadonlyArray<string>;
     readonly topics: ReadonlyArray<string>;
     readonly nav: Schema.Json;
+    readonly content: Schema.Json;
   };
 }
 
@@ -392,10 +437,11 @@ class Tab {
     const { random } = this.#scenario.sim;
     const fits = random.int(2) === 0;
     const navFits = random.int(3) > 0;
+    const blocksFit = random.int(3) > 0;
     const [owners, ownersFit] = random.pick(OWNERS);
 
     return {
-      valid: fits && ownersFit && navFits,
+      valid: fits && ownersFit && navFits && blocksFit,
       data: {
         links: random.pick(fits ? LINKS_THAT_FIT : LINKS_THAT_DO_NOT),
         owners,
@@ -408,7 +454,8 @@ class Tab {
           ['places'],
           ['places', 'notes']
         ]),
-        nav: random.pick(navFits ? MENUS_THAT_FIT : MENUS_THAT_DO_NOT)
+        nav: random.pick(navFits ? MENUS_THAT_FIT : MENUS_THAT_DO_NOT),
+        content: random.pick(blocksFit ? BLOCKS_THAT_FIT : BLOCKS_THAT_DO_NOT)
       }
     };
   }
@@ -426,17 +473,12 @@ class Tab {
     if (answer.status !== 200) return undefined;
 
     const saved = read(Copy, this.#keep(answer));
-    const { links, owners, related, topics, nav } = saved.data;
+    // An empty list sent may be left out of the file.
+    const kept = Object.fromEntries(
+      Object.keys(values.data).map(key => [key, saved.data[key] ?? []])
+    );
 
-    if (
-      JSON.stringify({
-        links,
-        owners,
-        related,
-        topics: topics ?? [],
-        nav: nav ?? []
-      }) !== JSON.stringify(values.data)
-    )
+    if (JSON.stringify(kept) !== JSON.stringify(values.data))
       sim.fail(`list values came back changed: ${answer.text}`);
 
     return saved;
@@ -558,6 +600,56 @@ class Tab {
     }
   }
 
+  /**
+   * A published blocks field has no section blocks left: each became its
+   * section's blocks or went. A widget lists at most its count of its own
+   * collection's entries, and only those with its term.
+   */
+  #placed(slug: string, content: Schema.Json | undefined) {
+    const { sim } = this.#scenario;
+    const blocks = decodeBlocks(content ?? []);
+
+    if (Option.isNone(blocks)) {
+      sim.fail(
+        `${slug}'s blocks were served unreadable: ${JSON.stringify(content)}`
+      );
+
+      return;
+    }
+
+    for (const block of blocks.value) {
+      if (block.type === 'section')
+        sim.fail(
+          `${slug} was served a section block: ${JSON.stringify(block)}`
+        );
+
+      if (block.type === 'entries') this.#widget(slug, block);
+    }
+  }
+
+  #widget(slug: string, block: typeof Block.Type) {
+    const items = block.items ?? [];
+    const term =
+      block.where === 'topics:places' ? ['places', 'hills'] : undefined;
+    const wrong = items.filter(
+      item =>
+        item.collection !== block.collection ||
+        (term !== undefined &&
+          !(Array.isArray(item.data.topics) ? item.data.topics : []).some(
+            each => term.includes(String(each))
+          ))
+    );
+
+    if (
+      block.items === undefined ||
+      items.length > (block.count ?? 5) ||
+      wrong.length > 0
+    )
+      this.#scenario.sim.fail(
+        `${slug}'s widget was filled wrongly: ${JSON.stringify(block)}`
+      );
+  }
+
   async #expanded(slug: string) {
     const { sim } = this.#scenario;
     const shown = await this.#scenario.call(
@@ -570,6 +662,7 @@ class Tab {
     const { data, related } = read(Expanded, shown);
 
     this.#linked(slug, data.nav);
+    this.#placed(slug, data.content);
     const named = Array.isArray(data.related) ? data.related : [];
     const brought = (related?.related ?? []).map(each => each.slug);
 
@@ -1034,6 +1127,8 @@ export class Scenario {
         files: [
           { path: `${COLLECTION}/config.ts`, text: CONFIG },
           { path: 'topics/config.ts', text: TOPICS_CONFIG },
+          { path: 'parts/config.ts', text: PARTS_CONFIG },
+          { path: 'parts/cta.md', text: PART },
           ...Object.entries(TERMS).map(([term, parent]) => ({
             path: `topics/${term}.md`,
             text: `---\ntitle: ${term}\n${parent ? `parent: ${parent}\n` : ''}---\n`

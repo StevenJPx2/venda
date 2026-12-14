@@ -4,7 +4,7 @@
 // children (docs/plans/step-7-site-structure.md).
 import { menuEntryOf, type Json, type MenuItem } from '@venda/content';
 import { Effect, Option, Schema } from 'effect';
-import { modelOf } from './tables';
+import { fieldKeys } from './field-keys';
 
 /** The pages of published entries of `collection` by slug, in the read's language. */
 type PageFinder<X, R> = (
@@ -36,24 +36,6 @@ const itemsOf = (value: Json | undefined): ReadonlyArray<MenuItem> =>
 
 const flat = (items: ReadonlyArray<MenuItem>): ReadonlyArray<MenuItem> =>
   items.flatMap(item => [item, ...flat(item.children ?? [])]);
-
-/** Each collection's menu field keys, for the collections the entries are in. */
-const menuKeys = Effect.fnUntraced(function* (collections: Iterable<string>) {
-  const keys = new Map<string, ReadonlyArray<string>>();
-
-  for (const collection of new Set(collections)) {
-    const model = Option.getOrUndefined(yield* modelOf(collection));
-
-    keys.set(
-      collection,
-      Object.entries(model?.fields ?? {}).flatMap(([key, field]) =>
-        field.type === 'menu' ? [key] : []
-      )
-    );
-  }
-
-  return keys;
-});
 
 type Hrefs = ReadonlyMap<string, string | null>;
 
@@ -105,7 +87,10 @@ export const withMenus = Effect.fnUntraced(function* <E extends Placed, X, R>(
   entries: ReadonlyArray<E>,
   find: PageFinder<X, R>
 ) {
-  const keys = yield* menuKeys(entries.map(entry => entry.collection));
+  const keys = yield* fieldKeys(
+    entries.map(entry => entry.collection),
+    'menu'
+  );
   const menus = entries.flatMap(entry =>
     (keys.get(entry.collection) ?? []).flatMap(key => itemsOf(entry.data[key]))
   );

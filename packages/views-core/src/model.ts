@@ -8,7 +8,7 @@ import {
   type ModelInput
 } from '@venda/content';
 import type { ModelChange, ModelDocument } from '@venda/contract';
-import { Result } from 'effect';
+import { Result, Schema } from 'effect';
 
 export type FieldType = Field['type'];
 
@@ -19,7 +19,8 @@ export const KIND_ITEMS: { label: string; value: Kind }[] = [
   { label: 'Pages', value: 'pages' },
   { label: 'Single entry', value: 'single' },
   { label: 'Records', value: 'records' },
-  { label: 'Taxonomy (tags, categories)', value: 'taxonomy' }
+  { label: 'Taxonomy (tags, categories)', value: 'taxonomy' },
+  { label: 'Sections (reusable blocks)', value: 'sections' }
 ];
 
 export const TYPE_ITEMS: { label: string; value: FieldType }[] = [
@@ -43,10 +44,17 @@ export const TYPE_ITEMS: { label: string; value: FieldType }[] = [
   { label: 'JSON', value: 'json' },
   { label: 'Group of fields', value: 'group' },
   { label: 'List', value: 'list' },
-  { label: 'Menu', value: 'menu' }
+  { label: 'Menu', value: 'menu' },
+  { label: 'Blocks', value: 'blocks' }
 ];
 
-const NOT_INSIDE = new Set<FieldType>(['richtext', 'group', 'list', 'menu']);
+const NOT_INSIDE = new Set<FieldType>([
+  'richtext',
+  'group',
+  'list',
+  'menu',
+  'blocks'
+]);
 
 /** Types a group's field can have. */
 export const SUB_TYPE_ITEMS = TYPE_ITEMS.filter(
@@ -92,6 +100,13 @@ export interface FieldDraft {
   readonly of: FieldType;
   /** A group's fields, or the fields of a list's group. */
   readonly fields: ReadonlyArray<FieldDraft>;
+  /** A blocks field's types, as config.ts declares them. */
+  readonly blocks: ReadonlyArray<BlockDraft>;
+}
+
+export interface BlockDraft {
+  readonly type: string;
+  readonly block: Json;
 }
 
 export interface ModelDraft {
@@ -110,6 +125,8 @@ export interface ModelDraft {
 
 let nextId = 0;
 
+const toJson = Schema.decodeUnknownSync(Schema.Json);
+
 const limit = (value: number | undefined) =>
   value === undefined ? '' : String(value);
 
@@ -120,7 +137,14 @@ const settingsDraft = (field: Field) => ({
   options: 'options' in field ? field.options.join('\n') : '',
   to: 'to' in field ? field.to : '',
   many: 'many' in field && field.many === true,
-  fields: subDrafts(field)
+  fields: subDrafts(field),
+  blocks:
+    field.type === 'blocks'
+      ? Object.entries(field.blocks).map(([type, block]) => ({
+          type,
+          block: toJson(block)
+        }))
+      : []
 });
 
 function fieldDraft(key: string | null, field: Field): FieldDraft {
@@ -211,6 +235,12 @@ function settingsJson(field: FieldDraft, type: FieldType) {
         ? Object.fromEntries(
             field.fields.map(sub => [sub.key.trim(), fieldJson(sub)])
           )
+        : undefined
+    ],
+    [
+      'blocks',
+      type === 'blocks'
+        ? Object.fromEntries(field.blocks.map(each => [each.type, each.block]))
         : undefined
     ]
   ] as const;

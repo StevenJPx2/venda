@@ -2,7 +2,46 @@
 // its input follows (required, a select's choices, a number's or text's bounds,
 // a list's item and a group's fields).
 import { CollectionField } from '@venda/contract';
-import type { Field } from '@venda/content';
+import { WIDGET_MAX, type BlockType, type Field } from '@venda/content';
+
+// The blocks every blocks field takes (blocks.ts in @venda/content).
+const BUILT_IN = {
+  section: {
+    label: 'Section',
+    fields: {
+      section: {
+        type: 'text',
+        required: true,
+        help: 'The section to show here, like sections/footer-cta'
+      }
+    }
+  },
+  entries: {
+    label: 'Latest entries',
+    fields: {
+      collection: {
+        type: 'slug',
+        required: true,
+        help: 'The collection to list, like journal'
+      },
+      count: { type: 'number', min: 1, max: WIDGET_MAX },
+      where: {
+        type: 'text',
+        help: 'Only entries with a term, like topics:design'
+      }
+    }
+  }
+} satisfies Record<string, BlockType>;
+
+/** A blocks field's types as the admin offers them. */
+const blockKinds = (types: Readonly<Record<string, BlockType>>) =>
+  Object.entries({ ...types, ...BUILT_IN }).map(([type, block]) => ({
+    type,
+    label: block.label ?? type,
+    fields: Object.entries(block.fields).map(([key, each]) =>
+      collectionField(key, each)
+    )
+  }));
 
 /** The bounds a field's input enforces: a number's value, or a text's length. */
 function boundsOf(field: Field) {
@@ -32,5 +71,6 @@ export const collectionField = (key: string, field: Field): CollectionField =>
         ? Object.entries(field.fields).map(([sub, each]) =>
             collectionField(sub, each)
           )
-        : null
+        : null,
+    blocks: field.type === 'blocks' ? blockKinds(field.blocks) : null
   });

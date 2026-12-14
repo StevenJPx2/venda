@@ -59,9 +59,9 @@ Status: `[ ]` not started · `[~]` partial · `[x]` done.
 ### 4. Site structure
 - [x] Taxonomies (flat tags, hierarchical categories, custom taxonomies): the `taxonomy` kind, `?where=` on lists, terms created from the picker
 - [x] Navigation menus (nested, linking entries, terms or URLs): the `menu` field type, `href` on public reads, a menu editor
-- [ ] Widget areas and widgets
-- [ ] Sections (reusable content blocks)
-- [ ] Page layouts and a block library for page building
+- [x] Widget areas and widgets: the `entries` block, filled by public reads; a widget area is a section
+- [x] Sections (reusable content blocks): the `sections` kind, placed inline by public reads
+- [x] Page layouts and a block library for page building: the `blocks` field type, standard blocks, a blocks editor and `<VendaBlocks>`
 - [~] Site settings (title, logo, social links, custom settings): name, address and admin copy in `content/site.ts`, edited in Settings → General
 - [ ] Redirects manager
 - [ ] SEO: per-entry meta, Open Graph, canonical URLs, sitemap.xml, robots.txt

@@ -21,6 +21,21 @@ export interface VendaMenuItem {
   readonly children?: ReadonlyArray<VendaMenuItem>;
 }
 
+/** A block from a blocks field: its type, and its fields' values. */
+export interface VendaBlock {
+  readonly type: string;
+  readonly [field: string]: unknown;
+}
+
+/** A widget block of the latest entries of a collection, filled by the content API. */
+export interface VendaEntriesBlock {
+  readonly type: 'entries';
+  readonly collection: string;
+  readonly count?: number;
+  readonly where?: string;
+  readonly items: ReadonlyArray<VendaEntry>;
+}
+
 export interface VendaEntryOptions {
   /** Relation fields whose entries to fetch along, into `related` by field. */
   expand?: string[];

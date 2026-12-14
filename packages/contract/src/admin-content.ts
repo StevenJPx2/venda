@@ -17,6 +17,11 @@ export interface CollectionFieldJson {
   readonly many: boolean;
   readonly items: CollectionFieldJson | null;
   readonly fields: ReadonlyArray<CollectionFieldJson> | null;
+  readonly blocks: ReadonlyArray<{
+    readonly type: string;
+    readonly label: string;
+    readonly fields: ReadonlyArray<CollectionFieldJson>;
+  }> | null;
 }
 
 const nested = Schema.suspend(
@@ -44,7 +49,17 @@ export class CollectionField extends Schema.Class<CollectionField>(
   /** What a list repeats; its key is empty. */
   items: Schema.NullOr(nested),
   /** A group's fields. */
-  fields: Schema.NullOr(Schema.Array(nested))
+  fields: Schema.NullOr(Schema.Array(nested)),
+  /** A blocks field's types, the built-in section and entries last. */
+  blocks: Schema.NullOr(
+    Schema.Array(
+      Schema.Struct({
+        type: Schema.String,
+        label: Schema.String,
+        fields: Schema.Array(nested)
+      })
+    )
+  )
 }) {}
 
 export class CollectionSummary extends Schema.Class<CollectionSummary>(

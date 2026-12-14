@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, shallowRef } from 'vue';
+import BlockTypes from './BlockTypes.vue';
 import FieldList from './FieldList.vue';
 import {
   ITEM_TYPE_ITEMS,
@@ -201,6 +202,12 @@ function keepSub() {
       label="Several entries"
       description="Keeps a list of entries instead of one."
       @update:model-value="value => set({ many: value === true })"
+    />
+
+    <BlockTypes
+      v-if="field.type === 'blocks'"
+      :model-value="field.blocks"
+      @update:model-value="blocks => set({ blocks })"
     />
 
     <div v-if="shown === 'group'" class="grid gap-2">

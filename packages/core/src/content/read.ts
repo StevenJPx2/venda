@@ -15,6 +15,7 @@ import { DateTime, Effect, Option, Predicate, Schema } from 'effect';
 import { contentEntries } from './schema';
 import { Database } from '../database';
 import { bodyHtml } from './html';
+import { withBlocks } from './blocks';
 import { withMenus } from './menus';
 import { withPaths } from './paths';
 import { whereCondition } from './where';
@@ -78,6 +79,8 @@ interface ReadOptions {
   readonly locale?: string | undefined;
   /** `field:slug` pairs the entries must match (where.ts); lists only. */
   readonly where?: string | undefined;
+  /** A widget's own read, whose entries' widgets stay empty. */
+  readonly widget?: boolean;
 }
 
 interface Language {
@@ -231,15 +234,54 @@ const pagesOf =
       found => new Map([...found].map(([slug, entry]) => [slug, entry.path]))
     );
 
+const encodeEntry = Schema.encodeSync(PublicEntry);
+
+// What a list read needs, named so a widget's read inside a read can be typed.
+type ListServices =
+  | Effect.Services<ReturnType<typeof prepared>>
+  | Effect.Services<ReturnType<typeof placedBySlug>>
+  | Effect.Services<ReturnType<typeof whereCondition>>
+  | Effect.Services<ReturnType<typeof modelOf>>;
+
+/** A widget's entries: the collection's latest, as JSON; none when it cannot be read. */
+const widgetEntries = (
+  collection: string,
+  where: string | undefined,
+  locale: string | undefined
+): Effect.Effect<ReadonlyArray<Json>, never, ListServices> =>
+  listPublished(collection, { where, locale, widget: true }).pipe(
+    Effect.map(entries => entries.map(entry => encodeEntry(entry))),
+    Effect.orElseSucceed(() => [])
+  );
+
+/** How blocks read sections and widgets' entries, in `language`. */
+const blockReaders = (
+  language: Language | undefined,
+  now: string,
+  widgets: boolean
+) => ({
+  sections: (collection: string, slugs: ReadonlyArray<string>) =>
+    Effect.map(
+      placedBySlug(collection, slugs, language, now),
+      found => new Map([...found].map(([slug, entry]) => [slug, entry.data]))
+    ),
+  latest: widgets
+    ? (collection: string, where: string | undefined) =>
+        widgetEntries(collection, where, language?.locale)
+    : undefined
+});
+
 /** The entries as the API serves them, with `related` filled for each expansion. */
 const served = Effect.fnUntraced(function* (
   entries: ReadonlyArray<Related>,
   fields: ReadonlyArray<Expansion>,
   language: Language | undefined,
-  now: string
+  now: string,
+  widgets = true
 ) {
+  const linked = yield* withMenus(entries, pagesOf(language, now));
   const placed = yield* withPaths(
-    yield* withMenus(entries, pagesOf(language, now)),
+    yield* withBlocks(linked, blockReaders(language, now, widgets)),
     language?.fallback
   );
 
@@ -308,7 +350,8 @@ export const listPublished = Effect.fnUntraced(function* (
     yield* translated(collection, entries, language, now),
     fields,
     language,
-    now
+    now,
+    options.widget !== true
   );
 });
 

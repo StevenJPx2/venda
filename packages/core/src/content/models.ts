@@ -21,6 +21,7 @@ import {
   hasComments,
   printCollectionConfig,
   readCollectionDefinition,
+  STANDARD_BLOCKS,
   type Json,
   type ModelInput
 } from '@venda/content';
@@ -246,7 +247,17 @@ const STARTING_FIELDS: Record<NewCollection['kind'], Json> = {
   },
   single: {},
   records: {},
-  taxonomy: { title: { type: 'text', required: true, label: 'Name' } }
+  taxonomy: { title: { type: 'text', required: true, label: 'Name' } },
+  sections: {
+    title: { type: 'text', required: true },
+    blocks: {
+      type: 'blocks',
+      blocks: {
+        text: STANDARD_BLOCKS.text,
+        cta: STANDARD_BLOCKS.cta
+      }
+    }
+  }
 };
 
 const startingModel = (input: NewCollection): Json => ({

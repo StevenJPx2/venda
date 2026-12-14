@@ -59,3 +59,13 @@ const decodeJson = Schema.decodeUnknownOption(
 /** The value JSON text holds: null when blank, undefined when it is not JSON. */
 export const jsonValue = (text: string): FieldValue | null | undefined =>
   text.trim() === '' ? null : Option.getOrUndefined(decodeJson(text));
+
+/** The rows with the one at `from` moved to `to`. */
+export function moved<T>(rows: ReadonlyArray<T>, from: number, to: number) {
+  const next = [...rows];
+  const [row] = next.splice(from, 1);
+
+  if (row !== undefined) next.splice(to, 0, row);
+
+  return next;
+}

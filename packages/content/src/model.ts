@@ -1,6 +1,10 @@
 // A collection's model as `content/<collection>/config.ts` declares it.
 import { Result, Schema } from 'effect';
 
+// Blocks every blocks field takes: a section placed by name, and a list of
+// entries a public read fills (blocks.ts).
+export const BUILT_IN_BLOCKS = new Set(['section', 'entries']);
+
 const common = {
   label: Schema.optional(Schema.String),
   help: Schema.optional(Schema.String),
@@ -49,21 +53,43 @@ const GroupField = field('group', {
   fields: Schema.Record(Schema.String, Schema.Union(PLAIN))
 });
 
+// A repeating value, stored as a list; a list of groups is a repeater.
+const ListField = field('list', { of: Schema.Union([...PLAIN, GroupField]) });
+
+// A block type: its label in the admin and the fields each block of it has.
+const BlockType = Schema.Struct({
+  label: Schema.optional(Schema.String),
+  fields: Schema.Record(
+    Schema.String,
+    Schema.Union([...PLAIN, GroupField, ListField])
+  )
+});
+
 const FieldSchema = Schema.Union([
   ...PLAIN,
   // Stored as the file's body; a collection has at most one.
   field('richtext', {}),
   GroupField,
-  // A repeating value, stored as a list; a list of groups is a repeater.
-  field('list', { of: Schema.Union([...PLAIN, GroupField]) }),
+  ListField,
   // A tree of links to entries and addresses (menu.ts).
-  field('menu', {})
+  field('menu', {}),
+  // A list of blocks, each of a type declared here or built in (blocks.ts).
+  field('blocks', { blocks: Schema.Record(Schema.String, BlockType) })
 ]);
 
 export type Field = typeof FieldSchema.Type;
 
 /** A field inside a group, or a list's item. */
-export type SubField = Exclude<Field, { type: 'richtext' | 'list' | 'menu' }>;
+export type SubField = Exclude<
+  Field,
+  { type: 'richtext' | 'list' | 'menu' | 'blocks' }
+>;
+
+/** A field of a block. */
+export type BlockField = SubField | typeof ListField.Type;
+
+/** A block type a blocks field declares. */
+export type BlockType = typeof BlockType.Type;
 
 // A taxonomy's entries are terms; with a `parent` relation they nest.
 export const KINDS = [
@@ -71,7 +97,9 @@ export const KINDS = [
   'pages',
   'single',
   'records',
-  'taxonomy'
+  'taxonomy',
+  // Reusable blocks, placed by any blocks field (blocks.ts).
+  'sections'
 ] as const;
 
 /** A site path with `:slug` where the entry's slug goes, like `/journal/:slug`. */
@@ -158,6 +186,40 @@ function taxonomyProblem(
     : "A taxonomy's parent field must be a relation to one term of the same taxonomy";
 }
 
+const BLOCK_TYPE = /^[a-z][a-z0-9-]*$/;
+
+/** What is wrong with a blocks field's types, or a sections collection's lack of one. */
+function blocksProblem(input: typeof ModelInput.Type) {
+  if (input.kind === 'sections' && input.fields.blocks?.type !== 'blocks')
+    return 'A sections collection needs a blocks field named blocks';
+
+  for (const [key, field] of Object.entries(input.fields)) {
+    if (field.type !== 'blocks') continue;
+
+    const types = Object.entries(field.blocks);
+    const bad = types.find(
+      ([type]) => !BLOCK_TYPE.test(type) || BUILT_IN_BLOCKS.has(type)
+    );
+
+    if (bad !== undefined)
+      return `Block type "${key}.${bad[0]}" must be lowercase words joined by hyphens, and not section or entries`;
+
+    const badField = types
+      .flatMap(([type, block]) =>
+        Object.keys(block.fields).map(sub => `${type}.${sub}`)
+      )
+      .find(
+        path =>
+          !FIELD_KEY.test(path.split('.')[1] ?? '') || path.endsWith('.type')
+      );
+
+    if (badField !== undefined)
+      return `Block field "${key}.${badField}" must start with a lowercase letter, use only letters, digits and underscores, and not be type`;
+  }
+
+  return undefined;
+}
+
 /** A path needs :slug unless the collection has one entry. */
 const pathProblem = (input: typeof ModelInput.Type) =>
   input.path === undefined ||
@@ -205,7 +267,10 @@ export function resolveModel(
   if (titleField !== undefined && input.fields[titleField]?.type !== 'text')
     return Result.fail(`titleField "${titleField}" must name a text field`);
 
-  const problem = taxonomyProblem(input, titleField) ?? pathProblem(input);
+  const problem =
+    taxonomyProblem(input, titleField) ??
+    pathProblem(input) ??
+    blocksProblem(input);
 
   if (problem !== undefined) return Result.fail(problem);
 

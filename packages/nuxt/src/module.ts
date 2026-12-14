@@ -16,7 +16,9 @@ export interface ModulePublicRuntimeConfig {
 }
 
 export type {
+  VendaBlock,
   VendaCollectionOptions,
+  VendaEntriesBlock,
   VendaEntry,
   VendaEntryOptions,
   VendaMenuItem,
@@ -69,6 +71,10 @@ export default defineNuxtModule<ModuleOptions>({
       filePath: resolve('./runtime/components/VendaContent')
     });
     addImports({ name: 'mediaSrcset', from: '@venda/richtext' });
+    addComponent({
+      name: 'VendaBlocks',
+      filePath: resolve('./runtime/components/VendaBlocks')
+    });
     addComponent({
       name: 'VendaImage',
       filePath: resolve('./runtime/components/VendaImage')

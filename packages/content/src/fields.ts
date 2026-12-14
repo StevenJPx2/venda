@@ -1,7 +1,7 @@
 // The schema each field type's frontmatter value must match.
 import { Schema } from 'effect';
 import { MenuSchema } from './menu';
-import type { Field, SubField } from './model';
+import type { BlockField, BlockType, Field, SubField } from './model';
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -41,18 +41,60 @@ function number(field: Field & { type: 'number' }) {
   return Schema.Number.check(...checks);
 }
 
-/** A group's object: each sub-field's value under its key, required ones present. */
-function group(fields: Readonly<Record<string, SubField>>) {
-  const members: Record<string, Schema.Decoder<Schema.Json>> = {};
+/** Each field's value schema under its key; optional unless required. */
+function members(fields: Readonly<Record<string, BlockField>>) {
+  const each: Record<string, Schema.Decoder<Schema.Json>> = {};
 
   for (const [key, field] of Object.entries(fields)) {
-    const schema = valueSchema(field);
+    const schema =
+      field.type === 'list'
+        ? Schema.Array(valueSchema(field.of))
+        : valueSchema(field);
 
-    members[key] = field.required ? schema : Schema.optionalKey(schema);
+    each[key] = field.required ? schema : Schema.optionalKey(schema);
   }
 
-  return Schema.Struct(members);
+  return each;
 }
+
+/** A group's object: each sub-field's value under its key, required ones present. */
+const group = (fields: Readonly<Record<string, SubField>>) =>
+  Schema.Struct(members(fields));
+
+const SECTION = /^[a-z0-9]+(?:-[a-z0-9]+)*\/[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+/** Entries a widget lists at most. */
+export const WIDGET_MAX = 20;
+
+// Blocks every blocks field takes, as BUILT_IN_BLOCKS in model.ts names them.
+const BUILT_IN = [
+  Schema.Struct({
+    type: Schema.Literal('section'),
+    section: pattern(SECTION, 'a section, like sections/footer-cta')
+  }),
+  Schema.Struct({
+    type: Schema.Literal('entries'),
+    collection: pattern(SLUG, 'a collection, like journal'),
+    count: Schema.optionalKey(
+      Schema.Int.check(
+        Schema.isGreaterThanOrEqualTo(1),
+        Schema.isLessThanOrEqualTo(WIDGET_MAX)
+      )
+    ),
+    where: Schema.optionalKey(Schema.String)
+  })
+];
+
+/** A blocks field's list: each block one of its types, or a built-in one. */
+const blocks = (types: Readonly<Record<string, BlockType>>) =>
+  Schema.Array(
+    Schema.Union([
+      ...Object.entries(types).map(([type, block]) =>
+        Schema.Struct({ type: Schema.Literal(type), ...members(block.fields) })
+      ),
+      ...BUILT_IN
+    ])
+  );
 
 type Configured =
   'text' | 'textarea' | 'number' | 'select' | 'multiselect' | 'relation';
@@ -107,6 +149,8 @@ export function fieldSchema(
       return Schema.Array(valueSchema(field.of));
     case 'menu':
       return MenuSchema;
+    case 'blocks':
+      return blocks(field.blocks);
     default:
       return valueSchema(field);
   }
