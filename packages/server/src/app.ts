@@ -15,6 +15,7 @@ import { mediaStoreLayer, type MediaMount } from './media-store';
 import { mediaResponse } from './media-serve';
 import { siteFileResponse } from './site-files';
 import { readCache, type ReadsMount } from './read-cache';
+import { withStorage } from './storage';
 import { fetchRemoteFiles } from './remote-files';
 import { migrate, type MigrationFiles, readMigrations } from './migrations';
 import type { Target } from './target';
@@ -51,11 +52,16 @@ const COMMENTS_PREFLIGHT = {
 
 async function build(
   target: Target,
-  mounts: Mounts,
+  hosted: Mounts,
   env: RawEnv
 ): Promise<VendaApp> {
-  const { VENDA_VERSION, VENDA_OWNER_EMAIL, VENDA_OWNER_PASSWORD } =
-    decodeServerEnv(env);
+  const {
+    VENDA_VERSION,
+    VENDA_OWNER_EMAIL,
+    VENDA_OWNER_PASSWORD,
+    VENDA_STORAGE
+  } = decodeServerEnv(env);
+  const mounts = withStorage(hosted, VENDA_STORAGE);
   const owner = Layer.succeed(Owner, {
     email: VENDA_OWNER_EMAIL,
     password: Redacted.make(VENDA_OWNER_PASSWORD)

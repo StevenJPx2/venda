@@ -281,7 +281,10 @@ export class World {
     const env = {
       VENDA_VERSION: '9.9.9',
       VENDA_OWNER_EMAIL: OWNER.email,
-      VENDA_OWNER_PASSWORD: OWNER.password
+      VENDA_OWNER_PASSWORD: OWNER.password,
+      // Half the seeds name the reads store in VENDA_STORAGE, as an install may.
+      VENDA_STORAGE:
+        seed % 2 === 0 ? '{"reads":{"driver":"memory"}}' : undefined
     };
     // Reading the migration files is the app's own disk work.
     const files = {
