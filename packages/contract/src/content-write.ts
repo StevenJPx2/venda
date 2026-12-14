@@ -94,6 +94,31 @@ const errors = [
   SlugTaken
 ] as const;
 
+/** One version of an entry's file, newest first in its history. */
+export class EntryRevision extends Schema.Class<EntryRevision>(
+  'venda/EntryRevision'
+)({
+  id: Schema.Int,
+  message: Schema.String,
+  authorName: Schema.String,
+  createdAt: Schema.String,
+  /** The file was removed (trashed or unpublished away) in this version. */
+  removed: Schema.Boolean
+}) {}
+
+/** An entry as one version of its file had it, read with today's model. */
+export class EntryVersion extends Schema.Class<EntryVersion>(
+  'venda/EntryVersion'
+)({
+  id: Schema.Int,
+  createdAt: Schema.String,
+  authorName: Schema.String,
+  draft: Schema.Boolean,
+  publishedAt: Schema.NullOr(Schema.String),
+  unpublishAt: Schema.NullOr(Schema.String),
+  data: Schema.Record(Schema.String, Schema.Json)
+}) {}
+
 /** The site's settings file as the admin edits it, with the SHA it was read at. */
 export class SiteDocument extends Schema.Class<SiteDocument>(
   'venda/SiteDocument'
@@ -163,6 +188,20 @@ export class ContentWriteApi extends HttpApiGroup.make('contentWrite')
     HttpApiEndpoint.get('copy', `${base}/copy`, {
       params: EntryRef,
       success: WorkingCopy,
+      error: errors
+    }),
+    // The entry file's versions, 100 at a time, before `before` when given.
+    HttpApiEndpoint.get('history', `${base}/history`, {
+      params: EntryRef,
+      query: { before: Schema.optional(Schema.NumberFromString) },
+      success: Schema.Array(EntryRevision),
+      error: errors
+    }),
+    // One version's fields; restoring it is saving them into the copy.
+    HttpApiEndpoint.get('version', `${base}/version`, {
+      params: EntryRef,
+      query: { id: Schema.NumberFromString },
+      success: EntryVersion,
       error: errors
     }),
     HttpApiEndpoint.post('preview', `${base}/preview`, {

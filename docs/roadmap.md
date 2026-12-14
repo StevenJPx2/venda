@@ -48,7 +48,7 @@ Status: `[ ]` not started · `[~]` partial · `[x]` done.
 ### 3. Content lifecycle
 - [x] Draft / published status (`draft: true` in the file; future `publishedAt` stays hidden)
 - [x] Draft edits that leave the live version untouched until published (working copy + published file)
-- [ ] Revisions with field comparison and restore (git history plus saves between publishes)
+- [x] Revisions with field comparison and restore: the History panel lists every version of the entry's file, shows the fields that differ from the copy, and restores them into it
 - [x] Scheduled publishing: a future `publishedAt`, and `unpublishAt` takes it off the site on a date (the Unpublish panel in the editor)
 - [x] Preview links for unpublished content, opened on the site
 - [x] Trash / soft delete, restore; a daily Nitro task empties what has been in the trash for 30 days, and administrators can empty it now

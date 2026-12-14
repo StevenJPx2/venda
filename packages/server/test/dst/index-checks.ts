@@ -295,6 +295,50 @@ export class IndexChecks {
     });
   }
 
+  /**
+   * Whether an entry's version, as the history serves it, is revision `id`
+   * of its file read with a model the collection had between the marks.
+   */
+  version(
+    entry: { readonly collection: string; readonly slug: string },
+    id: number,
+    data: Schema.Json,
+    from: number,
+    to: number
+  ): boolean {
+    const [row] = versionRows(
+      this.#db
+        .prepare(
+          'SELECT id, sha, text FROM content_revisions WHERE id = ? AND path IN (?, ?)'
+        )
+        .all(
+          id,
+          `${entry.collection}/${entry.slug}.md`,
+          `${entry.collection}/${entry.slug}.mdx`
+        )
+    );
+
+    if (!row?.sha || row.text === null) return false;
+
+    const { sha, text } = row;
+
+    return this.#modelsBetween(`${entry.collection}/config.ts`, from, to).some(
+      model => {
+        const read = this.#expected.entry(
+          model,
+          `${entry.collection}/${entry.slug}.md`,
+          sha,
+          text
+        );
+
+        return (
+          read !== null &&
+          canonical(stored(read.data)) === canonical(stored(data))
+        );
+      }
+    );
+  }
+
   /** The latest revision's id: reads between two marks saw the files as they were then. */
   mark(): number {
     return markRows(

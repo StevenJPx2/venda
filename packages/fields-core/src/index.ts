@@ -33,6 +33,11 @@ export default {
       load: () => import('./UnpublishPanel.vue')
     },
     {
+      id: 'venda.history',
+      label: 'History',
+      load: () => import('./HistoryPanel.vue')
+    },
+    {
       id: 'venda.references',
       label: 'Referenced by',
       load: () => import('./ReferencesPanel.vue')

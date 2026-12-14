@@ -227,6 +227,10 @@ const Trash = Schema.Struct({
     })
   )
 });
+const History = Schema.Array(
+  Schema.Struct({ id: Schema.Number, removed: Schema.Boolean })
+);
+const Version = Schema.Struct({ data: Schema.Json });
 const Joined = Schema.Struct({ id: Schema.String });
 const Invited = Schema.Struct({ token: Schema.String });
 const Token = Schema.Struct({ secret: Schema.String });
@@ -409,7 +413,7 @@ class Tab {
     const { random } = this.#scenario.sim;
     const slug = random.pick(this.#scenario.slugs);
     const copy = this.#copies.get(slug);
-    const choice = random.int(15);
+    const choice = random.int(16);
 
     if (copy === undefined || choice === 0)
       this.#keep(await this.#call(`${entry(slug)}/copy`));
@@ -420,20 +424,65 @@ class Tab {
   }
 
   async #more(choice: number, slug: string, copy: Copy) {
-    if (choice === 7) await this.#restore();
-    else if (choice === 9) await this.#search(slug);
-    else if (choice === 10) await this.#preview(copy);
-    else if (choice === 11) await this.#media(slug);
-    else if (choice === 12 && copy) await this.#structured(copy);
-    else if (choice === 13) await this.#relations(slug);
-    else if (choice === 14) await this.#languages();
-    else
-      this.#keep(
-        await this.#call(`/admin/collections/${COLLECTION}/entries`, 'POST', {
-          slug,
-          data: { title: `New ${slug}` }
-        })
-      );
+    const actions = new Map<number, () => Promise<void>>([
+      [7, () => this.#restore()],
+      [9, () => this.#search(slug)],
+      [10, () => this.#preview(copy)],
+      [11, () => this.#media(slug)],
+      [12, () => this.#structured(copy)],
+      [13, () => this.#relations(slug)],
+      [14, () => this.#languages()],
+      [15, () => this.#history(slug)]
+    ]);
+
+    await (actions.get(choice) ?? (() => this.#create(slug)))();
+  }
+
+  async #create(slug: string) {
+    this.#keep(
+      await this.#call(`/admin/collections/${COLLECTION}/entries`, 'POST', {
+        slug,
+        data: { title: `New ${slug}` }
+      })
+    );
+  }
+
+  /**
+   * An entry's history lists its file's versions newest first, and one of
+   * them is that version read with the model of the moment.
+   */
+  async #history(slug: string) {
+    const { sim } = this.#scenario;
+    const listed = await this.#call(`${entry(slug)}/history`);
+
+    if (listed.status !== 200) return;
+
+    const versions = read(History, listed);
+
+    for (const [index, each] of versions.entries())
+      if (index > 0 && each.id >= versions[index - 1]!.id)
+        sim.fail(`${slug}'s history is out of order: ${listed.text}`);
+
+    const kept = versions.filter(each => !each.removed);
+
+    if (kept.length === 0) return;
+
+    const { id } = sim.random.pick(kept);
+    const from = this.#scenario.checks.index.mark();
+    const answer = await this.#call(`${entry(slug)}/version?id=${id}`);
+    const to = this.#scenario.checks.index.mark();
+
+    if (
+      answer.status === 200 &&
+      !this.#scenario.checks.index.version(
+        { collection: COLLECTION, slug },
+        id,
+        read(Version, answer).data,
+        from,
+        to
+      )
+    )
+      sim.fail(`${slug}'s version ${id} came back as ${answer.text}`);
   }
 
   async #save(copy: Copy, action: number) {

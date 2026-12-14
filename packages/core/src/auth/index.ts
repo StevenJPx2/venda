@@ -34,7 +34,7 @@ export {
 
 export { ownsToken, type OwnsToken } from './proofs/owns-token';
 
-export { canEditEntry } from './proofs/can-edit-entry';
+export { canEditEntry, type CanEditEntry } from './proofs/can-edit-entry';
 
 export { canCreateEntry } from './proofs/can-create-entry';
 
