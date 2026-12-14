@@ -20,7 +20,7 @@ const ROLES = ['editor', 'author', 'contributor'];
 const TOPICS_CONFIG = `export default defineCollection({ name: 'Topics', kind: 'taxonomy', fields: { title: { type: 'text', required: true }, parent: { type: 'relation', to: 'topics' } } });`;
 const TERMS = { places: '', hills: 'places', notes: '' } as const;
 
-const CONFIG = `export default defineCollection({ name: 'Journal', kind: 'posts', path: '/journal/:slug', fields: { topics: { type: 'relation', to: 'topics', many: true }, title: { type: 'text', required: true }, body: { type: 'richtext' }, links: { type: 'list', of: { type: 'group', fields: { label: { type: 'text', required: true }, slug: { type: 'slug' }, tone: { type: 'color' } } } }, owners: { type: 'list', of: { type: 'email' } }, related: { type: 'relation', to: 'journal', many: true }, nav: { type: 'menu' }, seo: { type: 'seo' }, content: { type: 'blocks', blocks: { hero: { fields: { heading: { type: 'text', required: true } } } } } } });`;
+const CONFIG = `export default defineCollection({ name: 'Journal', kind: 'posts', path: '/journal/:slug', comments: true, fields: { topics: { type: 'relation', to: 'topics', many: true }, title: { type: 'text', required: true }, body: { type: 'richtext' }, links: { type: 'list', of: { type: 'group', fields: { label: { type: 'text', required: true }, slug: { type: 'slug' }, tone: { type: 'color' } } } }, owners: { type: 'list', of: { type: 'email' } }, related: { type: 'relation', to: 'journal', many: true }, nav: { type: 'menu' }, seo: { type: 'seo' }, content: { type: 'blocks', blocks: { hero: { fields: { heading: { type: 'text', required: true } } } } } } });`;
 
 // Sections: parts/cta holds a hero, and a section of its own, which is not
 // placed again.
@@ -231,6 +231,10 @@ const History = Schema.Array(
   Schema.Struct({ id: Schema.Number, removed: Schema.Boolean })
 );
 const Version = Schema.Struct({ data: Schema.Json });
+const Shown = Schema.Array(Schema.Struct({ id: Schema.Number }));
+const Moderated = Schema.Array(
+  Schema.Struct({ id: Schema.Number, status: Schema.String })
+);
 const Joined = Schema.Struct({ id: Schema.String });
 const Invited = Schema.Struct({ token: Schema.String });
 const Token = Schema.Struct({ secret: Schema.String });
@@ -1232,6 +1236,8 @@ export class Scenario {
   readonly #modelers: number;
   #secret = '';
   readonly #disabled = new Set<string>();
+  // Comments the owner set approved at some point.
+  readonly #approved = new Set<number>();
 
   constructor(world: World, checks: Checks) {
     const { random } = world.sim;
@@ -1412,6 +1418,9 @@ export class Scenario {
       this.#repeat(action => this.#admin(owner, action))
     );
     this.sim.spawn('reader', () => this.#repeat(() => this.#reader()));
+    this.sim.spawn('commenter', () =>
+      this.#repeat(action => this.#comments(owner, action))
+    );
 
     for (let modeler = 0; modeler < this.#modelers; modeler++)
       this.sim.spawn(`modeler${modeler}`, () =>
@@ -1729,6 +1738,72 @@ export class Scenario {
         }))
       }
     });
+  }
+
+  /**
+   * Readers post comments, the owner moderates them, and a site shows an
+   * entry's: only ones the owner approved at some point, never another.
+   */
+  async #comments(owner: string, action: number) {
+    const choice = this.sim.random.int(10);
+    const slug = this.sim.random.pick(this.slugs);
+    const path = `/content/${COLLECTION}/${slug}/comments`;
+
+    if (choice < 5) {
+      const name = this.sim.random.chance(0.8) ? `Reader ${action}` : '';
+      const body = `Comment ${action}`;
+
+      // Some fill in the hidden field, as bots do; theirs are dropped.
+      await this.call([202, 400, 404, 429], path, {
+        method: 'POST',
+        ip: `10.0.0.${this.sim.random.int(4)}`,
+        body: this.sim.random.pick([
+          { name, body },
+          { name, body },
+          { name, body, website: 'spam.test' }
+        ])
+      });
+    } else if (choice < 8) await this.#moderate(owner);
+    else {
+      const shown = await this.call([200, 404], path);
+
+      if (shown.status !== 200) return;
+
+      for (const comment of read(Shown, shown))
+        if (!this.#approved.has(comment.id))
+          this.sim.fail(
+            `a site was shown comment ${comment.id}, never approved`
+          );
+    }
+  }
+
+  /** The owner approves, marks as spam or deletes a comment waiting or approved. */
+  async #moderate(owner: string) {
+    const status = this.sim.random.pick(['pending', 'approved']);
+    const listed = await this.call([200], `/admin/comments?status=${status}`, {
+      cookie: owner
+    });
+    const waiting = read(Moderated, listed);
+
+    for (const comment of waiting)
+      if (comment.status !== status)
+        this.sim.fail(`/admin/comments?status=${status} listed ${listed.text}`);
+
+    if (waiting.length === 0) return;
+
+    const { id } = this.sim.random.pick(waiting);
+    const next = this.sim.random.pick(['approved', 'spam', 'delete']);
+
+    // Counted before the answer: a read may see the change as soon as it lands.
+    if (next === 'approved') this.#approved.add(id);
+
+    await this.call(
+      [200, 204, 404],
+      `/admin/comments/${id}`,
+      next === 'delete'
+        ? { method: 'DELETE', cookie: owner }
+        : { method: 'POST', cookie: owner, body: { status: next } }
+    );
   }
 
   /** A site reading published content: only what was published, ever. */

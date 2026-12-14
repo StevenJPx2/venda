@@ -122,6 +122,7 @@ export interface ModelDraft {
   readonly editor: string;
   readonly previewUrl: string;
   readonly path: string;
+  readonly comments: boolean;
   readonly fields: ReadonlyArray<FieldDraft>;
 }
 
@@ -195,6 +196,7 @@ const draftOf = (document: ModelDocument): Result.Result<ModelDraft, string> =>
     editor: input.editor ?? '',
     previewUrl: input.previewUrl ?? '',
     path: input.path ?? '',
+    comments: input.comments === true,
     fields: Object.entries(input.fields).map(([key, field]) =>
       fieldDraft(key, field)
     )
@@ -275,6 +277,7 @@ export const modelJson = (draft: ModelDraft) =>
     ['titleField', trimmed(draft.titleField)],
     ['previewUrl', trimmed(draft.previewUrl)],
     ['path', trimmed(draft.path)],
+    ['comments', draft.comments || undefined],
     [
       'fields',
       Object.fromEntries(

@@ -45,6 +45,17 @@ export default {
       nav: { label: 'Search', icon: 'i-lucide-search' }
     },
     {
+      id: 'content.comments',
+      path: 'comments',
+      title: 'Comments',
+      section: 'content',
+      access: 'signed-in',
+      load: () => import('./CommentsView.vue'),
+      description:
+        "Readers' comments, each waiting for an administrator or editor to approve it.",
+      nav: { label: 'Comments', icon: 'i-lucide-message-square' }
+    },
+    {
       id: 'content.trash',
       path: 'trash',
       title: 'Trash',

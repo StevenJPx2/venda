@@ -9,6 +9,8 @@ import {
 import type { AsyncData, NuxtError } from 'nuxt/app';
 import type {
   VendaCollectionOptions,
+  VendaComment,
+  VendaNewComment,
   VendaEntry,
   VendaEntryOptions,
   VendaReference,
@@ -222,4 +224,31 @@ export function useVendaSeo(
 
     return { link: href ? [{ rel: 'canonical', href }] : [] };
   });
+}
+
+/**
+ * An entry's approved comments, oldest first, and `post` for a reader's new
+ * one, which waits for approval in the admin. Comments are open on published
+ * entries of collections whose model has `comments: true`.
+ */
+export function useVendaComments(
+  collection: MaybeRefOrGetter<string>,
+  slug: MaybeRefOrGetter<string>
+): {
+  comments: AsyncData<VendaComment[], NuxtError<unknown> | undefined>;
+  post: (comment: VendaNewComment) => Promise<{ status: 'pending' }>;
+} {
+  const apiBase = useApiBase();
+  const url = () =>
+    `${contentUrl(apiBase, toValue(collection), toValue(slug))}/comments`;
+  const comments = useAsyncData(
+    () => `venda:comments:${toValue(collection)}/${toValue(slug)}`,
+    () => $fetch<VendaComment[]>(url()),
+    { default: () => [] }
+  );
+
+  const post = (comment: VendaNewComment) =>
+    $fetch<{ status: 'pending' }>(url(), { method: 'POST', body: comment });
+
+  return { comments, post };
 }

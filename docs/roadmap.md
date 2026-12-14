@@ -54,7 +54,7 @@ Status: `[ ]` not started · `[~]` partial · `[x]` done.
 - [x] Trash / soft delete, restore; a daily Nitro task empties what has been in the trash for 30 days, and administrators can empty it now
 - [x] Search across collections
 - [x] Bylines / multiple authors per entry: a `relation` with `many: true` to an authors collection
-- [ ] Comments with moderation
+- [x] Comments with moderation: `comments: true` on a model, readers post through the public API, administrators and editors approve them under Content → Comments, `useVendaComments()` in `@venda/nuxt`
 
 ### 4. Site structure
 - [x] Taxonomies (flat tags, hierarchical categories, custom taxonomies): the `taxonomy` kind, `?where=` on lists, terms created from the picker

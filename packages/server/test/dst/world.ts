@@ -44,6 +44,23 @@ export interface Answer {
   readonly etag: string | null;
 }
 
+/** The request's headers, from the call's cookie, range, token and address. */
+function headersOf(call: Call) {
+  const headers = new Headers({ host: 'venda.test' });
+  const values = [
+    ['cookie', call.cookie],
+    ['range', call.range],
+    ['if-none-match', call.ifNoneMatch],
+    ['authorization', call.bearer && `Bearer ${call.bearer}`],
+    ['cf-connecting-ip', call.ip]
+  ] as const;
+
+  for (const [header, value] of values)
+    if (value !== undefined) headers.set(header, value);
+
+  return headers;
+}
+
 export interface Call {
   readonly method?: string;
   readonly body?: Schema.Json;
@@ -55,6 +72,8 @@ export interface Call {
   /** An If-None-Match header: the ETag a cache holds. */
   readonly ifNoneMatch?: string;
   readonly bearer?: string;
+  /** The reader's address, as Cloudflare passes it on. */
+  readonly ip?: string;
 }
 
 /** An answer's JSON body, checked against what the contract promises. */
@@ -347,15 +366,8 @@ export class World {
     call: Call = {}
   ): Promise<Answer> {
     const method = call.method ?? 'GET';
-    const headers = new Headers({ host: 'venda.test' });
+    const headers = headersOf(call);
     const init: RequestInit = { method, headers };
-
-    if (call.cookie !== undefined) headers.set('cookie', call.cookie);
-    if (call.range !== undefined) headers.set('range', call.range);
-    if (call.ifNoneMatch !== undefined)
-      headers.set('if-none-match', call.ifNoneMatch);
-    if (call.bearer !== undefined)
-      headers.set('authorization', `Bearer ${call.bearer}`);
 
     if (call.body !== undefined) {
       headers.set('content-type', 'application/json');

@@ -28,6 +28,8 @@ export type {
   VendaEntryOptions,
   VendaMenuItem,
   VendaReference,
+  VendaComment,
+  VendaNewComment,
   VendaSeo,
   VendaSite
 } from './runtime/types';
@@ -70,7 +72,8 @@ export default defineNuxtModule<ModuleOptions>({
         'useVendaEntry',
         'useVendaPreview',
         'useVendaSite',
-        'useVendaSeo'
+        'useVendaSeo',
+        'useVendaComments'
       ].map(name => ({
         name,
         from: composables

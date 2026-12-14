@@ -5,6 +5,7 @@ export default defineCollection({
   description: 'Notes on building Venda, newest first.',
   kind: 'posts',
   path: '/journal/:slug',
+  comments: true,
   fields: {
     cover: { type: 'image' },
     title: { type: 'text', required: true, max: 80 },

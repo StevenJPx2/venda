@@ -1,6 +1,7 @@
 import { HttpApi, OpenApi } from 'effect/http-api';
 import { AdminContentApi } from './admin-content';
 import { AuthApi, InvitationsApi, TokensApi, UsersApi } from './auth';
+import { CommentModerationApi, CommentsApi } from './comments';
 import { ContentApi } from './content';
 import { ContentFilesApi } from './content-files';
 import { ContentWriteApi } from './content-write';
@@ -24,6 +25,8 @@ export * from './models';
 export * from './media';
 
 export * from './redirects';
+
+export * from './comments';
 
 export {
   CannotExpand,
@@ -49,6 +52,8 @@ export { HealthStatus, SystemApi } from './system';
 export class VendaApi extends HttpApi.make('venda')
   .add(SystemApi)
   .add(ContentApi)
+  .add(CommentsApi)
+  .add(CommentModerationApi)
   .add(AuthApi)
   .add(UsersApi)
   .add(InvitationsApi)

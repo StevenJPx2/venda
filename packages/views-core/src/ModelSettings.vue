@@ -97,6 +97,13 @@ function chooseKind(value: string) {
     />
   </UFormField>
 
+  <USwitch
+    :model-value="draft.comments"
+    label="Comments"
+    description="Readers may comment on published entries; each waits in Comments for approval."
+    @update:model-value="value => set({ comments: value === true })"
+  />
+
   <div class="grid gap-4 sm:grid-cols-2">
     <UFormField label="Kind">
       <USelect

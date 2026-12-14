@@ -92,6 +92,14 @@ Venda's media addresses take `?w=` (and `h`, `format`, `q`) and give a resized c
 - With `venda: { redirects: true }`, page requests whose path is in Settings → Redirects are sent on (301 unless the redirect says). The list is read at most once a minute.
 - Without Nuxt: `GET /api/redirects` lists them, and `GET /api/redirects/match?path=/old` gives the one for a path, or 404.
 
+### Comments
+
+- A collection takes comments with `comments: true` in its model (or the Comments switch in its settings).
+- `useVendaComments(collection, slug)` gives `comments` (the entry's approved ones, as `useAsyncData` does) and `post({ name, email, body })`.
+- A new comment waits in the admin's Comments page until an administrator or editor approves it.
+- Leave a hidden `website` field in your form and send it along: bots fill it in, and their comments are dropped.
+- An address may post 5 comments in 10 minutes.
+
 ### SEO
 
 - An `seo` field (`seo: { type: 'seo' }`) keeps a title, description, image, canonical address and noindex; its input in the admin shows a search result preview.

@@ -36,6 +36,11 @@ export { ownsToken, type OwnsToken } from './proofs/owns-token';
 
 export { canEditEntry, type CanEditEntry } from './proofs/can-edit-entry';
 
+export {
+  canModerateComments,
+  type CanModerateComments
+} from './proofs/can-moderate-comments';
+
 export { canCreateEntry } from './proofs/can-create-entry';
 
 export { canPublishEntry } from './proofs/can-publish-entry';

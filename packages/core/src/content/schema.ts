@@ -153,3 +153,29 @@ export const contentPreviews = sqliteTable(
   },
   table => [index('content_previews_expiry').on(table.expiresAt)]
 );
+
+// Readers' comments on entries; only approved ones are public.
+export const contentComments = sqliteTable(
+  'content_comments',
+  {
+    id: integer().primaryKey({ autoIncrement: true }),
+    collection: text().notNull(),
+    slug: text().notNull(),
+    name: text().notNull(),
+    email: text(),
+    body: text().notNull(),
+    status: text({ enum: ['pending', 'approved', 'spam'] })
+      .notNull()
+      .default('pending'),
+    createdAt: text('created_at').notNull()
+  },
+  table => [
+    index('content_comments_entry').on(
+      table.collection,
+      table.slug,
+      table.status,
+      table.id
+    ),
+    index('content_comments_status').on(table.status, table.id)
+  ]
+);

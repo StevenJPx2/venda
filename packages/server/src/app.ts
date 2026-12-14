@@ -37,6 +37,14 @@ export interface VendaApp {
 const PUBLIC_CACHE = 'public, max-age=60';
 // The public reads: published content and the site's settings.
 const PUBLIC_READ = /^\/api\/(content\/|site$)/;
+// Sites post readers' comments from the browser, so they get a preflight.
+const COMMENTS = /^\/api\/content\/[^/]+\/[^/]+\/comments$/;
+const COMMENTS_PREFLIGHT = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Methods': 'GET, POST',
+  'Access-Control-Allow-Headers': 'Content-Type',
+  'Access-Control-Max-Age': '86400'
+};
 
 async function build(
   target: Target,
@@ -81,6 +89,12 @@ async function build(
       );
 
       if (served) return served;
+
+      if (
+        request.method === 'OPTIONS' &&
+        COMMENTS.test(new URL(request.url).pathname)
+      )
+        return new Response(null, { status: 204, headers: COMMENTS_PREFLIGHT });
 
       const file = await siteFileResponse(request, effect =>
         runtime.runPromise(effect)

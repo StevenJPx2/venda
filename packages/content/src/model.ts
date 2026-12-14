@@ -132,6 +132,8 @@ const ModelInput = Schema.Struct({
       })
     )
   ),
+  // Readers may comment on published entries; editors approve each first.
+  comments: Schema.optional(Schema.Boolean),
   fields: Schema.Record(Schema.String, FieldSchema)
 });
 

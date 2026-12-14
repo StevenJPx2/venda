@@ -21,6 +21,14 @@ export { setEntryVisibility, trashEntry, restoreEntry } from './lifecycle';
 
 export { listTrash } from './trash-read';
 
+export {
+  deleteComment,
+  listComments,
+  listPublicComments,
+  postComment,
+  setCommentStatus
+} from './comments';
+
 export { emptyTrash, purgeOldTrash, TRASH_DAYS } from './trash-purge';
 
 export { getRedirect, getRedirects, getSite, siteSettings } from './site';

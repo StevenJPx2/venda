@@ -28,6 +28,22 @@ export interface VendaMenuItem {
   readonly children?: ReadonlyArray<VendaMenuItem>;
 }
 
+/** An approved comment on an entry. */
+export interface VendaComment {
+  readonly id: number;
+  readonly name: string;
+  readonly body: string;
+  readonly createdAt: string;
+}
+
+/** A reader's new comment; `website` is a field to hide, which bots fill in. */
+export interface VendaNewComment {
+  readonly name: string;
+  readonly email?: string;
+  readonly body: string;
+  readonly website?: string;
+}
+
 /** An seo field's value: what search engines and shared links show. */
 export interface VendaSeo {
   readonly title?: string;
