@@ -16,6 +16,7 @@ import type { CanEditEntry } from '../auth/proofs/can-edit-entry';
 import { Database } from '../database';
 import { contentEntries, contentPreviews, contentWork } from './schema';
 import { bodyHtml } from './html';
+import { withPaths } from './paths';
 import { dataFrom } from './work-read';
 
 const LIFETIME = Duration.hours(1);
@@ -74,10 +75,15 @@ export const readPreview = (token: string) =>
     if (file === undefined) return yield* new PreviewNotFound();
 
     const data = dataFrom(file.dataJson);
+    const [entry] = yield* withPaths(
+      [{ collection: link.collection, slug: link.slug }],
+      undefined
+    );
 
     return new PublicEntry({
       collection: link.collection,
       slug: link.slug,
+      path: entry?.path ?? null,
       publishedAt: file.publishedAt,
       data,
       html: bodyHtml(data)

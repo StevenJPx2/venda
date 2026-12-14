@@ -13,7 +13,7 @@ import { indexedEntry, visibleEntries } from './admin';
 import {
   published,
   requireCollection,
-  toPublicEntry,
+  toPublicEntries,
   untranslated
 } from './read';
 import { contentCollections, contentEntries } from './schema';
@@ -90,11 +90,10 @@ export const listReferences = Effect.fnUntraced(function* (
     and(published(pointer.collection, now), untranslated)
   );
 
-  return yield* Effect.forEach(rows, ({ key, row }) =>
-    Effect.map(
-      toPublicEntry(row),
-      entry => new EntryReference({ field: key, entry })
-    )
+  const entries = yield* toPublicEntries(rows.map(({ row }) => row));
+
+  return entries.map(
+    (entry, at) => new EntryReference({ field: rows[at]?.key ?? '', entry })
   );
 });
 

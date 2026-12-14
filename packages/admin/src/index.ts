@@ -4,6 +4,7 @@ export {
   chooseField,
   forKind,
   fieldLabel,
+  slugOf,
   listed,
   registerPlugins,
   resolvePage,

@@ -19,20 +19,27 @@ export function contentUrl(
 }
 
 /** The query that asks for related entries and a language, or neither. */
+const whereText = (where: Record<string, string> | undefined) =>
+  Object.entries(where ?? {})
+    .map(([field, slug]) => `${field}:${slug}`)
+    .join(',');
+
 export const entryQuery = ({
   expand,
-  locale
+  locale,
+  where
 }: VendaEntryOptions): Record<string, string> =>
   Object.fromEntries(
     [
       ['expand', expand?.join(',') ?? ''],
-      ['locale', locale ?? '']
+      ['locale', locale ?? ''],
+      ['where', whereText(where)]
     ].filter(([, value]) => value)
   );
 
 /** The part of a cache key that the entry options change. */
-export const optionsKey = ({ expand, locale }: VendaEntryOptions) =>
-  `${expand?.join(',') ?? ''}:${locale ?? ''}`;
+export const optionsKey = ({ expand, locale, where }: VendaEntryOptions) =>
+  `${expand?.join(',') ?? ''}:${locale ?? ''}:${whereText(where)}`;
 
 function compare(a: unknown, b: unknown): number {
   if (a === b) return 0;

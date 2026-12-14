@@ -1,0 +1,77 @@
+# Step 7: site structure
+
+Roadmap step 7: taxonomies, menus, widgets, sections, page building, site
+settings, redirects, SEO and theming hooks. Everything stays a file in the
+content folder: no new kind of storage. Five slices, each shipped with its
+API, admin screens, `@venda/nuxt` support and DST checks.
+
+## Slice 16: page addresses and taxonomies
+
+- A collection's `path` says where its entries live on the site: `/journal/:slug`,
+  or `/` for a single. Public entries carry `path` (null without one); a
+  translation's path starts with its locale (`/fr/journal/hello`). Menus, the
+  sitemap and canonical URLs use it. Settings → Collections edits it.
+- A new kind, `taxonomy`: its entries are terms (a text title, and any other
+  fields). A taxonomy is hierarchical when it has a `parent` relation to itself,
+  so categories nest and tags do not. Entries use terms through `relation`
+  fields, as they use any collection.
+- `?where=topics:design` on public lists: entries whose relation field holds
+  that term, or for a hierarchical taxonomy that term or one inside it.
+  Several `where`s all apply.
+- Terms translate like any entry (`design.fr`), which finishes step 5's i18n.
+- Admin: a relation to a taxonomy can create a missing term from the picker,
+  published at once; a taxonomy's table shows each term's parent.
+
+## Slice 17: menus
+
+- A `menu` field type: a tree of items, each `{ label, to }` where `to` is an
+  entry (`journal/hello`) or an address, with `children` up to three levels.
+  Menus live in any collection; the try site keeps `main` and `footer` in a
+  single, Navigation.
+- Public reads add `href` to each item: the entry's `path` in the asked
+  locale, or the address. An item for an unpublished entry or one without a
+  path is left out.
+- Admin: a menu editor with add, remove, move, indent and outdent, and the
+  entry picker.
+
+## Slice 18: page building, sections and widgets
+
+- A `blocks` field type: a list of blocks, each of a type the field declares
+  with its own fields (`blocks: { hero: { label, fields } }`), stored as
+  `{ type, ...values }`. Block fields are the types a list's group takes. (No
+  rich text inside blocks yet: the file has one body.)
+- The model editor offers a library of standard blocks to add: hero, text,
+  image, gallery, call to action, quote.
+- A new kind, `sections`: reusable blocks. Any blocks field can place a section
+  (`{ type: 'section', section: 'footer-cta' }`); public reads put the section's
+  blocks inline.
+- Widgets are blocks a public read fills: `entries` (a collection's latest, by
+  count and `where`) gets its `items`. A widget area is a section a site
+  places by name, like `sidebar`.
+- Admin: a blocks editor (add by type, edit, move, remove). `@venda/nuxt` gets
+  `<VendaBlocks :blocks :components>`.
+
+## Slice 19: site settings, redirects and theming
+
+- `site.ts` adds `description`, `logo` (a media address), `social` (links) and
+  `theme` (`accent` colour, `mode`: light, dark or system), all in
+  Settings → General and on `GET /site`. Custom settings are a `single`
+  collection, as before.
+- Redirects in `redirects.ts`: `{ from, to, status }`, exact paths or a
+  `/*` prefix. Settings → Redirects edits them; `GET /redirects` lists them
+  and `GET /redirects/match?path=` finds one. `@venda/nuxt` applies them when
+  `redirects: true`.
+- Theming hooks: `useVendaSite()` in `@venda/nuxt`, which also sets
+  `--venda-accent` and `data-venda-mode` on the page.
+
+## Slice 20: SEO
+
+- A collection with `seo: true` keeps `seo` in each entry: title, description,
+  image, canonical and noindex. An SEO panel in the editor edits it, with a
+  search result preview.
+- `GET /sitemap.xml`: published entries of collections with a `path`, with
+  their last change and their translations as alternates; noindex ones left out.
+- `GET /robots.txt`: from `site.ts`'s `robots` (everything allowed by default),
+  naming the sitemap.
+- `@venda/nuxt`: `useVendaSeo(entry)` sets the title, description, Open Graph
+  and canonical tags.

@@ -10,7 +10,8 @@ const RANK: Record<Kind, number> = {
   posts: 0,
   pages: 1,
   single: 2,
-  records: 3
+  records: 3,
+  taxonomy: 4
 };
 
 // The heading each group shows in the sidebar.
@@ -18,14 +19,16 @@ const GROUP: Record<Kind, string> = {
   posts: 'Writing',
   pages: 'Writing',
   single: 'Site',
-  records: 'Data'
+  records: 'Data',
+  taxonomy: 'Data'
 };
 
 export const KIND_ICON: Record<Kind, string> = {
   posts: 'i-lucide-pen-line',
   pages: 'i-lucide-file-text',
   single: 'i-lucide-file',
-  records: 'i-lucide-table-2'
+  records: 'i-lucide-table-2',
+  taxonomy: 'i-lucide-tags'
 };
 
 /**

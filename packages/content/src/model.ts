@@ -63,7 +63,17 @@ export type Field = typeof FieldSchema.Type;
 /** A field inside a group, or a list's item. */
 export type SubField = Exclude<Field, { type: 'richtext' | 'list' }>;
 
-export const KINDS = ['posts', 'pages', 'single', 'records'] as const;
+// A taxonomy's entries are terms; with a `parent` relation they nest.
+export const KINDS = [
+  'posts',
+  'pages',
+  'single',
+  'records',
+  'taxonomy'
+] as const;
+
+/** A site path with `:slug` where the entry's slug goes, like `/journal/:slug`. */
+const PATH_PATTERN = /^\/[\w\-./:]*$/;
 
 const ModelInput = Schema.Struct({
   name: Schema.NonEmptyString,
@@ -82,6 +92,14 @@ const ModelInput = Schema.Struct({
   editor: Schema.optional(Schema.NonEmptyString),
   titleField: Schema.optional(Schema.String),
   previewUrl: Schema.optional(Schema.String),
+  // Where the collection's entries live on the site (docs/plans/step-7-site-structure.md).
+  path: Schema.optional(
+    Schema.String.check(
+      Schema.isPattern(PATH_PATTERN, {
+        expected: 'a path starting with /, like /journal/:slug'
+      })
+    )
+  ),
   fields: Schema.Record(Schema.String, FieldSchema)
 });
 
@@ -119,6 +137,32 @@ function subFieldProblem(key: string, field: Field | undefined) {
     ? undefined
     : `Field key "${key}.${bad}" must start with a lowercase letter and use only letters, digits and underscores`;
 }
+
+/** What a taxonomy lacks: a title for its terms, and a parent that names one term. */
+function taxonomyProblem(
+  input: typeof ModelInput.Type,
+  titleField: string | undefined
+) {
+  if (input.kind !== 'taxonomy') return undefined;
+
+  if (titleField === undefined)
+    return "A taxonomy needs a text title field: its terms' names";
+
+  const parent = input.fields.parent;
+  const nests = parent?.type === 'relation' && parent.many !== true;
+
+  return parent === undefined || nests
+    ? undefined
+    : "A taxonomy's parent field must be a relation to one term of the same taxonomy";
+}
+
+/** A path needs :slug unless the collection has one entry. */
+const pathProblem = (input: typeof ModelInput.Type) =>
+  input.path === undefined ||
+  input.kind === 'single' ||
+  input.path.includes(':slug')
+    ? undefined
+    : `path "${input.path}" needs :slug where the entry's slug goes`;
 
 /** Rules that span fields, applied after the shapes decode. */
 export function resolveModel(
@@ -158,6 +202,10 @@ export function resolveModel(
 
   if (titleField !== undefined && input.fields[titleField]?.type !== 'text')
     return Result.fail(`titleField "${titleField}" must name a text field`);
+
+  const problem = taxonomyProblem(input, titleField) ?? pathProblem(input);
+
+  if (problem !== undefined) return Result.fail(problem);
 
   if (
     (input.kind === 'posts' || input.kind === 'pages') &&

@@ -59,6 +59,7 @@ export const listCollections = <U>(_access: CanBrowseContent<U>) =>
         titleField: model.titleField ?? null,
         bodyField: model.bodyField ?? null,
         previewUrl: model.previewUrl ?? null,
+        path: model.path ?? null,
         fields: Object.entries(model.fields).map(([key, field]) =>
           collectionField(key, field)
         )

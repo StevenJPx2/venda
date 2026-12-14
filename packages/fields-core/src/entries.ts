@@ -46,5 +46,18 @@ export function useEntryTitles() {
     titles.value = next;
   }
 
-  return { admin, titles, titleOf, placeOf, loadCollections, remember };
+  /** Whether entries of `collection` are terms, which a picker may create. */
+  const isTaxonomy = (collection: string | undefined) =>
+    collection !== undefined &&
+    collections.value.get(collection)?.kind === 'taxonomy';
+
+  return {
+    admin,
+    titles,
+    titleOf,
+    placeOf,
+    loadCollections,
+    remember,
+    isTaxonomy
+  };
 }

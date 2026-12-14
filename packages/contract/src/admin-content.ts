@@ -1,7 +1,7 @@
 import { Schema } from 'effect';
 import { HttpApiEndpoint, HttpApiGroup } from 'effect/http-api';
 import { Authentication } from './auth';
-import { CollectionNotFound, EntryNotFound } from './content';
+import { COLLECTION_KINDS, CollectionNotFound, EntryNotFound } from './content';
 
 /** A field as JSON carries it; a list's item and a group's fields nest. */
 export interface CollectionFieldJson {
@@ -54,7 +54,7 @@ export class CollectionSummary extends Schema.Class<CollectionSummary>(
   name: Schema.String,
   /** The collection's own description from its config.ts, if it has one. */
   description: Schema.NullOr(Schema.String),
-  kind: Schema.Literals(['posts', 'pages', 'single', 'records']),
+  kind: Schema.Literals(COLLECTION_KINDS),
   /** Admin plugins the collection names instead of its kind's defaults. */
   view: Schema.NullOr(Schema.String),
   editor: Schema.NullOr(Schema.String),
@@ -62,6 +62,8 @@ export class CollectionSummary extends Schema.Class<CollectionSummary>(
   bodyField: Schema.NullOr(Schema.String),
   /** The site's address for a preview, with {slug} and {token} in it. */
   previewUrl: Schema.NullOr(Schema.String),
+  /** Where its entries live on the site, with :slug; null for none. */
+  path: Schema.NullOr(Schema.String),
   /** The model's fields in config.ts order. */
   fields: Schema.Array(CollectionField)
 }) {}

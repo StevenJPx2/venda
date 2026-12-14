@@ -233,14 +233,26 @@ export const saveModel = <A>(
     return new ModelChange({ sha: written[0]?.sha ?? null, ...summary });
   });
 
-/** The model a new collection starts with: posts and pages need a title and a body. */
+// What each kind needs from the start: posts and pages a title and a body, a
+// taxonomy its terms' names.
+const STARTING_FIELDS: Record<NewCollection['kind'], Json> = {
+  posts: {
+    title: { type: 'text', required: true },
+    body: { type: 'richtext' }
+  },
+  pages: {
+    title: { type: 'text', required: true },
+    body: { type: 'richtext' }
+  },
+  single: {},
+  records: {},
+  taxonomy: { title: { type: 'text', required: true, label: 'Name' } }
+};
+
 const startingModel = (input: NewCollection): Json => ({
   name: input.name.trim(),
   kind: input.kind,
-  fields:
-    input.kind === 'posts' || input.kind === 'pages'
-      ? { title: { type: 'text', required: true }, body: { type: 'richtext' } }
-      : {}
+  fields: STARTING_FIELDS[input.kind]
 });
 
 export const createModel = <A>(

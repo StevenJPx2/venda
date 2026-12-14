@@ -64,14 +64,3 @@ export function rowStatus(entry: Pick<IndexedEntry, 'state' | 'copy'>) {
 
   return { state: entry.state, label: stateLabel(entry.state) };
 }
-
-/** The slug a title suggests: lowercase words joined by hyphens, accents dropped. */
-export const slugOf = (title: string) =>
-  title
-    .normalize('NFKD')
-    .replaceAll(/\p{Mark}/gu, '')
-    .toLowerCase()
-    .replaceAll(/[^a-z0-9]+/g, '-')
-    .replaceAll(/^-+|-+$/g, '')
-    .slice(0, 80)
-    .replace(/-+$/, '');

@@ -1,10 +1,9 @@
 <script setup lang="ts">
-import { useAdmin, useAdminAction } from '@venda/admin';
+import { slugOf, useAdmin, useAdminAction } from '@venda/admin';
 import type { CollectionSummary } from '@venda/contract';
 import { computed, shallowRef, watch } from 'vue';
 import DialogFooter from './DialogFooter.vue';
 import { entryPath } from './entries';
-import { slugOf } from './text';
 
 // Starts an entry: a title (when the model has one) suggests its slug, which
 // can be changed until the slug is edited by hand. It opens in its editor as

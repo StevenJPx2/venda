@@ -74,6 +74,18 @@ function chooseKind(value: string) {
   </UFormField>
 
   <UFormField
+    label="Page address"
+    help="Where an entry lives on the site, with :slug for its slug, like /journal/:slug (or / for a single). Menus, the sitemap and canonical links use it."
+  >
+    <UInput
+      :model-value="draft.path"
+      placeholder="/journal/:slug"
+      class="w-full font-mono"
+      @update:model-value="value => set({ path: String(value) })"
+    />
+  </UFormField>
+
+  <UFormField
     label="Preview address"
     help="Where the site shows an entry's saved edits, with {slug} and {token} in it, like https://example.com/blog/{slug}?preview={token}. Blank: no Preview button."
   >

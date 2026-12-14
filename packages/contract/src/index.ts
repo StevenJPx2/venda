@@ -25,6 +25,9 @@ export * from './media';
 
 export {
   CannotExpand,
+  CannotFilter,
+  COLLECTION_KINDS,
+  type CollectionKind,
   CollectionNotFound,
   ContentApi,
   EntryNotFound,

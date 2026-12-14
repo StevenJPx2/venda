@@ -4,12 +4,14 @@ export default defineCollection({
   name: 'Journal',
   description: 'Notes on building Venda, newest first.',
   kind: 'posts',
+  path: '/journal/:slug',
   fields: {
     cover: { type: 'image' },
     title: { type: 'text', required: true, max: 80 },
     excerpt: { type: 'textarea', max: 200 },
     tags: { type: 'tags' },
     mood: { type: 'select', options: ['calm', 'curious', 'tired'] },
+    topics: { type: 'relation', to: 'topics', many: true },
     authors: {
       type: 'relation',
       to: 'authors',

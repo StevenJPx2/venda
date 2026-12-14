@@ -42,7 +42,7 @@ Status: `[ ]` not started · `[~]` partial · `[x]` done.
 - [x] More field types: slug, email, color, multiselect, file, list (a repeater when it holds a group) and group; blocks move to page building (section 4)
 - [x] Relations/references between collections (e.g. post → author), both directions: `many` for lists, `?expand=` and `/references` on the public API, an entry picker and a Referenced by panel in the admin
 - [x] Singletons (single-entry collections such as a home page): the `single` kind opens straight into its one entry, created and edited in the admin
-- [~] Internationalization: `locales` in site.ts, translations as `<slug>.<locale>.md` with their own lifecycle, `?locale=` on the public API, a language menu in the admin (translated taxonomies wait for taxonomies)
+- [x] Internationalization: `locales` in site.ts, translations as `<slug>.<locale>.md` with their own lifecycle, `?locale=` on the public API, a language menu in the admin; terms translate like any entry
 - [x] TypeScript type generation (`venda types`, from the content folder's `config.ts` files: every field type, each collection's relations, and the site's locales)
 
 ### 3. Content lifecycle
@@ -57,7 +57,7 @@ Status: `[ ]` not started · `[~]` partial · `[x]` done.
 - [ ] Comments with moderation
 
 ### 4. Site structure
-- [ ] Taxonomies (flat tags, hierarchical categories, custom taxonomies)
+- [x] Taxonomies (flat tags, hierarchical categories, custom taxonomies): the `taxonomy` kind, `?where=` on lists, terms created from the picker
 - [ ] Navigation menus (nested, linking entries, terms or URLs)
 - [ ] Widget areas and widgets
 - [ ] Sections (reusable content blocks)

@@ -1,9 +1,8 @@
 <script setup lang="ts">
-import { useAdmin, useAdminAction } from '@venda/admin';
+import { slugOf, useAdmin, useAdminAction } from '@venda/admin';
 import { shallowRef, watch } from 'vue';
 import DialogFooter from './DialogFooter.vue';
 import { KIND_ITEMS, picked, type Kind } from './model';
-import { slugOf } from './text';
 
 // Adds a collection: its name suggests the folder, until the folder is typed.
 // Posts and pages start with a title and a body; it opens in the model editor.

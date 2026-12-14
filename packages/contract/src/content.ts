@@ -1,9 +1,23 @@
 import { Schema } from 'effect';
 import { HttpApiEndpoint, HttpApiGroup } from 'effect/http-api';
 
+/** What a collection holds; the admin picks its screens by kind. */
+export const COLLECTION_KINDS = [
+  'posts',
+  'pages',
+  'single',
+  'records',
+  'taxonomy'
+] as const;
+
+export type CollectionKind = (typeof COLLECTION_KINDS)[number];
+
 const entryFields = {
   collection: Schema.String,
   slug: Schema.String,
+  // The entry's page on the site, from its collection's `path`, with the
+  // locale first for a translation; null when the collection has no path.
+  path: Schema.NullOr(Schema.String),
   // The file's `publishedAt`, in UTC; null when the file has none.
   publishedAt: Schema.NullOr(Schema.String),
   // Field values by key; the rich-text field holds its document.
@@ -78,6 +92,16 @@ export class CannotExpand extends Schema.TaggedError<CannotExpand>()(
   { httpApiStatus: 400 }
 ) {}
 
+/** `?where` named a field that is not a relation, or no term. */
+export class CannotFilter extends Schema.TaggedError<CannotFilter>()(
+  'CannotFilter',
+  {
+    collection: Schema.String,
+    where: Schema.String
+  },
+  { httpApiStatus: 400 }
+) {}
+
 /** `?locale` named a language the site does not list in site.ts. */
 export class UnknownLocale extends Schema.TaggedError<UnknownLocale>()(
   'UnknownLocale',
@@ -99,7 +123,10 @@ const query = {
   expand: Schema.optional(Schema.String),
   // A locale from site.ts: each entry in that language where it has a
   // published translation, related entries too.
-  locale: Schema.optional(Schema.String)
+  locale: Schema.optional(Schema.String),
+  // `field:slug` pairs, comma-separated: entries whose relation field holds
+  // that slug (or, in a nested taxonomy, a term inside it). Lists only.
+  where: Schema.optional(Schema.String)
 };
 
 export class ContentApi extends HttpApiGroup.make('content').add(
@@ -109,7 +136,7 @@ export class ContentApi extends HttpApiGroup.make('content').add(
     params: { collection },
     query,
     success: Schema.Array(PublicEntry),
-    error: [CollectionNotFound, CannotExpand, UnknownLocale]
+    error: [CollectionNotFound, CannotExpand, CannotFilter, UnknownLocale]
   }),
   HttpApiEndpoint.get('get', '/content/:collection/:slug', {
     params: { collection, slug: Schema.String },

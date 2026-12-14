@@ -18,7 +18,8 @@ export const KIND_ITEMS: { label: string; value: Kind }[] = [
   { label: 'Posts', value: 'posts' },
   { label: 'Pages', value: 'pages' },
   { label: 'Single entry', value: 'single' },
-  { label: 'Records', value: 'records' }
+  { label: 'Records', value: 'records' },
+  { label: 'Taxonomy (tags, categories)', value: 'taxonomy' }
 ];
 
 export const TYPE_ITEMS: { label: string; value: FieldType }[] = [
@@ -102,6 +103,7 @@ export interface ModelDraft {
   readonly view: string;
   readonly editor: string;
   readonly previewUrl: string;
+  readonly path: string;
   readonly fields: ReadonlyArray<FieldDraft>;
 }
 
@@ -165,6 +167,7 @@ const draftOf = (document: ModelDocument): Result.Result<ModelDraft, string> =>
     view: input.view ?? '',
     editor: input.editor ?? '',
     previewUrl: input.previewUrl ?? '',
+    path: input.path ?? '',
     fields: Object.entries(input.fields).map(([key, field]) =>
       fieldDraft(key, field)
     )
@@ -238,6 +241,7 @@ export const modelJson = (draft: ModelDraft) =>
     ['editor', trimmed(draft.editor)],
     ['titleField', trimmed(draft.titleField)],
     ['previewUrl', trimmed(draft.previewUrl)],
+    ['path', trimmed(draft.path)],
     [
       'fields',
       Object.fromEntries(

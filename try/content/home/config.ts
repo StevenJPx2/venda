@@ -4,6 +4,7 @@ export default defineCollection({
   name: 'Home',
   description: 'The front page: one entry, edited as a form.',
   kind: 'single',
+  path: '/',
   titleField: 'headline',
   fields: {
     headline: { type: 'text', required: true, max: 80 },

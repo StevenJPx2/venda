@@ -7,7 +7,7 @@ export const duplicate: AdminAction = {
   id: 'venda.duplicate',
   label: 'Duplicate',
   icon: 'i-lucide-copy',
-  kinds: ['posts', 'pages', 'records'],
+  kinds: ['posts', 'pages', 'records', 'taxonomy'],
   run: async ({ admin, collection, slug, data }) => {
     const copy = await admin.request(
       admin.api.contentWrite.create({

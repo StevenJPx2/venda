@@ -15,6 +15,8 @@ import { DateTime, Effect, Option, Predicate, Schema } from 'effect';
 import { contentEntries } from './schema';
 import { Database } from '../database';
 import { bodyHtml } from './html';
+import { withPaths } from './paths';
+import { whereCondition } from './where';
 import { siteSettings } from './site';
 import { hasCollection, modelOf } from './tables';
 
@@ -33,14 +35,22 @@ const relatedEntry = Effect.fnUntraced(function* (
   return {
     collection: row.collection,
     slug: row.slug,
+    path: null,
     publishedAt: row.publishedAt,
     data,
     html: bodyHtml(data)
   } satisfies Related;
 });
 
-export const toPublicEntry = (row: typeof contentEntries.$inferSelect) =>
-  Effect.map(relatedEntry(row), entry => new PublicEntry(entry));
+/** Rows as public entries, each with its path. */
+export const toPublicEntries = Effect.fnUntraced(function* (
+  rows: ReadonlyArray<typeof contentEntries.$inferSelect>
+) {
+  const entries = yield* Effect.forEach(rows, relatedEntry);
+  const placed = yield* withPaths(entries, undefined);
+
+  return placed.map(entry => new PublicEntry(entry));
+});
 
 // Not a draft, and not dated in the future.
 export const published = (collection: string, now: string) =>
@@ -65,6 +75,8 @@ interface ReadOptions {
   /** Relation fields to fill `related` for, comma-separated. */
   readonly expand?: string | undefined;
   readonly locale?: string | undefined;
+  /** `field:slug` pairs the entries must match (where.ts); lists only. */
+  readonly where?: string | undefined;
 }
 
 interface Language {
@@ -191,11 +203,9 @@ const relatedBySlug = Effect.fnUntraced(function* (
     entries.flatMap(entry => slugsOf(entry.data[field.key])),
     now
   );
-  const inLanguage = yield* translated(
-    field.to,
-    [...found.values()],
-    language,
-    now
+  const inLanguage = yield* withPaths(
+    yield* translated(field.to, [...found.values()], language, now),
+    language?.fallback
   );
 
   return new Map(inLanguage.map(entry => [entry.slug, entry]));
@@ -208,13 +218,15 @@ const served = Effect.fnUntraced(function* (
   language: Language | undefined,
   now: string
 ) {
-  if (fields.length === 0) return entries.map(entry => new PublicEntry(entry));
+  const placed = yield* withPaths(entries, language?.fallback);
+
+  if (fields.length === 0) return placed.map(entry => new PublicEntry(entry));
 
   const found = yield* Effect.forEach(fields, field =>
     relatedBySlug(entries, field, language, now)
   );
 
-  return entries.map(
+  return placed.map(
     entry =>
       new PublicEntry({
         ...entry,
@@ -259,7 +271,13 @@ export const listPublished = Effect.fnUntraced(function* (
   const rows = yield* db
     .select()
     .from(contentEntries)
-    .where(and(published(collection, now), untranslated))
+    .where(
+      and(
+        published(collection, now),
+        untranslated,
+        yield* whereCondition(collection, options.where)
+      )
+    )
     .orderBy(...newestFirst);
   const entries = yield* Effect.forEach(rows, relatedEntry);
 
@@ -298,5 +316,8 @@ export const getPublished = Effect.fnUntraced(function* (
   );
   const [entry] = yield* served(entries, fields, language, now);
 
-  return entry ?? (yield* toPublicEntry(row));
+  if (entry === undefined)
+    return yield* new EntryNotFound({ collection, slug });
+
+  return entry;
 });

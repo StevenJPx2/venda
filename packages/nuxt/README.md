@@ -79,6 +79,12 @@ Venda's media addresses take `?w=` (and `h`, `format`, `q`) and give a resized c
 <VendaImage :src="post.data.cover" :alt="post.data.title" sizes="(min-width: 64rem) 50vw, 100vw" />
 ```
 
+### Taxonomies and pages
+
+- A taxonomy is a collection of terms (`kind: 'taxonomy'`); a `parent` relation nests them.
+- `useVendaCollection('journal', { where: { topics: 'design' } })` lists entries with that term, or a term inside it.
+- Each entry has `path`, its page on the site from the collection's `path` (like `/journal/:slug`), with the locale first for a translation.
+
 ### Related entries
 
 A `relation` field keeps slugs. Ask for the entries themselves with `expand`; they arrive in `related`, by field, in the field's order. Unpublished ones are left out.

@@ -20,6 +20,11 @@ export interface VendaEntryOptions {
    * has one (related entries too), and `locale` says which language came.
    */
   locale?: string;
+  /**
+   * Lists only: entries whose relation field holds a slug, by field, like
+   * `{ topics: 'design' }`. In a nested taxonomy, terms inside it count too.
+   */
+  where?: Record<string, string>;
 }
 
 export interface VendaCollectionOptions<TData> extends VendaEntryOptions {

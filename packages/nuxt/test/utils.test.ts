@@ -8,7 +8,14 @@ import {
 } from '../src/runtime/utils';
 
 function entry(slug: string, data: Record<string, unknown>): VendaEntry {
-  return { collection: 'c', slug, publishedAt: null, data, html: null };
+  return {
+    collection: 'c',
+    slug,
+    path: null,
+    publishedAt: null,
+    data,
+    html: null
+  };
 }
 
 describe('contentUrl', () => {

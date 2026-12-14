@@ -1,5 +1,6 @@
 ---
 title: Write path
+topics: [building]
 publishedAt: 2026-10-11T09:00:00Z
 ---
 

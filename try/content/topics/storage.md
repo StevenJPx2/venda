@@ -1,0 +1,4 @@
+---
+title: Storage
+parent: building
+---

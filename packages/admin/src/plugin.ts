@@ -1,5 +1,6 @@
 import type {
   CollectionField,
+  CollectionKind,
   CollectionSummary,
   IndexedEntry,
   Role
@@ -46,7 +47,7 @@ export interface AdminPage {
   };
 }
 
-export type CollectionKind = 'posts' | 'pages' | 'single' | 'records';
+export type { CollectionKind };
 
 /** A part of the content screens a plugin contributes for collections. */
 export interface CollectionSlot {
@@ -186,6 +187,17 @@ export const forKind = <
   items: ReadonlyArray<T>,
   kind: CollectionKind
 ) => items.filter(item => item.kinds?.includes(kind) ?? true);
+
+/** The slug a title suggests: lowercase words joined by hyphens, accents dropped. */
+export const slugOf = (title: string) =>
+  title
+    .normalize('NFKD')
+    .replaceAll(/\p{Mark}/gu, '')
+    .toLowerCase()
+    .replaceAll(/[^a-z0-9]+/g, '-')
+    .replaceAll(/^-+|-+$/g, '')
+    .slice(0, 80)
+    .replace(/-+$/, '');
 
 /** A field's label as config.ts gives it, or its key with a capital. */
 export const fieldLabel = (field: Pick<CollectionField, 'key' | 'label'>) =>

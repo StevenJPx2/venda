@@ -1,16 +1,24 @@
 <script setup lang="ts">
+import { slugOf } from '@venda/admin';
+import { EntryRef } from '@venda/contract';
+import { Schema } from 'effect';
 import { computed, onMounted, onUnmounted, shallowRef, watch } from 'vue';
 import { useEntryTitles } from './entries';
 import { tagsOf, textOf, type FieldProps } from './values';
 
 // An entry of the collection the relation points to, or with `many`, several:
 // found by searching that collection and shown by title. A slug that names no
-// entry any more still shows, so it can be removed.
+// entry any more still shows, so it can be removed. In a taxonomy, a term not
+// there yet can be created, and is published at once.
 const props = defineProps<FieldProps>();
 const emit = defineEmits<{
   'update:modelValue': [value: string | string[] | null];
 }>();
-const { admin, titles, loadCollections, remember } = useEntryTitles();
+const { admin, titles, loadCollections, remember, isTaxonomy } =
+  useEntryTitles();
+const creatable = computed(
+  () => !props.readonly && isTaxonomy(props.field.to ?? undefined)
+);
 
 const SEARCH_PAUSE_MS = 200;
 const search = shallowRef('');
@@ -68,6 +76,42 @@ const chooseMany = (value: ReadonlyArray<string>) =>
 
 const chooseOne = (value: string | null | undefined) =>
   emit('update:modelValue', value || null);
+
+/** Publishes a new term in `collection`. */
+async function addTerm(collection: string, slug: string, title: string) {
+  const copy = await admin.request(
+    admin.api.contentWrite.create({
+      params: { collection },
+      payload: { slug, data: { title: title.trim() } }
+    })
+  );
+
+  await admin.request(
+    admin.api.contentWrite.publish({
+      params: Schema.decodeUnknownSync(EntryRef)({ collection, slug }),
+      payload: { revision: copy.revision }
+    })
+  );
+}
+
+const choose = (slug: string) =>
+  props.field.many ? chooseMany([...chosen.value, slug]) : chooseOne(slug);
+
+/** A new term named `title`, published, then chosen. */
+async function create(title: string) {
+  const collection = props.field.to ?? '';
+  const slug = slugOf(title);
+
+  await addTerm(collection, slug, title).then(
+    async () => {
+      await find(title);
+      choose(slug);
+    },
+    () => {
+      failed.value = `Could not add "${title}" to ${collection}.`;
+    }
+  );
+}
 </script>
 
 <template>
@@ -80,10 +124,12 @@ const chooseOne = (value: string | null | undefined) =>
       value-key="value"
       multiple
       ignore-filter
+      :create-item="creatable ? 'always' : false"
       :disabled="readonly"
       placeholder="Choose entries"
       class="w-full"
       @update:model-value="chooseMany"
+      @create="create"
     />
 
     <USelectMenu
@@ -93,10 +139,12 @@ const chooseOne = (value: string | null | undefined) =>
       :items="items"
       value-key="value"
       ignore-filter
+      :create-item="creatable ? 'always' : false"
       :disabled="readonly"
       placeholder="Choose an entry"
       class="w-full"
       @update:model-value="chooseOne"
+      @create="create"
     />
 
     <p v-if="failed" class="text-sm text-error">{{ failed }}</p>

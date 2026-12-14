@@ -4,7 +4,7 @@
 import { Schema } from 'effect';
 import { HttpApiEndpoint, HttpApiGroup } from 'effect/http-api';
 import { Authentication, Forbidden } from './auth';
-import { CollectionNotFound } from './content';
+import { COLLECTION_KINDS, CollectionNotFound } from './content';
 import { Conflict, ContentTooLarge, InvalidContent } from './content-write';
 
 /** A model as `config.ts` spells it out: name, kind, fields and the rest. */
@@ -96,7 +96,7 @@ export class ModelsApi extends HttpApiGroup.make('models')
       payload: Schema.Struct({
         folder: Schema.String,
         name: Schema.String,
-        kind: Schema.Literals(['posts', 'pages', 'single', 'records'])
+        kind: Schema.Literals(COLLECTION_KINDS)
       }),
       success: ModelDocument,
       error: [

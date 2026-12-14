@@ -15,7 +15,11 @@ const IMPORTED = SLUGS.slice(0, 4);
 const ACTIONS = 6;
 const ROLES = ['editor', 'author', 'contributor'];
 
-const CONFIG = `export default defineCollection({ name: 'Journal', kind: 'posts', fields: { title: { type: 'text', required: true }, body: { type: 'richtext' }, links: { type: 'list', of: { type: 'group', fields: { label: { type: 'text', required: true }, slug: { type: 'slug' }, tone: { type: 'color' } } } }, owners: { type: 'list', of: { type: 'email' } }, related: { type: 'relation', to: 'journal', many: true } } });`;
+// A nested taxonomy: hills sits inside places.
+const TOPICS_CONFIG = `export default defineCollection({ name: 'Topics', kind: 'taxonomy', fields: { title: { type: 'text', required: true }, parent: { type: 'relation', to: 'topics' } } });`;
+const TERMS = { places: '', hills: 'places', notes: '' } as const;
+
+const CONFIG = `export default defineCollection({ name: 'Journal', kind: 'posts', path: '/journal/:slug', fields: { topics: { type: 'relation', to: 'topics', many: true }, title: { type: 'text', required: true }, body: { type: 'richtext' }, links: { type: 'list', of: { type: 'group', fields: { label: { type: 'text', required: true }, slug: { type: 'slug' }, tone: { type: 'color' } } } }, owners: { type: 'list', of: { type: 'email' } }, related: { type: 'relation', to: 'journal', many: true } } });`;
 
 // Values for the journal's list and group fields: those that fit, then those that do not.
 const LINKS_THAT_FIT: ReadonlyArray<Schema.Json> = [
@@ -59,6 +63,12 @@ const Organised = Schema.Struct({
 });
 
 const MediaList = Schema.Struct({ items: Schema.Array(Organised) });
+
+const Placed = Schema.Struct({
+  slug: Schema.String,
+  path: Schema.NullOr(Schema.String),
+  data: Schema.Record(Schema.String, Schema.Json)
+});
 
 const Sized = Schema.Struct({
   id: Schema.String,
@@ -177,6 +187,7 @@ interface StructuredValues {
     readonly links: Schema.Json;
     readonly owners: Schema.Json;
     readonly related: ReadonlyArray<string>;
+    readonly topics: ReadonlyArray<string>;
   };
 }
 
@@ -341,7 +352,15 @@ class Tab {
       data: {
         links: random.pick(fits ? LINKS_THAT_FIT : LINKS_THAT_DO_NOT),
         owners,
-        related: this.#scenario.slugs.filter(() => random.int(3) === 0)
+        related: this.#scenario.slugs.filter(() => random.int(3) === 0),
+        // Often a term inside places without places itself, so where=places must find it through the parent.
+        topics: random.pick([
+          [],
+          ['hills'],
+          ['notes', 'hills'],
+          ['places'],
+          ['places', 'notes']
+        ])
       }
     };
   }
@@ -359,10 +378,11 @@ class Tab {
     if (answer.status !== 200) return undefined;
 
     const saved = read(Copy, this.#keep(answer));
-    const { links, owners, related } = saved.data;
+    const { links, owners, related, topics } = saved.data;
 
     if (
-      JSON.stringify({ links, owners, related }) !== JSON.stringify(values.data)
+      JSON.stringify({ links, owners, related, topics: topics ?? [] }) !==
+      JSON.stringify(values.data)
     )
       sim.fail(`list values came back changed: ${answer.text}`);
 
@@ -375,6 +395,8 @@ class Tab {
    */
   async #relations(slug: string) {
     await this.#expanded(slug);
+    await this.#terms();
+    await this.#nested(slug);
 
     const pointing = await this.#scenario.call(
       [200],
@@ -390,6 +412,69 @@ class Tab {
           `${reference.entry.slug} is listed as naming ${slug} but does not`
         );
     }
+  }
+
+  /**
+   * `where` lists only entries holding the term, or for places, hills inside
+   * it; every entry's path is its collection's, with the locale first.
+   */
+  async #terms() {
+    const { sim } = this.#scenario;
+    const term = sim.random.pick(['places', 'hills', 'notes', 'nowhere']);
+    const listed = await this.#scenario.call(
+      [200, 400],
+      `/content/${COLLECTION}?where=topics:${term}`
+    );
+
+    if (listed.status !== 200) return;
+
+    const counted = term === 'places' ? ['places', 'hills'] : [term];
+
+    for (const each of read(Schema.Array(Placed), listed)) {
+      const topics = Array.isArray(each.data.topics) ? each.data.topics : [];
+
+      if (!topics.some(topic => counted.includes(String(topic))))
+        sim.fail(
+          `where=topics:${term} listed ${each.slug}, which has ${JSON.stringify(topics)}`
+        );
+
+      if (each.path !== `/journal/${each.slug}`)
+        sim.fail(`${each.slug}'s path is ${each.path}`);
+    }
+
+    await this.#scenario.call([400], `/content/${COLLECTION}?where=title:x`);
+  }
+
+  /**
+   * An entry holding hills, a term inside places, is listed under places: when
+   * the entry reads the same before and after the list, the list must hold it.
+   */
+  async #nested(slug: string) {
+    const path = `/content/${COLLECTION}/${slug}`;
+    const before = await this.#scenario.call([200, 404], path);
+    const listed = await this.#scenario.call(
+      [200, 400],
+      `/content/${COLLECTION}?where=topics:places`
+    );
+    const after = await this.#scenario.call([200, 404], path);
+
+    if (
+      before.status !== 200 ||
+      listed.status !== 200 ||
+      after.text !== before.text
+    )
+      return;
+
+    const topics = read(Placed, before).data.topics;
+    const held = Array.isArray(topics) && topics.includes('hills');
+    const found = read(Schema.Array(Placed), listed).some(
+      each => each.slug === slug
+    );
+
+    if (held && !found)
+      this.#scenario.sim.fail(
+        `${slug} holds hills but is not listed under places`
+      );
   }
 
   async #expanded(slug: string) {
@@ -865,6 +950,11 @@ export class Scenario {
       body: {
         files: [
           { path: `${COLLECTION}/config.ts`, text: CONFIG },
+          { path: 'topics/config.ts', text: TOPICS_CONFIG },
+          ...Object.entries(TERMS).map(([term, parent]) => ({
+            path: `topics/${term}.md`,
+            text: `---\ntitle: ${term}\n${parent ? `parent: ${parent}\n` : ''}---\n`
+          })),
           ...IMPORTED.map(slug => ({
             path: `${COLLECTION}/${slug}.md`,
             text: `---\ntitle: ${slug}\n---\n\nBody.\n`
