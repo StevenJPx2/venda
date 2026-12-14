@@ -43,7 +43,7 @@ Status: `[ ]` not started · `[~]` partial · `[x]` done.
 - [x] Relations/references between collections (e.g. post → author), both directions: `many` for lists, `?expand=` and `/references` on the public API, an entry picker and a Referenced by panel in the admin
 - [x] Singletons (single-entry collections such as a home page): the `single` kind opens straight into its one entry, created and edited in the admin
 - [~] Internationalization: `locales` in site.ts, translations as `<slug>.<locale>.md` with their own lifecycle, `?locale=` on the public API, a language menu in the admin (translated taxonomies wait for taxonomies)
-- [~] TypeScript type generation (`venda types`, from the content folder's `config.ts` files)
+- [x] TypeScript type generation (`venda types`, from the content folder's `config.ts` files: every field type, each collection's relations, and the site's locales)
 
 ### 3. Content lifecycle
 - [x] Draft / published status (`draft: true` in the file; future `publishedAt` stays hidden)
@@ -135,7 +135,7 @@ loop. Slice 6 finishes and freezes the plugin API.
 2. Users, roles, sessions, API tokens, because every later feature records who did what (slice 2). **Done.**
 3. Structured rich text editing and the write path (slice 3). **Done.**
 4. The D1 content store with every revision kept, and the agent CLI (pull, push, history, restore); then the content lifecycle: drafts vs live, scheduling, preview, trash, search (slices 4 and 5); then freeze the plugin API and finish the CLI (slices 6 and 7). **Done**, with a first media library.
-5. Content model: new field types, relations, singletons, i18n, typegen.
+5. Content model: new field types, relations, singletons, i18n, typegen ([plan](plans/step-5-content-model.md)). **Done**, but for translated taxonomies, which wait for taxonomies.
 6. Media library.
 7. Site structure: taxonomies, menus, widgets, sections, settings, redirects, SEO.
 8. Framework adapters and renderers (Astro, Next.js, SvelteKit, Hono).

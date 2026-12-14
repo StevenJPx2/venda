@@ -3,6 +3,7 @@
 import { writeFile } from 'node:fs/promises';
 import {
   readCollectionConfig,
+  readSiteConfig,
   type CollectionModel,
   type Field,
   type SubField
@@ -91,8 +92,20 @@ function declaration(collection: string, model: CollectionModel) {
   ].join('\n');
 }
 
-/** The types file's text for the collections' models, by folder. */
-export function typesText(models: ReadonlyMap<string, CollectionModel>) {
+/** Each relation field of a model and the collection it points to, as a type. */
+function relationsOf(model: CollectionModel) {
+  const members = Object.entries(model.fields).flatMap(([key, field]) =>
+    field.type === 'relation' ? [`${key}: ${JSON.stringify(field.to)};`] : []
+  );
+
+  return members.length ? `{ ${members.join(' ')} }` : '{}';
+}
+
+/** The types file's text for the collections' models, by folder, and the site's locales. */
+export function typesText(
+  models: ReadonlyMap<string, CollectionModel>,
+  locales: ReadonlyArray<string> = []
+) {
   const sorted = [...models].sort(([a], [b]) => a.localeCompare(b));
 
   return [
@@ -110,14 +123,30 @@ export function typesText(models: ReadonlyMap<string, CollectionModel>) {
         `  ${JSON.stringify(collection)}: ${typeName(collection)};`
     ),
     '}',
+    '',
+    "/** Each collection's relation fields, and the collection each points to (what `expand` brings). */",
+    'export interface VendaRelations {',
+    ...sorted.map(
+      ([collection, model]) =>
+        `  ${JSON.stringify(collection)}: ${relationsOf(model)};`
+    ),
+    '}',
+    ...(locales.length
+      ? [
+          '',
+          "/** The site's locales from site.ts, the default first (what `?locale` takes). */",
+          `export type VendaLocale = ${locales.map(each => JSON.stringify(each)).join(' | ')};`
+        ]
+      : []),
     ''
   ].join('\n');
 }
 
-export async function types(dir: string, out: string) {
+/** Each collection's model, by folder, from the folder's config.ts files. */
+async function readModels(files: ReadonlyMap<string, string>) {
   const models = new Map<string, CollectionModel>();
 
-  for (const [path, text] of await readFolder(dir)) {
+  for (const [path, text] of files) {
     const collection = CONFIG.exec(path)?.[1];
 
     if (collection === undefined) continue;
@@ -135,10 +164,33 @@ export async function types(dir: string, out: string) {
     models.set(collection, model.success);
   }
 
+  return models;
+}
+
+/** The locales site.ts lists, if it lists any. */
+async function readLocales(files: ReadonlyMap<string, string>) {
+  const text = files.get('site.ts');
+
+  if (text === undefined) return [];
+
+  const site = await Effect.runPromise(
+    Effect.result(readSiteConfig('site.ts', text))
+  );
+
+  if (Result.isFailure(site))
+    throw new CliFailure('InvalidContent', `site.ts: ${site.failure.message}`);
+
+  return site.success.locales ?? [];
+}
+
+export async function types(dir: string, out: string) {
+  const files = new Map(await readFolder(dir));
+  const models = await readModels(files);
+
   if (models.size === 0)
     throw new CliFailure('BadArgument', `No <collection>/config.ts in ${dir}`);
 
-  await writeFile(out, typesText(models));
+  await writeFile(out, typesText(models, await readLocales(files)));
 
   return report(`Wrote ${out}: ${models.size} collections`, {
     out,
