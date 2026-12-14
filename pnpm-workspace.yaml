@@ -1,3 +1,6 @@
 packages:
   - apps/*
   - packages/*
+  # The tour video installs on its own (its own lockfile): Remotion brings
+  # React and other peers that would change how the apps' packages resolve.
+  - '!apps/video'

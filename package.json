@@ -6,7 +6,7 @@
   "scripts": {
     "build": "pnpm --filter @venda/nuxt build && pnpm --filter @venda/landing build && pnpm --filter @venda/server build",
     "test": "node --test scripts/*.test.mjs && pnpm -r --filter @venda/richtext --filter @venda/content --filter @venda/contract --filter @venda/core --filter @venda/server --filter @venda/cli --filter @venda/admin --filter @venda/views-core --filter @venda/fields-core --filter @venda/editor-writer --filter @venda/admin-app --filter @venda/nuxt run test",
-    "typecheck": "pnpm -r --filter @venda/richtext --filter @venda/content --filter @venda/contract --filter @venda/core --filter @venda/server --filter @venda/cli --filter @venda/nuxt --filter @venda/admin --filter @venda/admin-app --filter @venda/landing --filter @venda/video run typecheck",
+    "typecheck": "pnpm -r --filter @venda/richtext --filter @venda/content --filter @venda/contract --filter @venda/core --filter @venda/server --filter @venda/cli --filter @venda/nuxt --filter @venda/admin --filter @venda/admin-app --filter @venda/landing run typecheck",
     "format": "prettier --write .",
     "lint": "prettier --check . && pnpm --filter \"./apps/*\" --filter \"./packages/*\" run lint && eslint . && oxlint --deny-warnings",
     "lint:fix": "prettier --write . && pnpm --filter \"./apps/*\" --filter \"./packages/*\" run lint:fix && eslint . --fix && oxlint --fix && prettier --write .",
