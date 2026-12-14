@@ -1,13 +1,13 @@
 // Keeping the library in order: a file's words (alt text, caption), its
 // folder and focal point, folders with their counts, and moving or deleting
 // several files at once.
-import { MediaFolder, MediaNotFound, type MediaFocus } from '@venda/contract';
+import { MediaFolder, type MediaFocus } from '@venda/contract';
 import { asc, eq, inArray, sql } from 'drizzle-orm';
 import { Effect } from 'effect';
 import type { CanEditFiles } from '../auth/proofs/can-edit-files';
 import { Database } from '../database';
 import { folderOf } from './folder';
-import { itemOf } from './media';
+import { foundItem } from './media';
 import { media } from './schema';
 import { MediaStore } from './store';
 
@@ -53,9 +53,7 @@ export const updateMedia = <A>(
         ? yield* db.select().from(media).where(eq(media.id, id))
         : yield* db.update(media).set(set).where(eq(media.id, id)).returning();
 
-    if (row === undefined) return yield* new MediaNotFound({ id });
-
-    return itemOf(row, origin);
+    return yield* foundItem(id, row, origin);
   });
 
 // D1 binds at most 100 parameters to a query.

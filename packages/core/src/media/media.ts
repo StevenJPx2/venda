@@ -38,7 +38,7 @@ const focusOf = (row: Row) =>
     ? null
     : { x: row.focusX, y: row.focusY };
 
-export const itemOf = (row: Row, origin: string) =>
+const itemOf = (row: Row, origin: string) =>
   new MediaItem({
     id: row.id,
     name: row.name,
@@ -48,8 +48,41 @@ export const itemOf = (row: Row, origin: string) =>
     caption: row.caption,
     folder: row.folder,
     focus: focusOf(row),
+    version: row.version,
     url: `${origin}/api/media/${row.id}/${encodeURIComponent(row.name)}`,
     uploadedAt: row.uploadedAt
+  });
+
+/** The file the row is, or MediaNotFound when no row came back. */
+export const foundItem = (id: string, row: Row | undefined, origin: string) =>
+  row === undefined
+    ? Effect.fail(new MediaNotFound({ id }))
+    : Effect.succeed(itemOf(row, origin));
+
+/** Fails with MediaNotFound unless the file is listed. */
+export const requireListed = (id: string) =>
+  Effect.gen(function* () {
+    const [listed] = yield* (yield* Database)
+      .select({ id: media.id })
+      .from(media)
+      .where(eq(media.id, id));
+
+    if (listed === undefined) return yield* new MediaNotFound({ id });
+  });
+
+/** Fails unless the bytes are a file the library takes. */
+export const checkFile = (type: string, bytes: Uint8Array) =>
+  Effect.gen(function* () {
+    if (bytes.byteLength === 0)
+      return yield* new InvalidMedia({ message: 'The file is empty' });
+
+    if (bytes.byteLength > MAX_MEDIA_BYTES)
+      return yield* new InvalidMedia({ message: 'Files can be at most 25 MB' });
+
+    if (!MEDIA_TYPE.test(type))
+      return yield* new InvalidMedia({
+        message: 'Only images, PDFs, audio and video can be uploaded'
+      });
   });
 
 export const uploadMedia = <A>(
@@ -63,16 +96,7 @@ export const uploadMedia = <A>(
   origin: string
 ) =>
   Effect.gen(function* () {
-    if (file.bytes.byteLength === 0)
-      return yield* new InvalidMedia({ message: 'The file is empty' });
-
-    if (file.bytes.byteLength > MAX_MEDIA_BYTES)
-      return yield* new InvalidMedia({ message: 'Files can be at most 25 MB' });
-
-    if (!MEDIA_TYPE.test(file.type))
-      return yield* new InvalidMedia({
-        message: 'Only images, PDFs, audio and video can be uploaded'
-      });
+    yield* checkFile(file.type, file.bytes);
 
     // 16 characters of the 43 a secret has: enough to never repeat.
     const id = (yield* randomSecret).slice(0, 16);
@@ -86,6 +110,7 @@ export const uploadMedia = <A>(
       folder: yield* folderOf(file.folder ?? ''),
       focusX: null,
       focusY: null,
+      version: 1,
       uploadedBy: user.value,
       uploadedAt: DateTime.formatIso(yield* DateTime.now)
     };
@@ -187,5 +212,9 @@ export const readMedia = (id: string) =>
 
     const bytes = yield* (yield* MediaStore).get(id);
 
-    return Option.map(bytes, data => ({ bytes: data, type: row.type }));
+    return Option.map(bytes, data => ({
+      bytes: data,
+      type: row.type,
+      etag: `"${row.id}.${row.version}"`
+    }));
   });

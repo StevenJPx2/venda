@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import type { MediaItem } from '@venda/contract';
-import { shallowRef } from 'vue';
+import type { IndexedEntry, MediaItem } from '@venda/contract';
+import { computed, shallowRef } from 'vue';
 import MediaFocus from './MediaFocus.vue';
+import MediaUsage from './MediaUsage.vue';
 import { isImage, sizeText, type MediaLibraryState } from './media';
 
 // One file: its preview and focal point, alt text, caption, folder, address
@@ -16,6 +17,24 @@ const caption = shallowRef(props.item.caption);
 const folder = shallowRef(props.item.folder);
 const focus = shallowRef(props.item.focus);
 const confirming = shallowRef(false);
+const used = shallowRef<ReadonlyArray<IndexedEntry>>([]);
+const picker = shallowRef<HTMLInputElement>();
+
+const warning = computed(() =>
+  used.value.length === 0
+    ? 'No entry uses it.'
+    : `${used.value.length === 1 ? 'One entry uses' : `${used.value.length} entries use`} it, and will show nothing there.`
+);
+
+async function replace() {
+  const file = picker.value?.files?.[0];
+
+  if (!file) return;
+
+  await props.library.replace(props.item, file);
+
+  if (!props.library.action.error.value) emit('close');
+}
 
 const copy = () => navigator.clipboard.writeText(props.item.url);
 
@@ -74,6 +93,8 @@ async function remove() {
           <UInput :model-value="item.url" readonly class="w-full" />
         </UFormField>
 
+        <MediaUsage v-model="used" :item="item" />
+
         <p
           v-if="library.action.error.value"
           role="alert"
@@ -98,6 +119,22 @@ async function remove() {
           />
 
           <UButton
+            label="Replace file"
+            icon="i-lucide-replace"
+            color="neutral"
+            variant="outline"
+            @click="picker?.click()"
+          />
+
+          <input
+            ref="picker"
+            type="file"
+            :accept="`${item.type.split('/')[0]}/*,application/pdf`"
+            class="hidden"
+            @change="replace"
+          />
+
+          <UButton
             label="Delete"
             icon="i-lucide-trash-2"
             color="error"
@@ -112,7 +149,7 @@ async function remove() {
   <AdminConfirm
     v-model:open="confirming"
     title="Delete this file?"
-    description="Entries that use its address will show nothing there."
+    :description="warning"
     label="Delete"
     :busy="library.action.busy.value"
     @confirm="remove"

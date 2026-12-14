@@ -2,6 +2,7 @@
 // the admin and served publicly by id.
 import { Schema } from 'effect';
 import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from 'effect/http-api';
+import { IndexedEntry } from './admin-content';
 import { Authentication, Forbidden } from './auth';
 
 export const MAX_MEDIA_BYTES = 25 * 1024 * 1024;
@@ -36,6 +37,8 @@ export class MediaItem extends Schema.Class<MediaItem>('venda/MediaItem')({
   folder: Schema.String,
   /** Null for the middle. */
   focus: Schema.NullOr(MediaFocus),
+  /** Goes up each time the file is replaced under its address. */
+  version: Schema.Int,
   /** Where the file is served, absolute. */
   url: Schema.String,
   uploadedAt: Schema.String
@@ -60,6 +63,18 @@ export class InvalidMedia extends Schema.TaggedError<InvalidMedia>()(
 
 export class MediaFolder extends Schema.Class<MediaFolder>('venda/MediaFolder')(
   { name: Schema.String, count: Schema.Int }
+) {}
+
+export class UploadLink extends Schema.Class<UploadLink>('venda/UploadLink')({
+  /** PUT one file here, with `?name=` and `?type=`, before `expiresAt`. */
+  url: Schema.String,
+  expiresAt: Schema.String
+}) {}
+
+export class UploadLinkNotFound extends Schema.TaggedError<UploadLinkNotFound>()(
+  'UploadLinkNotFound',
+  {},
+  { httpApiStatus: 404 }
 ) {}
 
 /** At most this many files in one bulk action. */
@@ -121,6 +136,36 @@ export class MediaApi extends HttpApiGroup.make('media')
       params,
       success: Schema.Null,
       error: [Forbidden, MediaNotFound]
+    }),
+    // The entries whose file or saved edits use the file's address.
+    HttpApiEndpoint.get('usage', '/admin/media/:id/usage', {
+      params,
+      success: Schema.Array(IndexedEntry),
+      error: [Forbidden, MediaNotFound]
+    }),
+    // New bytes for the file, keeping its id and address.
+    HttpApiEndpoint.put('replace', '/admin/media/:id/file', {
+      params,
+      query: { type: Schema.String },
+      payload: Schema.Uint8Array.pipe(HttpApiSchema.asUint8Array()),
+      success: MediaItem,
+      error: [Forbidden, MediaNotFound, InvalidMedia]
+    }),
+    HttpApiEndpoint.post('uploadLink', '/admin/media/upload-links', {
+      payload: Schema.Struct({ folder: Schema.optional(Schema.String) }),
+      success: UploadLink,
+      error: [Forbidden, InvalidMedia]
     })
   )
   .middleware(Authentication) {}
+
+/** An upload link's one file: no sign-in, the link is the permission. */
+export class MediaUploadApi extends HttpApiGroup.make('mediaUpload').add(
+  HttpApiEndpoint.put('put', '/media/uploads/:token', {
+    params: { token: Schema.String },
+    query: { name: Schema.String, type: Schema.String },
+    payload: Schema.Uint8Array.pipe(HttpApiSchema.asUint8Array()),
+    success: MediaItem,
+    error: [InvalidMedia, UploadLinkNotFound]
+  })
+) {}

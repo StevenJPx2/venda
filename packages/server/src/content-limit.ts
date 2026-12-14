@@ -5,6 +5,10 @@ import {
   MAX_WRITE_BYTES
 } from '@venda/contract';
 
+// An upload, a replacement and an upload link's file.
+const MEDIA_UPLOAD =
+  /^\/api\/(admin\/media|admin\/media\/[\w-]+\/file|media\/uploads\/[\w-]+)$/;
+
 /** How large a request body may be: one entry or the site's settings, or a batch of files. */
 const limitFor = (url: string) => {
   const path = new URL(url).pathname;
@@ -12,7 +16,7 @@ const limitFor = (url: string) => {
   if (path === '/api/admin/files' || path === '/api/admin/import')
     return MAX_WRITE_BYTES;
 
-  if (path === '/api/admin/media') return MAX_MEDIA_BYTES;
+  if (MEDIA_UPLOAD.test(path)) return MAX_MEDIA_BYTES;
 
   return path.startsWith('/api/admin/collections/') ||
     path.startsWith('/api/admin/models') ||

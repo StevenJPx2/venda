@@ -6,6 +6,7 @@ import { connect, request } from './client';
 import { entryGet, entrySet } from './commands/entry';
 import { history, restore, show } from './commands/history';
 import { init } from './commands/init';
+import { mediaLink, mediaUpload } from './commands/media';
 import { siteSet, siteShow } from './commands/site';
 import { pull, push, resolve, status } from './commands/sync';
 import { exportFolder, importFolder } from './commands/transfer';
@@ -27,7 +28,8 @@ const OPTIONS = {
   set: { type: 'string', multiple: true },
   'set-json': { type: 'string', multiple: true },
   markdown: { type: 'string', multiple: true },
-  out: { type: 'string', short: 'o' }
+  out: { type: 'string', short: 'o' },
+  folder: { type: 'string' }
 } as const;
 
 type Flags = ReturnType<
@@ -52,6 +54,10 @@ const HELP = `venda: a Venda site's content files from the command line
   venda entry get <collection> <slug>
   venda entry set <collection> <slug> [--set field=text] [--set-json field=<JSON>]
                                      [--markdown field=<file.md>] [-m message]
+  venda media upload <file>… [--folder <folder>]
+                                     files into the media library
+  venda media link [--folder <folder>]
+                                     a link that takes one file, no sign-in, for an hour
   venda import <dir>                 a content folder into the site (administrators)
   venda export <dir>                 the site's files into a folder
 
@@ -102,9 +108,23 @@ const COMMANDS = new Map<string, Run>([
     (c, [sub, ...pairs]) => (sub === 'set' ? siteSet(c, pairs) : siteShow(c))
   ],
   ['entry', entryCommand],
+  ['media', mediaCommand],
   ['import', (c, args) => importFolder(c, needed(args, 0, 'the folder'))],
   ['export', (c, args) => exportFolder(c, needed(args, 0, 'the folder'))]
 ]);
+
+function mediaCommand(context: Context, args: string[], flags: Flags) {
+  const [sub, ...paths] = args;
+
+  if (sub === 'upload') return mediaUpload(context, paths, flags.folder);
+
+  if (sub === 'link') return mediaLink(context, flags.folder);
+
+  throw new CliFailure(
+    'BadArgument',
+    'Expected `venda media upload` or `venda media link`'
+  );
+}
 
 function entryCommand(context: Context, args: string[], flags: Flags) {
   const [sub] = args;

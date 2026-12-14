@@ -21,6 +21,8 @@ export const media = sqliteTable(
     // Where the subject is, 0 to 1 across and down; null for the middle.
     focusX: real('focus_x'),
     focusY: real('focus_y'),
+    // Goes up each time the file is replaced: the served file's ETag.
+    version: integer().notNull().default(1),
     uploadedBy: text('uploaded_by').notNull(),
     uploadedAt: text('uploaded_at').notNull()
   },
@@ -29,3 +31,13 @@ export const media = sqliteTable(
     index('media_folder').on(table.folder, table.uploadedAt, table.id)
   ]
 );
+
+// Links that take one file without a sign-in, for an hour: `id` is the
+// SHA-256 of the link's secret. The file is the creating person's upload.
+export const mediaUploadLinks = sqliteTable('media_upload_links', {
+  id: text().primaryKey(),
+  createdBy: text('created_by').notNull(),
+  folder: text().notNull().default(''),
+  expiresAt: text('expires_at').notNull(),
+  usedAt: text('used_at')
+});

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { MediaItem } from '@venda/contract';
 import { computed } from 'vue';
+import { previewOf } from './media';
 
 // An image's focal point: click where the subject is. Crops keep that spot in
 // view. Without one, crops keep the middle.
@@ -42,7 +43,7 @@ const dot = computed(() =>
       @click="place"
     >
       <img
-        :src="item.url"
+        :src="previewOf(item)"
         :alt="item.alt"
         class="block max-h-72 w-auto rounded-md"
       />

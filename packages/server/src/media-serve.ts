@@ -1,5 +1,6 @@
-// GET /api/media/:id/:name: a media file, public. Ids are random and never
-// reused, so caches keep a file for a year. Files are sandboxed so an SVG on
+// GET /api/media/:id/:name: a media file, public. A file can be replaced
+// under its address, so caches keep it for an hour and then ask again with
+// its ETag, which changes with each replacement. Files are sandboxed so an SVG on
 // the admin's origin cannot run script. A Range header gets those bytes only:
 // browsers play video that way, and Safari plays nothing without it.
 import { readMedia } from '@venda/core/media';
@@ -10,10 +11,13 @@ import type { MediaStore } from '@venda/core/media';
 
 const PATH = /^\/api\/media\/([\w-]+)\/[^/]+$/;
 
-type Found = Option.Option<{
+interface File {
   readonly bytes: Uint8Array;
   readonly type: string;
-}>;
+  readonly etag: string;
+}
+
+type Found = Option.Option<File>;
 
 export async function mediaResponse(
   request: Request,
@@ -29,7 +33,10 @@ export async function mediaResponse(
 
   return Option.match(found, {
     onNone: () => Response.json(new MediaNotFound({ id }), { status: 404 }),
-    onSome: file => served(file.bytes, file.type, request.headers.get('range'))
+    onSome: file =>
+      request.headers.get('if-none-match') === file.etag
+        ? new Response(null, { status: 304, headers: { ETag: file.etag } })
+        : served(file, request.headers.get('range'))
   });
 }
 
@@ -48,11 +55,12 @@ function byteRange(header: string | null, size: number) {
   return { start, end };
 }
 
-function served(bytes: Uint8Array, type: string, range: string | null) {
+function served({ bytes, type, etag }: File, range: string | null) {
   const headers = new Headers({
     'Content-Type': type,
     'Accept-Ranges': 'bytes',
-    'Cache-Control': 'public, max-age=31536000, immutable',
+    'Cache-Control': 'public, max-age=3600',
+    ETag: etag,
     'Access-Control-Allow-Origin': '*',
     'Content-Security-Policy':
       "default-src 'none'; style-src 'unsafe-inline'; sandbox",

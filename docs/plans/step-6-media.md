@@ -17,15 +17,17 @@ API, admin screens and DST checks.
 
 ## Slice 13: usage, replacing and upload links
 
-- Usage: where each file is used, found by its id in every entry's data and saved
-  edits. `GET /admin/media/:id/usage`. The details sheet lists the entries; deleting
-  a file that is used says so first, and bulk delete reports the used ones.
+- Usage: where each file is used, found by its address in every entry's file and
+  saved edits. `GET /admin/media/:id/usage`. The details sheet lists the entries;
+  deleting a file that is used says how many entries use it. (Bulk delete does not
+  look each file up.)
 - Replace in place: `PUT /admin/media/:id/file` swaps the bytes, keeping the id and URL,
   so every entry shows the new file. Files are cached for an hour and revalidated by
   ETag (instead of a year), so a replaced file shows soon everywhere.
 - Upload links: `POST /admin/media/upload-links` gives a URL that takes one file by
   `PUT`, for an hour, with no sign-in: for scripts, CI and site forms. The file is
-  the creating person's upload. `venda media upload <file>` uses the API directly.
+  the creating person's upload. `venda media upload <file>…` uses the API directly,
+  and `venda media link` prints a link with the `curl` that sends to it.
 
 ## Slice 14: image transformations
 

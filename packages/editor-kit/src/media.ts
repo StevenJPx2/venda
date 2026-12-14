@@ -5,6 +5,9 @@ import { shallowRef } from 'vue';
 
 export const isImage = (item: MediaItem) => item.type.startsWith('image/');
 
+/** The file's address for a preview, new after each replacement, past any cache. */
+export const previewOf = (item: MediaItem) => `${item.url}?v=${item.version}`;
+
 /** `1536` → `1.5 KB`. */
 export function sizeText(bytes: number) {
   if (bytes < 1024) return `${bytes} B`;
@@ -62,6 +65,16 @@ function mediaWrites(
       run(() =>
         admin.request(
           admin.api.media.update({ params: { id: item.id }, payload: changes })
+        )
+      ),
+    replace: (item: MediaItem, file: File) =>
+      run(async () =>
+        admin.request(
+          admin.api.media.replace({
+            params: { id: item.id },
+            query: { type: file.type },
+            payload: new Uint8Array(await file.arrayBuffer())
+          })
         )
       ),
     remove: (item: MediaItem) =>

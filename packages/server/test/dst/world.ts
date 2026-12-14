@@ -39,6 +39,7 @@ export interface Answer {
   readonly cookie: string | null;
   /** A declared refusal's tag and message, such as `Conflict`. */
   readonly refusal: Option.Option<typeof Refusal.Type>;
+  readonly etag: string | null;
 }
 
 export interface Call {
@@ -49,6 +50,8 @@ export interface Call {
   readonly cookie?: string;
   /** A Range header, as a video player sends: `bytes=0-99`. */
   readonly range?: string;
+  /** An If-None-Match header: the ETag a cache holds. */
+  readonly ifNoneMatch?: string;
   readonly bearer?: string;
 }
 
@@ -304,6 +307,8 @@ export class World {
 
     if (call.cookie !== undefined) headers.set('cookie', call.cookie);
     if (call.range !== undefined) headers.set('range', call.range);
+    if (call.ifNoneMatch !== undefined)
+      headers.set('if-none-match', call.ifNoneMatch);
     if (call.bearer !== undefined)
       headers.set('authorization', `Bearer ${call.bearer}`);
 
@@ -327,7 +332,8 @@ export class World {
       status: response.status,
       text,
       cookie: response.headers.getSetCookie()[0]?.split(';')[0] ?? null,
-      refusal: decodeRefusal(text)
+      refusal: decodeRefusal(text),
+      etag: response.headers.get('etag')
     };
   }
 

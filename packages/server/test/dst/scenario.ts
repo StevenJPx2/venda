@@ -482,14 +482,25 @@ class Tab {
       this.#scenario.sim.fail(`media ${item.id} served other bytes`);
 
     await this.#mediaRange(path, text);
+    await this.#mediaUnused(item.id);
+    await this.#mediaLater(item.id, slug, path);
+  }
+
+  /** Sometimes a replacement, an upload link and the file's deletion. */
+  async #mediaLater(id: string, slug: string, path: string) {
+    const { random } = this.#scenario.sim;
+
+    if (random.int(2) === 0) await this.#mediaReplace(id, path);
+
+    if (random.int(3) === 0) await this.#mediaLink(slug);
 
     if (random.int(2) === 0) return;
 
     const removed =
       random.int(2) === 0
-        ? await this.#call(`/admin/media/${item.id}`, 'DELETE')
+        ? await this.#call(`/admin/media/${id}`, 'DELETE')
         : await this.#call('/admin/media/bulk', 'POST', {
-            ids: [item.id, item.id],
+            ids: [id, id],
             action: 'delete'
           });
 
@@ -551,6 +562,69 @@ class Tab {
 
     if (now !== undefined && now.folder !== into)
       sim.fail(`media ${id} is in "${now.folder}", not "${into}"`);
+  }
+
+  /** A file just uploaded is in no entry. */
+  async #mediaUnused(id: string) {
+    const usage = await this.#call(`/admin/media/${id}/usage`);
+
+    if (
+      usage.status === 200 &&
+      read(Schema.Array(Schema.Unknown), usage).length
+    )
+      this.#scenario.sim.fail(`media ${id} is used before anything used it`);
+  }
+
+  /** A replaced file is served anew under its address, with a new ETag; the
+   * old ETag still answers 304 until then. */
+  async #mediaReplace(id: string, path: string) {
+    const { sim } = this.#scenario;
+    const before = await this.#scenario.call([200], path);
+    const etag = before.etag ?? '';
+
+    await this.#scenario.call([304], path, { ifNoneMatch: etag });
+
+    const text = `replaced ${sim.random.int(1_000_000)}`;
+    const replaced = await this.#scenario.call(
+      [200, 401, 403],
+      `/admin/media/${id}/file?type=image/svg%2Bxml`,
+      {
+        method: 'PUT',
+        cookie: this.#person.cookie,
+        bytes: new TextEncoder().encode(text)
+      },
+      this.#instance
+    );
+
+    if (replaced.status !== 200) return;
+
+    const after = await this.#scenario.call([200], path, { ifNoneMatch: etag });
+
+    if (after.text !== text || after.etag === etag)
+      sim.fail(`media ${id} was replaced but serves its old bytes or ETag`);
+  }
+
+  /** An upload link takes one file, into its folder, and then no more. */
+  async #mediaLink(slug: string) {
+    const { sim } = this.#scenario;
+    const made = await this.#call('/admin/media/upload-links', 'POST', {
+      folder: 'links'
+    });
+
+    if (made.status !== 200) return;
+
+    const link = read(Schema.Struct({ url: Schema.String }), made);
+    const path = `${new URL(link.url).pathname.slice('/api'.length)}?name=${slug}.svg&type=image/svg%2Bxml`;
+    const bytes = new TextEncoder().encode(`by link ${slug}`);
+    const taken = await this.#scenario.call([200], path, {
+      method: 'PUT',
+      bytes
+    });
+
+    if (read(Organised, taken).folder !== 'links')
+      sim.fail('a file sent by an upload link is not in its folder');
+
+    await this.#scenario.call([404], path, { method: 'PUT', bytes });
   }
 
   /** A Range header gets exactly those bytes, as a video player asks for them. */
