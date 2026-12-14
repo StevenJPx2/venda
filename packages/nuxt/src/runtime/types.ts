@@ -1,4 +1,11 @@
-import type { EntryReference, PublicEntry } from '@venda/contract';
+import type {
+  EntryReference,
+  PublicEntry,
+  SiteSettings
+} from '@venda/contract';
+
+/** The site's settings as the content API sends them (`GET /site`). */
+export type VendaSite = typeof SiteSettings.Encoded;
 
 /** A published entry as the content API sends it (`PublicEntry`), with the site's own type for its fields. */
 export type VendaEntry<TData = Record<string, unknown>> = Omit<

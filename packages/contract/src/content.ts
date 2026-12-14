@@ -1,5 +1,6 @@
 import { Schema } from 'effect';
 import { HttpApiEndpoint, HttpApiGroup } from 'effect/http-api';
+import { Redirect, RedirectNotFound } from './redirects';
 
 /** What a collection holds; the admin picks its screens by kind. */
 export const COLLECTION_KINDS = [
@@ -55,6 +56,17 @@ export class EntryReference extends Schema.Class<EntryReference>(
 }) {}
 
 /** The site's own settings from `content/site.ts`; each is empty until set. */
+export const SocialLink = Schema.Struct({
+  label: Schema.String,
+  url: Schema.String
+});
+
+export const Theme = Schema.Struct({
+  /** A hex colour, like #6366f1. */
+  accent: Schema.NullOr(Schema.String),
+  mode: Schema.Literals(['light', 'dark', 'system'])
+});
+
 export class SiteSettings extends Schema.Class<SiteSettings>(
   'venda/contract/SiteSettings'
 )({
@@ -63,7 +75,12 @@ export class SiteSettings extends Schema.Class<SiteSettings>(
   /** Screen descriptions by page id; an empty string shows none. */
   screens: Schema.Record(Schema.String, Schema.String),
   /** The languages entries are written in, the default first; empty for one language. */
-  locales: Schema.Array(Schema.String)
+  locales: Schema.Array(Schema.String),
+  description: Schema.NullOr(Schema.String),
+  /** A media library address. */
+  logo: Schema.NullOr(Schema.String),
+  social: Schema.Array(SocialLink),
+  theme: Theme
 }) {}
 
 export class CollectionNotFound extends Schema.TaggedError<CollectionNotFound>()(
@@ -132,6 +149,15 @@ const query = {
 
 export class ContentApi extends HttpApiGroup.make('content').add(
   HttpApiEndpoint.get('site', '/site', { success: SiteSettings }),
+  HttpApiEndpoint.get('redirects', '/redirects', {
+    success: Schema.Array(Redirect)
+  }),
+  // The redirect a site should send for a path, if any (redirects.ts).
+  HttpApiEndpoint.get('redirect', '/redirects/match', {
+    query: { path: Schema.String },
+    success: Redirect,
+    error: RedirectNotFound
+  }),
   // Published entries, newest first.
   HttpApiEndpoint.get('list', '/content/:collection', {
     params: { collection },

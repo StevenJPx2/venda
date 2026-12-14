@@ -61,8 +61,11 @@ API, admin screens, `@venda/nuxt` support and DST checks.
   `theme` (`accent` colour, `mode`: light, dark or system), all in
   Settings → General and on `GET /site`. Custom settings are a `single`
   collection, as before.
-- Redirects in `redirects.ts`: `{ from, to, status }`, exact paths or a
-  `/*` prefix. Settings → Redirects edits them; `GET /redirects` lists them
+- Redirects in `site.ts` (`redirects`, so one file holds the site's settings
+  and saves the same way): `{ from, to, status }`, exact paths or a `/*`
+  prefix, which a `to` ending in `/*` carries over; an exact path wins, then
+  the longest prefix. Settings → Redirects edits them; a save sends only what
+  changed, and the rest of the file stays; `GET /redirects` lists them
   and `GET /redirects/match?path=` finds one. `@venda/nuxt` applies them when
   `redirects: true`.
 - Theming hooks: `useVendaSite()` in `@venda/nuxt`, which also sets

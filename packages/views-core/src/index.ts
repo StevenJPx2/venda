@@ -63,8 +63,19 @@ export default {
       access: 'administrator',
       load: () => import('./GeneralView.vue'),
       description:
-        "The site's name and address, and the words each screen opens with.",
+        "The site's name, address, description, logo, links and theme, and the words each screen opens with.",
       nav: { label: 'General', icon: 'i-lucide-sliders-horizontal' }
+    },
+    {
+      id: 'site.redirects',
+      path: 'settings/redirects',
+      title: 'Redirects',
+      section: 'settings',
+      access: 'administrator',
+      load: () => import('./RedirectsView.vue'),
+      description:
+        'Old paths and where they went, kept in site.ts. A path ending in /* takes every path under it.',
+      nav: { label: 'Redirects', icon: 'i-lucide-signpost' }
     },
     {
       id: 'site.collections',

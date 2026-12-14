@@ -23,6 +23,8 @@ export * from './models';
 
 export * from './media';
 
+export * from './redirects';
+
 export {
   CannotExpand,
   CannotFilter,
@@ -36,6 +38,8 @@ export {
   PreviewNotFound,
   PublicEntry,
   SiteSettings,
+  SocialLink,
+  Theme,
   UnknownLocale
 } from './content';
 

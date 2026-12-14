@@ -1,7 +1,14 @@
 import { Schema } from 'effect';
 import { HttpApiEndpoint, HttpApiGroup } from 'effect/http-api';
 import { Authentication, Forbidden, UserId } from './auth';
-import { CollectionNotFound, EntryNotFound, SiteSettings } from './content';
+import {
+  CollectionNotFound,
+  EntryNotFound,
+  SiteSettings,
+  SocialLink,
+  Theme
+} from './content';
+import { Redirect, REDIRECT_STATUSES } from './redirects';
 
 const entryFields = {
   collection: Schema.String,
@@ -90,9 +97,37 @@ export class SiteDocument extends Schema.Class<SiteDocument>(
   'venda/SiteDocument'
 )({
   settings: SiteSettings,
+  redirects: Schema.Array(Redirect),
   /** Null while `site.ts` does not exist. */
   sha: Schema.NullOr(Schema.String)
 }) {}
+
+/**
+ * Settings to change in `site.ts`; those left out stay as they are, and an
+ * empty value removes one.
+ */
+export const SiteChanges = Schema.Struct({
+  baseSha: Schema.NullOr(Schema.String),
+  name: Schema.optionalKey(Schema.NullOr(Schema.String)),
+  url: Schema.optionalKey(Schema.NullOr(Schema.String)),
+  screens: Schema.optionalKey(Schema.Record(Schema.String, Schema.String)),
+  locales: Schema.optionalKey(Schema.Array(Schema.String)),
+  description: Schema.optionalKey(Schema.NullOr(Schema.String)),
+  logo: Schema.optionalKey(Schema.NullOr(Schema.String)),
+  social: Schema.optionalKey(Schema.Array(SocialLink)),
+  theme: Schema.optionalKey(Theme),
+  redirects: Schema.optionalKey(
+    Schema.Array(
+      Schema.Struct({
+        from: Schema.String,
+        to: Schema.String,
+        status: Schema.Literals(REDIRECT_STATUSES)
+      })
+    )
+  )
+});
+
+export type SiteChanges = typeof SiteChanges.Type;
 
 /** A link to an entry's saved edits; the token opens `GET /api/preview/:token`. */
 export class Preview extends Schema.Class<Preview>('venda/Preview')({
@@ -116,13 +151,7 @@ export class ContentWriteApi extends HttpApiGroup.make('contentWrite')
       error: [Forbidden, InvalidContent]
     }),
     HttpApiEndpoint.put('saveSite', '/admin/site', {
-      payload: Schema.Struct({
-        baseSha: Schema.NullOr(Schema.String),
-        name: Schema.NullOr(Schema.String),
-        url: Schema.NullOr(Schema.String),
-        screens: Schema.Record(Schema.String, Schema.String),
-        locales: Schema.Array(Schema.String)
-      }),
+      payload: SiteChanges,
       success: SiteDocument,
       error: [Forbidden, Conflict, InvalidContent, ContentTooLarge]
     }),

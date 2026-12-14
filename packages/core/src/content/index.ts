@@ -19,7 +19,7 @@ export { setEntryVisibility, trashEntry, restoreEntry } from './lifecycle';
 
 export { listTrash } from './trash-read';
 
-export { getSite, siteSettings } from './site';
+export { getRedirect, getRedirects, getSite, siteSettings } from './site';
 
 export {
   getWorkingCopy,

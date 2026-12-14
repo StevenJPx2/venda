@@ -85,6 +85,13 @@ Venda's media addresses take `?w=` (and `h`, `format`, `q`) and give a resized c
 - `useVendaCollection('journal', { where: { topics: 'design' } })` lists entries with that term, or a term inside it.
 - Each entry has `path`, its page on the site from the collection's `path` (like `/journal/:slug`), with the locale first for a translation.
 
+### Site settings and redirects
+
+- `useVendaSite()` reads site.ts: `name`, `url`, `description`, `logo`, `social`, `locales` and `theme` (`accent`, `mode`).
+- It also sets `--venda-accent` on the page and `data-venda-mode` on `<html>`, so the site's CSS can follow them.
+- With `venda: { redirects: true }`, page requests whose path is in Settings → Redirects are sent on (301 unless the redirect says). The list is read at most once a minute.
+- Without Nuxt: `GET /api/redirects` lists them, and `GET /api/redirects/match?path=/old` gives the one for a path, or 404.
+
 ### Blocks
 
 - A `blocks` field is a list of blocks, each `{ type, ...fields }`. Its types come from config.ts; the model editor adds standard ones (hero, text, image, gallery, call to action, quote).

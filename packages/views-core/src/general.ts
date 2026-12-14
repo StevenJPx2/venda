@@ -65,20 +65,63 @@ export function screenDrafts(
   return [...described.map(screen => draftOf(screen, screens)), ...strays];
 }
 
+/** Settings → General's fields as typed. */
+export interface GeneralForm {
+  name: string;
+  url: string;
+  locales: string;
+  description: string;
+  logo: string;
+  social: { label: string; url: string }[];
+  accent: string;
+  mode: 'light' | 'dark' | 'system';
+}
+
+/** A form with nothing in it, until the settings load. */
+export const blankForm = (): GeneralForm => ({
+  name: '',
+  url: '',
+  locales: '',
+  description: '',
+  logo: '',
+  social: [],
+  accent: '',
+  mode: 'system'
+});
+
+/** The form for the settings as site.ts has them. */
+export const generalForm = (settings: SiteSettings): GeneralForm => ({
+  name: settings.name ?? '',
+  url: settings.url ?? '',
+  locales: settings.locales.join(', '),
+  description: settings.description ?? '',
+  logo: settings.logo ?? '',
+  social: settings.social.map(link => ({ ...link })),
+  accent: settings.theme.accent ?? '',
+  mode: settings.theme.mode
+});
+
 /** The request that writes the settings, from the file's SHA they were read at. */
 export const siteRequest = (
   sha: string | null,
-  name: string,
-  url: string,
-  locales: string,
+  form: GeneralForm,
   drafts: ReadonlyArray<ScreenDraft>
 ) => ({
   payload: {
     baseSha: sha,
-    name,
-    url,
+    name: form.name,
+    url: form.url,
     screens: screensFrom(drafts),
-    locales: localesFrom(locales)
+    locales: localesFrom(form.locales),
+    description: form.description,
+    logo: form.logo,
+    // Links half filled in are left out.
+    social: form.social.flatMap(link =>
+      link.label.trim() && link.url.trim()
+        ? [{ label: link.label.trim(), url: link.url.trim() }]
+        : []
+    ),
+    theme: { accent: form.accent.trim() || null, mode: form.mode }
   }
 });
 

@@ -62,8 +62,8 @@ Status: `[ ]` not started · `[~]` partial · `[x]` done.
 - [x] Widget areas and widgets: the `entries` block, filled by public reads; a widget area is a section
 - [x] Sections (reusable content blocks): the `sections` kind, placed inline by public reads
 - [x] Page layouts and a block library for page building: the `blocks` field type, standard blocks, a blocks editor and `<VendaBlocks>`
-- [~] Site settings (title, logo, social links, custom settings): name, address and admin copy in `content/site.ts`, edited in Settings → General
-- [ ] Redirects manager
+- [x] Site settings (title, logo, social links, custom settings): name, address, description, logo, links, theme and admin copy in `content/site.ts`, edited in Settings → General; custom settings are a single collection
+- [x] Redirects manager: `redirects` in site.ts, Settings → Redirects, `GET /redirects` and `/redirects/match`, `@venda/nuxt` `redirects: true`
 - [ ] SEO: per-entry meta, Open Graph, canonical URLs, sitemap.xml, robots.txt
 - [ ] Dark-mode and theming hooks for frontends
 

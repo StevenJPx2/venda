@@ -1,11 +1,12 @@
 import { toValue, type MaybeRefOrGetter } from 'vue';
-import { useAsyncData, useRuntimeConfig } from '#imports';
+import { useAsyncData, useHead, useRuntimeConfig } from '#imports';
 import type { AsyncData, NuxtError } from 'nuxt/app';
 import type {
   VendaCollectionOptions,
   VendaEntry,
   VendaEntryOptions,
-  VendaReference
+  VendaReference,
+  VendaSite
 } from '../types';
 import {
   collectionKey,
@@ -137,4 +138,37 @@ export function useVendaPreview<TData = Record<string, unknown>>(
     },
     { default: () => null }
   );
+}
+
+/**
+ * The site's settings from site.ts: name, description, logo, links and theme.
+ * Sets `--venda-accent` on the page and `data-venda-mode` on <html>, so a
+ * site's CSS can follow them.
+ */
+export function useVendaSite(): AsyncData<
+  VendaSite | undefined,
+  NuxtError<unknown> | undefined
+> {
+  const apiBase = useApiBase().replace(/\/+$/, '');
+  const site = useAsyncData('venda:site', () =>
+    $fetch<VendaSite>(`${apiBase}/site`)
+  );
+
+  useHead(() => {
+    const theme = site.data.value?.theme;
+
+    return {
+      htmlAttrs: { 'data-venda-mode': theme?.mode ?? 'system' },
+      style: theme?.accent
+        ? [
+            {
+              key: 'venda-accent',
+              textContent: `:root{--venda-accent:${theme.accent}}`
+            }
+          ]
+        : []
+    };
+  });
+
+  return site;
 }

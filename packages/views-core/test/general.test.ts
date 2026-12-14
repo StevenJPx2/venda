@@ -20,7 +20,11 @@ const site = new SiteSettings({
   name: null,
   url: null,
   screens: { people: 'Our writers.', tokens: '', peeple: 'Typo.' },
-  locales: []
+  locales: [],
+  description: null,
+  logo: null,
+  social: [],
+  theme: { accent: null, mode: 'system' }
 });
 
 const pages = [

@@ -1,6 +1,7 @@
 // One simulated run: an owner sets up a collection and a team, then editor
 // tabs, scripts on API tokens, an administrator and a reader work at once
 // across the instances.
+import { matchRedirect, Redirect, REDIRECT_STATUSES } from '@venda/contract';
 import { Option, Schema } from 'effect';
 import { OWNER } from '../support';
 import type { Checks } from './checks';
@@ -211,7 +212,52 @@ const Written = Schema.Struct({
     Schema.Struct({ path: Schema.String, sha: Schema.NullOr(Schema.String) })
   )
 });
-const Site = Schema.Struct({ sha: Schema.NullOr(Schema.String) });
+const Site = Schema.Struct({
+  sha: Schema.NullOr(Schema.String),
+  redirects: Schema.Array(
+    Schema.Struct({
+      from: Schema.String,
+      to: Schema.String,
+      status: Schema.Literals(REDIRECT_STATUSES)
+    })
+  )
+});
+
+// Redirects for site.ts: lists that fit, then ones the file refuses.
+const REDIRECTS_THAT_FIT: ReadonlyArray<Schema.Json> = [
+  [],
+  [{ from: '/old', to: '/new', status: 301 }],
+  [
+    { from: '/blog/*', to: '/journal/*', status: 308 },
+    { from: '/blog/keep', to: 'https://example.com/kept', status: 302 },
+    { from: '/blog/deep/*', to: '/deep', status: 307 }
+  ]
+];
+
+const REDIRECTS_THAT_DO_NOT: ReadonlyArray<Schema.Json> = [
+  [{ from: 'old', to: '/new', status: 301 }],
+  [
+    { from: '/same', to: '/a', status: 301 },
+    { from: '/same', to: '/b', status: 301 }
+  ]
+];
+
+// Themes as Settings → General sends them, and whether site.ts takes each.
+const THEMES: ReadonlyArray<readonly [Schema.Json, boolean]> = [
+  [{ accent: null, mode: 'system' }, true],
+  [{ accent: '#16a34a', mode: 'dark' }, true],
+  [{ accent: null, mode: 'light' }, true],
+  [{ accent: 'green', mode: 'system' }, false]
+];
+
+const PROBED_PATHS = [
+  '/old',
+  '/blog',
+  '/blog/a/b',
+  '/blog/keep',
+  '/blog/deep/x',
+  '/nowhere'
+];
 const ModelDoc = Schema.Struct({
   model: Schema.Record(Schema.String, Schema.Json),
   sha: Schema.String
@@ -1305,30 +1351,96 @@ export class Scenario {
     else await this.#import(owner, action);
   }
 
+  /**
+   * Saves site.ts, with redirects sent or left as they are. Those left out stay
+   * as the file had them; refused ones are a 400.
+   */
   async #saveSite(owner: string, action: number) {
-    const { sha } = read(
+    const { random } = this.sim;
+    const before = read(
       Site,
       await this.call([200], '/admin/site', { cookie: owner })
     );
-    const saved = await this.call([200, 409], '/admin/site', {
+    const [theme, themeFits] = random.pick(THEMES);
+    const fits = random.int(4) > 0;
+    const redirects =
+      random.int(3) === 0
+        ? undefined
+        : random.pick(fits ? REDIRECTS_THAT_FIT : REDIRECTS_THAT_DO_NOT);
+    const body = {
+      baseSha: before.sha,
+      name: `Site ${action}`,
+      url: null,
+      screens: {},
+      locales: random.pick([[], ['en', 'fr'], ['fr', 'en', 'de']]),
+      theme
+    };
+    // Without redirects, the file's stay.
+    const saved = await this.call([200, 400, 409], '/admin/site', {
       method: 'PUT',
       cookie: owner,
-      body: {
-        baseSha: sha,
-        name: `Site ${action}`,
-        url: null,
-        screens: {},
-        locales: this.sim.random.pick([[], ['en', 'fr'], ['fr', 'en', 'de']])
-      }
+      body: redirects === undefined ? body : { ...body, redirects }
     });
 
-    if (saved.status === 200)
-      this.checks.confirmed.push({
-        path: 'site.ts',
-        sha: read(Site, saved).sha,
-        parentSha: sha,
-        by: this.sim.current
-      });
+    this.#checkSiteSave(
+      saved,
+      before,
+      themeFits && (redirects === undefined || fits),
+      redirects
+    );
+    await this.#redirect();
+  }
+
+  #checkSiteSave(
+    saved: Answer,
+    before: typeof Site.Type,
+    fits: boolean,
+    redirects: Schema.Json | undefined
+  ) {
+    if (saved.status === 400 && fits)
+      this.sim.fail(`site settings that fit were refused: ${saved.text}`);
+
+    if (saved.status === 200 && !fits)
+      this.sim.fail('a theme or redirects that do not fit were saved');
+
+    if (saved.status !== 200) return;
+
+    const after = read(Site, saved);
+    const expected = redirects ?? before.redirects;
+
+    if (JSON.stringify(after.redirects) !== JSON.stringify(expected))
+      this.sim.fail(
+        `site.ts's redirects came back as ${JSON.stringify(after.redirects)}, not ${JSON.stringify(expected)}`
+      );
+
+    this.checks.confirmed.push({
+      path: 'site.ts',
+      sha: after.sha,
+      parentSha: before.sha,
+      by: this.sim.current
+    });
+  }
+
+  /** The redirect for a path is the one the list gives, while the list holds still. */
+  async #redirect() {
+    const path = this.sim.random.pick(PROBED_PATHS);
+    const listed = await this.call([200], '/redirects');
+    const match = await this.call(
+      [200, 404],
+      `/redirects/match?path=${encodeURIComponent(path)}`
+    );
+    const again = await this.call([200], '/redirects');
+
+    if (again.text !== listed.text) return;
+
+    const list = read(Schema.Array(Redirect), listed);
+    const expected = matchRedirect(list, path);
+    const got = match.status === 200 ? read(Redirect, match) : undefined;
+
+    if (JSON.stringify(got ?? null) !== JSON.stringify(expected ?? null))
+      this.sim.fail(
+        `/redirects/match?path=${path} gave ${match.text}, not ${JSON.stringify(expected)}`
+      );
   }
 
   async #changeRole(owner: string) {

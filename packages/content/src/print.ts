@@ -57,13 +57,18 @@ export function printCollectionConfig(model: ModelInput): string {
 
 /** The `site.ts` that declares these settings, leaving out unset ones. */
 export function printSiteConfig(settings: SiteSettings): string {
-  const defined: Record<string, Printable> = {};
-
-  if (settings.name !== undefined) defined.name = settings.name;
-  if (settings.url !== undefined) defined.url = settings.url;
-  if (settings.screens !== undefined && Object.keys(settings.screens).length)
-    defined.screens = { ...settings.screens };
-  if (settings.locales !== undefined) defined.locales = [...settings.locales];
+  const { screens } = settings;
+  const defined: Printable = {
+    name: settings.name,
+    url: settings.url,
+    description: settings.description,
+    logo: settings.logo,
+    screens: screens && Object.keys(screens).length ? screens : undefined,
+    locales: settings.locales,
+    social: settings.social,
+    theme: settings.theme,
+    redirects: settings.redirects
+  };
 
   return `import { defineSite } from 'venda';\n\nexport default defineSite(${printValue(defined, '')});\n`;
 }

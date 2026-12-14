@@ -1,6 +1,7 @@
 import {
   addComponent,
   addImports,
+  addServerHandler,
   createResolver,
   defineNuxtModule,
   useLogger
@@ -9,6 +10,8 @@ import {
 export interface ModuleOptions {
   /** Base URL of the Venda API, e.g. `https://api.example.com/api`. Overridable at runtime with `NUXT_PUBLIC_VENDA_API_BASE`. */
   apiBase: string;
+  /** Send page requests on as site.ts's redirects say (Settings → Redirects). */
+  redirects?: boolean;
 }
 
 export interface ModulePublicRuntimeConfig {
@@ -22,7 +25,8 @@ export type {
   VendaEntry,
   VendaEntryOptions,
   VendaMenuItem,
-  VendaReference
+  VendaReference,
+  VendaSite
 } from './runtime/types';
 export type { RichTextDoc } from '@venda/richtext';
 
@@ -33,7 +37,8 @@ export default defineNuxtModule<ModuleOptions>({
     compatibility: { nuxt: '>=4.0.0' }
   },
   defaults: {
-    apiBase: ''
+    apiBase: '',
+    redirects: false
   },
   setup(options, nuxt) {
     const { resolve } = createResolver(import.meta.url);
@@ -59,7 +64,8 @@ export default defineNuxtModule<ModuleOptions>({
         'useVenda',
         'useVendaCollection',
         'useVendaEntry',
-        'useVendaPreview'
+        'useVendaPreview',
+        'useVendaSite'
       ].map(name => ({
         name,
         from: composables
@@ -71,6 +77,13 @@ export default defineNuxtModule<ModuleOptions>({
       filePath: resolve('./runtime/components/VendaContent')
     });
     addImports({ name: 'mediaSrcset', from: '@venda/richtext' });
+
+    if (options.redirects)
+      addServerHandler({
+        middleware: true,
+        handler: resolve('./runtime/server/redirects')
+      });
+
     addComponent({
       name: 'VendaBlocks',
       filePath: resolve('./runtime/components/VendaBlocks')

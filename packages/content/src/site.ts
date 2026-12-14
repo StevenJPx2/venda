@@ -7,15 +7,77 @@ import { isLocale } from './locale';
 const atMost = (max: number) =>
   Schema.isMaxLength(max, { expected: `at most ${max} characters` });
 
+const HTTP = Schema.String.pipe(
+  Schema.check(
+    Schema.isPattern(/^https?:\/\/[^\s/]+/, {
+      expected: 'an http or https address'
+    })
+  )
+);
+
+/** Redirects a site keeps at most. */
+const REDIRECTS = 500;
+
+// A site path, or a prefix ending in /* that takes every path under it.
+const FROM = /^\/[^\s?#*]*(?:\/\*)?$/;
+
+// A site path (a prefix's ends in /* to carry the rest over) or an address.
+const TO = /^(?:\/[^\s]*|https?:\/\/\S+)$/;
+
+const Redirect = Schema.Struct({
+  from: Schema.String.check(
+    Schema.isPattern(FROM, {
+      expected: 'a path starting with /, like /old or /blog/*'
+    })
+  ),
+  to: Schema.String.check(
+    atMost(500),
+    Schema.isPattern(TO, { expected: 'a path starting with /, or an address' })
+  ),
+  // 301 unless it says: moved for good.
+  status: Schema.optional(Schema.Literals([301, 302, 307, 308]))
+});
+
 const SiteInput = Schema.Struct({
   // Shown in the admin's sidebar and its window titles.
   name: Schema.optional(Schema.NonEmptyString.check(atMost(60))),
-  url: Schema.optional(
-    Schema.String.pipe(
-      Schema.check(
-        Schema.isPattern(/^https?:\/\/[^\s/]+/, {
-          expected: 'an http or https address'
-        })
+  url: Schema.optional(HTTP),
+  // What the site is about, for its pages and search results.
+  description: Schema.optional(Schema.NonEmptyString.check(atMost(300))),
+  // The site's logo, a media library address.
+  logo: Schema.optional(Schema.NonEmptyString.check(atMost(500))),
+  // Links to the site elsewhere, like its GitHub or Mastodon.
+  social: Schema.optional(
+    Schema.Array(
+      Schema.Struct({
+        label: Schema.NonEmptyString.check(atMost(60)),
+        url: HTTP
+      })
+    ).check(Schema.isMaxLength(20, { expected: 'at most 20 links' }))
+  ),
+  // What a site may theme itself with: an accent colour and light or dark.
+  theme: Schema.optional(
+    Schema.Struct({
+      accent: Schema.optional(
+        Schema.String.check(
+          Schema.isPattern(/^#[0-9a-fA-F]{6}$/, {
+            expected: 'a hex color, like #6366f1'
+          })
+        )
+      ),
+      mode: Schema.optional(Schema.Literals(['light', 'dark', 'system']))
+    })
+  ),
+  // Old paths and where they went, checked in order; each from once.
+  redirects: Schema.optional(
+    Schema.Array(Redirect).check(
+      Schema.isMaxLength(REDIRECTS, {
+        expected: `at most ${REDIRECTS} redirects`
+      }),
+      Schema.makeFilter(
+        redirects =>
+          new Set(redirects.map(each => each.from)).size === redirects.length,
+        { expected: 'each from path once' }
       )
     )
   ),
