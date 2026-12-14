@@ -31,6 +31,8 @@ export {
 
 export { emptyTrash, purgeOldTrash, TRASH_DAYS } from './trash-purge';
 
+export { readStamp, type ReadStamp } from './read-stamp';
+
 export { getRedirect, getRedirects, getSite, siteSettings } from './site';
 
 export { robotsTxt, sitemapXml } from './sitemap';

@@ -1692,11 +1692,17 @@ export class Scenario {
     const listed = async () =>
       read(Trash, await this.call([200], '/admin/trash', { cookie: owner }))
         .items;
-    const kept = (await listed()).filter(
+    const earlier = await listed();
+    const kept = earlier.filter(
       item => before !== undefined && item.trashedAt >= before
     );
     // Emptying all of it empties what was trashed before the call, at least.
+    // A trash still landing takes its time before it commits: only what was
+    // listed already must go.
     const gone = before ?? new Date(this.sim.now).toISOString();
+    const id = (item: (typeof earlier)[number]) =>
+      `${item.collection}/${item.slug}@${item.trashedAt}`;
+    const listedBefore = new Set(earlier.map(id));
 
     await this.call([200], '/admin/trash/empty', {
       method: 'POST',
@@ -1708,7 +1714,7 @@ export class Scenario {
     const left = new Set(after.map(item => `${item.collection}/${item.slug}`));
 
     for (const item of after)
-      if (item.trashedAt < gone)
+      if (item.trashedAt < gone && listedBefore.has(id(item)))
         this.sim.fail(
           `${item.slug} trashed at ${item.trashedAt} is still in the trash`
         );
@@ -1810,12 +1816,27 @@ export class Scenario {
   async #reader() {
     const slug = this.sim.random.pick(this.slugs);
     const one = this.sim.random.chance(0.5);
+    const path = one
+      ? `/content/${COLLECTION}/${slug}`
+      : `/content/${COLLECTION}`;
+    const instance = this.sim.random.int(this.#world.instances.length);
+
+    await this.#read(path, one, instance);
+
+    if (!this.sim.random.chance(0.3)) return;
+
+    // The same read a little later on the same isolate: a kept answer must
+    // not outlive a publish or unpublish date passing meanwhile.
+    for (let turn = 0; turn <= this.sim.random.int(4); turn++)
+      await this.sim.turn('later');
+
+    await this.#read(path, one, instance);
+  }
+
+  async #read(path: string, one: boolean, instance: number) {
     const at = this.sim.now;
     const from = this.checks.index.mark();
-    const answer = await this.call(
-      [200, 404],
-      one ? `/content/${COLLECTION}/${slug}` : `/content/${COLLECTION}`
-    );
+    const answer = await this.call([200, 404], path, {}, instance);
 
     const to = this.checks.index.mark();
 

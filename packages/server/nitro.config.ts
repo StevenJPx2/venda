@@ -39,7 +39,9 @@ export default defineConfig({
   serverAssets: [{ baseName: 'migrations', dir: here('../core/drizzle') }],
   // `kv` holds sessions and sign-in attempts.
   // `media` holds the media library's files.
+  // `reads` keeps public reads between writes, in each isolate's memory.
   kv: {
+    reads: { driver: 'memory' },
     kv: { driver: 'cloudflare-kv-binding', binding: 'VENDA_KV' },
     media: { driver: 'cloudflare-r2-binding', binding: 'VENDA_MEDIA' }
   },

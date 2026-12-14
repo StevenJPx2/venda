@@ -31,7 +31,7 @@ Status: `[ ]` not started · `[~]` partial · `[x]` done.
 - [~] Databases: D1 done; Durable Object SQLite through Drizzle's driver to do
 - [ ] Storage and cache through Nitro storage mounts (R2, KV, filesystem, S3-compatible, Redis)
 - [x] Versioned migrations from drizzle-kit, applied atomically at startup on every database
-- [ ] Object cache with invalidation on writes (menus, settings, taxonomies too)
+- [x] Object cache with invalidation on writes: public reads (entries, lists, menus, sections, settings, redirects) are kept in the `reads` Nitro storage mount until a file is written or a scheduled date passes
 - [ ] Secrets and key management guidance and rotation
 - [ ] Schema evolution on deployed sites without data loss
 

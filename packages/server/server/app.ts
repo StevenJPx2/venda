@@ -8,7 +8,8 @@ export const venda = appLoader(
   () => ({
     migrations: useKV('assets:migrations'),
     keyValue: useKV('kv'),
-    media: useKV('media')
+    media: useKV('media'),
+    reads: useKV('reads')
   }),
   () => process.env
 );

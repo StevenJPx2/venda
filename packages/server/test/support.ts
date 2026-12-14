@@ -80,7 +80,8 @@ export async function startApp(
     () => ({
       migrations,
       keyValue: createStorage({ driver: memoryDriver() }),
-      media: createStorage({ driver: memoryDriver() })
+      media: createStorage({ driver: memoryDriver() }),
+      reads: createStorage({ driver: memoryDriver() })
     }),
     () => env
   );

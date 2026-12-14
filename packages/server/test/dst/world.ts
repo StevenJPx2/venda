@@ -302,7 +302,9 @@ export class World {
         () => ({
           migrations: files,
           keyValue: keyValueAt(this.sim, store),
-          media
+          media,
+          // Each isolate keeps its own reads, as Workers' memory does.
+          reads: createStorage({ driver: memoryDriver() })
         }),
         () => env
       )

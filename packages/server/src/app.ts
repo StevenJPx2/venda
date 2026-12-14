@@ -2,7 +2,7 @@
 // database, which holds the content and its index; requests go to the Effect
 // API.
 import { Owner } from '@venda/core/auth';
-import { purgeOldTrash } from '@venda/core/content';
+import { purgeOldTrash, readStamp } from '@venda/core/content';
 import { ImageTransformer, noImageTools, RemoteFiles } from '@venda/core/media';
 import { Effect, Layer, ManagedRuntime, Redacted } from 'effect';
 import { BuildInfo, toApiHandler } from './api';
@@ -14,6 +14,7 @@ import { keyValueLayer, type KeyValueMount } from './key-value';
 import { mediaStoreLayer, type MediaMount } from './media-store';
 import { mediaResponse } from './media-serve';
 import { siteFileResponse } from './site-files';
+import { readCache, type ReadsMount } from './read-cache';
 import { fetchRemoteFiles } from './remote-files';
 import { migrate, type MigrationFiles, readMigrations } from './migrations';
 import type { Target } from './target';
@@ -23,6 +24,8 @@ export interface Mounts {
   readonly migrations: MigrationFiles;
   readonly keyValue: KeyValueMount;
   readonly media: MediaMount;
+  /** Public reads kept between writes (read-cache.ts). */
+  readonly reads: ReadsMount;
 }
 
 export interface VendaApp {
@@ -81,6 +84,7 @@ async function build(
     Layer.succeedContext(domain)
   );
   const api = toApiHandler(services);
+  const cached = readCache(mounts.reads, () => runtime.runPromise(readStamp));
 
   return {
     async fetch(request) {
@@ -106,7 +110,7 @@ async function build(
 
       if (bounded instanceof Response) return bounded;
 
-      const response = await api.handler(bounded);
+      const response = await cached(bounded, () => api.handler(bounded));
       const path = new URL(request.url).pathname;
 
       if (PUBLIC_READ.test(path))
