@@ -3,6 +3,9 @@ export interface HeroData {
   headline?: string;
   title?: string;
   description?: string;
+  /** The product tour, an MP4 from Venda's media library. */
+  video?: string;
+  poster?: string;
 }
 
 export interface FeatureData {

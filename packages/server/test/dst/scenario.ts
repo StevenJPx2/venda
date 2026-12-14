@@ -267,11 +267,26 @@ class Tab {
     if (served.text !== text)
       this.#scenario.sim.fail(`media ${item.id} served other bytes`);
 
+    await this.#mediaRange(path, text);
+
     if (random.int(2) === 0) return;
 
     const removed = await this.#call(`/admin/media/${item.id}`, 'DELETE');
 
     if (removed.status === 200) await this.#scenario.call([404], path);
+  }
+
+  /** A Range header gets exactly those bytes, as a video player asks for them. */
+  async #mediaRange(path: string, text: string) {
+    const { random } = this.#scenario.sim;
+    const start = random.int(text.length);
+    const end = start + random.int(text.length - start);
+    const part = await this.#scenario.call([206], path, {
+      range: `bytes=${start}-${end}`
+    });
+
+    if (part.text !== text.slice(start, end + 1))
+      this.#scenario.sim.fail(`media range ${start}-${end} served other bytes`);
   }
 
   /** Every hit matches the words, by its slug or its fields. */

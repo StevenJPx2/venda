@@ -13,6 +13,14 @@ export default defineCollection({
     description: {
       type: 'textarea',
       help: 'Lead paragraph (home page).'
+    },
+    video: {
+      type: 'url',
+      help: 'A video under the buttons (home page): an MP4 from the media library.'
+    },
+    poster: {
+      type: 'image',
+      help: 'The picture shown before the video plays.'
     }
   }
 });

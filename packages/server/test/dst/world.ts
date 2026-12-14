@@ -47,6 +47,8 @@ export interface Call {
   /** A raw body, sent as a file is. */
   readonly bytes?: Uint8Array<ArrayBuffer>;
   readonly cookie?: string;
+  /** A Range header, as a video player sends: `bytes=0-99`. */
+  readonly range?: string;
   readonly bearer?: string;
 }
 
@@ -301,6 +303,7 @@ export class World {
     const init: RequestInit = { method, headers };
 
     if (call.cookie !== undefined) headers.set('cookie', call.cookie);
+    if (call.range !== undefined) headers.set('range', call.range);
     if (call.bearer !== undefined)
       headers.set('authorization', `Bearer ${call.bearer}`);
 

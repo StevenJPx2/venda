@@ -16,7 +16,9 @@ const hero = computed(() => ({
   title: home.value?.data.title ?? 'The headless CMS that lives on the edge',
   description:
     home.value?.data.description ??
-    'A Nuxt UI admin with a Workers API, D1 for content, R2 for media, and KV for cache.'
+    'A Nuxt UI admin with a Workers API, D1 for content, R2 for media, and KV for cache.',
+  video: home.value?.data.video,
+  poster: home.value?.data.poster
 }));
 
 const stackCards = [
@@ -81,6 +83,17 @@ useSeoMeta({
       </template>
 
       <template #bottom>
+        <video
+          v-if="hero.video"
+          :src="hero.video"
+          :poster="hero.poster"
+          controls
+          playsinline
+          preload="none"
+          aria-label="A one-minute tour of the Venda admin"
+          class="mx-auto mb-10 aspect-video w-full max-w-5xl rounded-xl shadow-2xl ring-1 ring-default"
+        />
+
         <div class="mx-auto grid w-full max-w-4xl gap-4 sm:grid-cols-3">
           <UPageCard
             v-for="item in stackCards"
