@@ -14,7 +14,7 @@ const IMPORTED = SLUGS.slice(0, 4);
 const ACTIONS = 6;
 const ROLES = ['editor', 'author', 'contributor'];
 
-const CONFIG = `export default defineCollection({ name: 'Journal', kind: 'posts', fields: { title: { type: 'text', required: true }, body: { type: 'richtext' }, links: { type: 'list', of: { type: 'group', fields: { label: { type: 'text', required: true }, slug: { type: 'slug' }, tone: { type: 'color' } } } }, owners: { type: 'list', of: { type: 'email' } } } });`;
+const CONFIG = `export default defineCollection({ name: 'Journal', kind: 'posts', fields: { title: { type: 'text', required: true }, body: { type: 'richtext' }, links: { type: 'list', of: { type: 'group', fields: { label: { type: 'text', required: true }, slug: { type: 'slug' }, tone: { type: 'color' } } } }, owners: { type: 'list', of: { type: 'email' } }, related: { type: 'relation', to: 'journal', many: true } } });`;
 
 // Values for the journal's list and group fields: those that fit, then those that do not.
 const LINKS_THAT_FIT: ReadonlyArray<Schema.Json> = [
@@ -50,6 +50,20 @@ const Copy = Schema.Struct({
 type Copy = typeof Copy.Type;
 
 const MediaFile = Schema.Struct({ id: Schema.String, url: Schema.String });
+
+const Linked = Schema.Struct({
+  slug: Schema.String,
+  data: Schema.Record(Schema.String, Schema.Json)
+});
+
+const Expanded = Schema.Struct({
+  data: Schema.Record(Schema.String, Schema.Json),
+  related: Schema.optional(Schema.Record(Schema.String, Schema.Array(Linked)))
+});
+
+const References = Schema.Array(
+  Schema.Struct({ field: Schema.String, entry: Linked })
+);
 
 const Hit = Schema.Struct({
   collection: Schema.String,
@@ -129,6 +143,16 @@ const PublicEntry = Schema.Struct({
   data: Schema.Json
 });
 
+/** Values for the journal's list, group and relation fields, and whether they all fit. */
+interface StructuredValues {
+  readonly valid: boolean;
+  readonly data: {
+    readonly links: Schema.Json;
+    readonly owners: Schema.Json;
+    readonly related: ReadonlyArray<string>;
+  };
+}
+
 interface Person {
   readonly name: string;
   readonly id: string;
@@ -185,7 +209,7 @@ class Tab {
     const { random } = this.#scenario.sim;
     const slug = random.pick(this.#scenario.slugs);
     const copy = this.#copies.get(slug);
-    const choice = random.int(13);
+    const choice = random.int(14);
 
     if (copy === undefined || choice === 0)
       this.#keep(await this.#call(`${entry(slug)}/copy`));
@@ -201,6 +225,7 @@ class Tab {
     else if (choice === 10) await this.#preview(copy);
     else if (choice === 11) await this.#media(slug);
     else if (choice === 12 && copy) await this.#structured(copy);
+    else if (choice === 13) await this.#relations(slug);
     else
       this.#keep(
         await this.#call(`/admin/collections/${COLLECTION}/entries`, 'POST', {
@@ -248,12 +273,13 @@ class Tab {
     else this.#keep(answer);
   }
 
-  /** List and group values save as sent when they fit their fields, and are refused when not. */
+  /**
+   * List, group and relation values save as sent when they fit their fields,
+   * and are refused when not. Some are then published and read back both ways.
+   */
   async #structured(copy: Copy) {
     const { random } = this.#scenario.sim;
-    const fits = random.int(2) === 0;
-    const links = random.pick(fits ? LINKS_THAT_FIT : LINKS_THAT_DO_NOT);
-    const [owners, ownersFit] = random.pick(OWNERS);
+    const values = this.#structuredValues();
     const answer = await this.#scenario.call(
       [200, 400, 401, 403, 404, 409],
       `${entry(copy.slug)}/copy`,
@@ -262,32 +288,103 @@ class Tab {
         cookie: this.#person.cookie,
         body: {
           revision: copy.revision,
-          data: { ...copy.data, links, owners },
+          data: { ...copy.data, ...values.data },
           publishedAt: null
         }
       },
       this.#instance
     );
-    const valid = fits && ownersFit;
+    const saved = this.#checkStructured(answer, values);
 
-    if (answer.status === 400 && valid)
-      this.#scenario.sim.fail(
-        `fitting list values were refused: ${answer.text}`
-      );
+    if (saved === undefined || random.int(2) === 0) return;
 
-    if (answer.status === 200 && !valid)
-      this.#scenario.sim.fail(`list values that do not fit were saved`);
+    await this.#publish(saved);
+    await this.#relations(copy.slug);
+    await this.#relations(random.pick([copy.slug, ...values.data.related]));
+  }
 
-    if (answer.status !== 200) return;
+  #structuredValues(): StructuredValues {
+    const { random } = this.#scenario.sim;
+    const fits = random.int(2) === 0;
+    const [owners, ownersFit] = random.pick(OWNERS);
 
-    const saved = this.#keep(answer);
-    const data = read(Copy, saved).data;
+    return {
+      valid: fits && ownersFit,
+      data: {
+        links: random.pick(fits ? LINKS_THAT_FIT : LINKS_THAT_DO_NOT),
+        owners,
+        related: this.#scenario.slugs.filter(() => random.int(3) === 0)
+      }
+    };
+  }
+
+  /** The saved copy, when the save was right to happen and kept the values as sent. */
+  #checkStructured(answer: Answer, values: StructuredValues): Copy | undefined {
+    const { sim } = this.#scenario;
+
+    if (answer.status === 400 && values.valid)
+      sim.fail(`fitting list values were refused: ${answer.text}`);
+
+    if (answer.status === 200 && !values.valid)
+      sim.fail('list values that do not fit were saved');
+
+    if (answer.status !== 200) return undefined;
+
+    const saved = read(Copy, this.#keep(answer));
+    const { links, owners, related } = saved.data;
 
     if (
-      JSON.stringify([data.links, data.owners]) !==
-      JSON.stringify([links, owners])
+      JSON.stringify({ links, owners, related }) !== JSON.stringify(values.data)
     )
-      this.#scenario.sim.fail(`list values came back changed: ${saved.text}`);
+      sim.fail(`list values came back changed: ${answer.text}`);
+
+    return saved;
+  }
+
+  /**
+   * Relations read both ways agree: `expand` brings the published entries an
+   * entry names, in its order, and `references` lists only entries that name it.
+   */
+  async #relations(slug: string) {
+    await this.#expanded(slug);
+
+    const pointing = await this.#scenario.call(
+      [200],
+      `/content/${COLLECTION}/${slug}/references`
+    );
+
+    for (const reference of read(References, pointing)) {
+      const named = reference.entry.data.related;
+      const names = Array.isArray(named) && named.includes(slug);
+
+      if (reference.field !== 'related' || !names)
+        this.#scenario.sim.fail(
+          `${reference.entry.slug} is listed as naming ${slug} but does not`
+        );
+    }
+  }
+
+  async #expanded(slug: string) {
+    const { sim } = this.#scenario;
+    const shown = await this.#scenario.call(
+      [200, 404],
+      `/content/${COLLECTION}/${slug}?expand=related`
+    );
+
+    if (shown.status !== 200) return;
+
+    const { data, related } = read(Expanded, shown);
+    const named = Array.isArray(data.related) ? data.related : [];
+    const brought = (related?.related ?? []).map(each => each.slug);
+
+    if (brought.some(each => !named.includes(each)))
+      sim.fail(`expand brought entries ${slug} does not name: ${shown.text}`);
+
+    if (
+      JSON.stringify(brought) !==
+      JSON.stringify(named.filter(each => brought.includes(String(each))))
+    )
+      sim.fail(`expand changed the order of ${slug}'s relations`);
   }
 
   /** A preview shows the copy's saved edits, to anyone holding its token. */

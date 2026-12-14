@@ -109,6 +109,8 @@ Public:
 - `GET /api/site`: the site's name, address and screen descriptions.
 - `GET /api/content/:collection`: published entries, newest first.
 - `GET /api/content/:collection/:slug`: one published entry.
+- `?expand=author,tags` on either: the published entries those relation fields name, in `related`.
+- `GET /api/content/:collection/:slug/references`: published entries whose relations point to this one.
 - `GET /api/preview/:token`: an entry's latest saved edits, for a preview link. Tokens last an hour; an old or unknown one is `PreviewNotFound` (404).
   - These and `/api/site` allow any origin (`Access-Control-Allow-Origin: *`), so sites can read them from the browser.
 - `GET /api/media/:id/:name`: an uploaded file. Cached for a year, since an address never changes what it shows.

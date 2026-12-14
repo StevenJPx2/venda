@@ -25,6 +25,7 @@ const publishDate = {
   min: null,
   max: null,
   to: null,
+  many: false,
   items: null,
   fields: null
 } satisfies CollectionField;

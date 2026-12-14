@@ -10,6 +10,12 @@ export default defineCollection({
     excerpt: { type: 'textarea', max: 200 },
     tags: { type: 'tags' },
     mood: { type: 'select', options: ['calm', 'curious', 'tired'] },
+    authors: {
+      type: 'relation',
+      to: 'authors',
+      many: true,
+      label: 'Written by'
+    },
     body: { type: 'richtext', required: true }
   }
 });

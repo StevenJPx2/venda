@@ -1,10 +1,7 @@
 import { Schema } from 'effect';
 import { HttpApiEndpoint, HttpApiGroup } from 'effect/http-api';
 
-/** A published entry as sites read it: `<collection>/<slug>.md`, its date and its fields. */
-export class PublicEntry extends Schema.Class<PublicEntry>(
-  'venda/contract/PublicEntry'
-)({
+const entryFields = {
   collection: Schema.String,
   slug: Schema.String,
   // The file's `publishedAt`, in UTC; null when the file has none.
@@ -14,6 +11,29 @@ export class PublicEntry extends Schema.Class<PublicEntry>(
   // The rich-text body as safe HTML, for sites that do not render documents;
   // null when the entry has none.
   html: Schema.NullOr(Schema.String)
+};
+
+/** An entry a relation points to, as `related` holds it. */
+export const RelatedEntry = Schema.Struct(entryFields);
+
+/** A published entry as sites read it: `<collection>/<slug>.md`, its date and its fields. */
+export class PublicEntry extends Schema.Class<PublicEntry>(
+  'venda/contract/PublicEntry'
+)({
+  ...entryFields,
+  // With `?expand=author,tags`: the published entries each relation names, by
+  // field, in the order the field lists them. `data` keeps the slugs.
+  related: Schema.optionalKey(
+    Schema.Record(Schema.String, Schema.Array(RelatedEntry))
+  )
+}) {}
+
+/** A published entry that points to another, and the field that points. */
+export class EntryReference extends Schema.Class<EntryReference>(
+  'venda/contract/EntryReference'
+)({
+  field: Schema.String,
+  entry: PublicEntry
 }) {}
 
 /** The site's own settings from `content/site.ts`; each is empty until set. */
@@ -43,6 +63,16 @@ export class EntryNotFound extends Schema.TaggedError<EntryNotFound>()(
   { httpApiStatus: 404 }
 ) {}
 
+/** `?expand` named a field that is not a relation. */
+export class CannotExpand extends Schema.TaggedError<CannotExpand>()(
+  'CannotExpand',
+  {
+    collection: Schema.String,
+    field: Schema.String
+  },
+  { httpApiStatus: 400 }
+) {}
+
 /** A preview link that expired or never existed. */
 export class PreviewNotFound extends Schema.TaggedError<PreviewNotFound>()(
   'PreviewNotFound',
@@ -52,18 +82,29 @@ export class PreviewNotFound extends Schema.TaggedError<PreviewNotFound>()(
 
 const collection = Schema.String;
 
+// Relation fields to fill `related` for, comma-separated.
+const query = { expand: Schema.optional(Schema.String) };
+
 export class ContentApi extends HttpApiGroup.make('content').add(
   HttpApiEndpoint.get('site', '/site', { success: SiteSettings }),
   // Published entries, newest first.
   HttpApiEndpoint.get('list', '/content/:collection', {
     params: { collection },
+    query,
     success: Schema.Array(PublicEntry),
-    error: CollectionNotFound
+    error: [CollectionNotFound, CannotExpand]
   }),
   HttpApiEndpoint.get('get', '/content/:collection/:slug', {
     params: { collection, slug: Schema.String },
+    query,
     success: PublicEntry,
-    error: [CollectionNotFound, EntryNotFound]
+    error: [CollectionNotFound, EntryNotFound, CannotExpand]
+  }),
+  // Published entries whose relations point to this one, by collection then slug.
+  HttpApiEndpoint.get('references', '/content/:collection/:slug/references', {
+    params: { collection, slug: Schema.String },
+    success: Schema.Array(EntryReference),
+    error: CollectionNotFound
   }),
   // An entry's latest saved edits, for anyone with its preview token.
   HttpApiEndpoint.get('preview', '/preview/:token', {

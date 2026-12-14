@@ -1,0 +1,50 @@
+// Entries of another collection, as relation inputs and the references panel
+// name them: by their title field, or their slug when it is blank.
+import { fieldLabel, useAdmin } from '@venda/admin';
+import type { CollectionSummary, IndexedEntry } from '@venda/contract';
+import { Predicate, type Schema } from 'effect';
+import { shallowRef } from 'vue';
+
+const textOr = (value: Schema.Json | undefined, fallback: string) =>
+  Predicate.isString(value) && value.trim() ? value : fallback;
+
+export function useEntryTitles() {
+  const admin = useAdmin();
+  const collections = shallowRef(new Map<string, CollectionSummary>());
+  const titles = shallowRef(new Map<string, string>());
+
+  async function loadCollections() {
+    const all = await admin.request(admin.api.adminContent.collections());
+
+    collections.value = new Map(
+      all.map(collection => [collection.slug, collection])
+    );
+  }
+
+  /** Where an entry's field sits, in words: `Journal · Written by`. */
+  const placeOf = (collection: string, key: string) => {
+    const summary = collections.value.get(collection);
+    const field = summary?.fields.find(each => each.key === key);
+
+    return `${summary?.name ?? collection} · ${field ? fieldLabel(field) : key}`;
+  };
+
+  const titleOf = (
+    entry: Pick<IndexedEntry, 'collection' | 'slug' | 'data'>
+  ) => {
+    const field = collections.value.get(entry.collection)?.titleField;
+
+    return textOr(field ? entry.data[field] : undefined, entry.slug);
+  };
+
+  /** Keeps the entries' titles, so a slug shows as its title. */
+  function remember(entries: ReadonlyArray<IndexedEntry>) {
+    const next = new Map(titles.value);
+
+    for (const entry of entries) next.set(entry.slug, titleOf(entry));
+
+    titles.value = next;
+  }
+
+  return { admin, titles, titleOf, placeOf, loadCollections, remember };
+}

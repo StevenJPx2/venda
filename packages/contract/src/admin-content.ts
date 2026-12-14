@@ -14,6 +14,7 @@ export interface CollectionFieldJson {
   readonly min: number | null;
   readonly max: number | null;
   readonly to: string | null;
+  readonly many: boolean;
   readonly items: CollectionFieldJson | null;
   readonly fields: ReadonlyArray<CollectionFieldJson> | null;
 }
@@ -38,6 +39,8 @@ export class CollectionField extends Schema.Class<CollectionField>(
   max: Schema.NullOr(Schema.Number),
   /** The collection a relation points to. */
   to: Schema.NullOr(Schema.String),
+  /** A relation to several entries, kept as a list of slugs. */
+  many: Schema.Boolean,
   /** What a list repeats; its key is empty. */
   items: Schema.NullOr(nested),
   /** A group's fields. */
@@ -73,6 +76,14 @@ export class IndexedEntry extends Schema.Class<IndexedEntry>(
   copy: Schema.Literals(['none', 'changes', 'new']),
   publishedAt: Schema.NullOr(Schema.String),
   data: Schema.Record(Schema.String, Schema.Json)
+}) {}
+
+/** An entry whose relation points to another, as the admin lists it, drafts included. */
+export class IndexedReference extends Schema.Class<IndexedReference>(
+  'venda/contract/IndexedReference'
+)({
+  field: Schema.String,
+  entry: IndexedEntry
 }) {}
 
 export const SEARCH_LIMIT = 20;
@@ -129,6 +140,17 @@ export class AdminContentApi extends HttpApiGroup.make('adminContent')
         params: { collection: Schema.String, slug: Schema.String },
         success: IndexedEntry,
         error: [CollectionNotFound, EntryNotFound]
+      }
+    )
+  )
+  .add(
+    HttpApiEndpoint.get(
+      'references',
+      '/admin/collections/:collection/entries/:slug/references',
+      {
+        params: { collection: Schema.String, slug: Schema.String },
+        success: Schema.Array(IndexedReference),
+        error: CollectionNotFound
       }
     )
   )

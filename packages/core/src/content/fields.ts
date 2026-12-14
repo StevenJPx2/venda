@@ -25,6 +25,7 @@ export const collectionField = (key: string, field: Field): CollectionField =>
     options: 'options' in field ? field.options : null,
     ...boundsOf(field),
     to: field.type === 'relation' ? field.to : null,
+    many: field.type === 'relation' && field.many === true,
     items: field.type === 'list' ? collectionField('', field.of) : null,
     fields:
       field.type === 'group'

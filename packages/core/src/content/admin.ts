@@ -70,7 +70,7 @@ export interface EntryQuery {
   readonly q?: string | undefined;
 }
 
-const indexedEntry = (
+export const indexedEntry = (
   row: typeof contentEntries.$inferSelect,
   now: string,
   changed: boolean
@@ -88,7 +88,7 @@ const indexedEntry = (
     data: decodeData(row.dataJson)
   });
 
-const visibleEntries = <U>(
+export const visibleEntries = <U>(
   user: Named<U, UserId>,
   access: CanBrowseContent<U>,
   now: string

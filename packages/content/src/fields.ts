@@ -53,7 +53,8 @@ function group(fields: Readonly<Record<string, SubField>>) {
   return Schema.Struct(members);
 }
 
-type Configured = 'text' | 'textarea' | 'number' | 'select' | 'multiselect';
+type Configured =
+  'text' | 'textarea' | 'number' | 'select' | 'multiselect' | 'relation';
 
 // Types whose values follow the same rule in every model.
 const FIXED: Record<
@@ -63,7 +64,6 @@ const FIXED: Record<
   url: Schema.String,
   image: Schema.String,
   file: Schema.String,
-  relation: Schema.String,
   slug: pattern(SLUG, 'lowercase words joined by hyphens, like my-post'),
   email: pattern(EMAIL, 'an email address, like ada@example.com'),
   color: pattern(COLOR, 'a hex color, like #6366f1'),
@@ -86,6 +86,8 @@ function valueSchema(field: SubField): Schema.Decoder<Schema.Json> {
       return Schema.Literals(field.options);
     case 'multiselect':
       return Schema.Array(Schema.Literals(field.options));
+    case 'relation':
+      return field.many ? Schema.Array(Schema.String) : Schema.String;
     case 'group':
       return group(field.fields);
     default:

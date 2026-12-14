@@ -47,6 +47,16 @@ const present = (value: FieldValue | undefined): value is FieldValue =>
   value !== '' &&
   !(isRichTextDoc(value) && isEmptyDoc(value));
 
+/** A value as its new type keeps it: a date gets midnight, one entry becomes a list of one. */
+function convertedValue(from: Field, to: Field, value: FieldValue) {
+  if (!Predicate.isString(value)) return value;
+
+  if (from.type === 'date' && to.type === 'datetime')
+    return `${value}T00:00:00Z`;
+
+  return to.type === 'relation' && to.many ? [value] : value;
+}
+
 /** One value in its new field, or why it does not fit. */
 function moved(
   key: string,
@@ -63,10 +73,7 @@ function moved(
 
   if (schema === undefined) return Result.succeed(value);
 
-  const converted =
-    from.type === 'date' && to.type === 'datetime' && Predicate.isString(value)
-      ? `${value}T00:00:00Z`
-      : value;
+  const converted = convertedValue(from, to, value);
 
   return Result.mapBoth(Schema.decodeUnknownResult(schema)(converted), {
     onFailure: error => `${key}: ${error.message}`,

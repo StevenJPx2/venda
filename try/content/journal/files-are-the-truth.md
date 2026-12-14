@@ -1,10 +1,12 @@
 ---
+authors: [ann-lee]
 title: Files are the truth
 excerpt: Every entry is a Markdown file; the database only indexes it.
 tags: [venda, files]
 mood: curious
 publishedAt: 2026-10-05T09:00:00Z
 ---
+authors: [ann-lee]
 
 ## Why files
 

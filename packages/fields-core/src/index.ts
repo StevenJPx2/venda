@@ -18,11 +18,18 @@ export default {
       nav: { label: 'Media', icon: 'i-lucide-images' }
     }
   ],
+  panels: [
+    {
+      id: 'venda.references',
+      label: 'Referenced by',
+      load: () => import('./ReferencesPanel.vue')
+    }
+  ],
   fields: [
     {
       id: 'venda.field.text',
       label: 'Text',
-      types: ['text', 'url', 'slug', 'email', 'relation', 'date'],
+      types: ['text', 'url', 'slug', 'email', 'date'],
       load: () => import('./TextInput.vue')
     },
     {
@@ -66,6 +73,12 @@ export default {
       label: 'Select',
       types: ['select'],
       load: () => import('./SelectInput.vue')
+    },
+    {
+      id: 'venda.field.relation',
+      label: 'Entry picker',
+      types: ['relation'],
+      load: () => import('./RelationInput.vue')
     },
     {
       id: 'venda.field.multiselect',

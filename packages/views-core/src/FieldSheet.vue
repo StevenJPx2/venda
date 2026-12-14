@@ -195,6 +195,14 @@ function keepSub() {
       />
     </UFormField>
 
+    <USwitch
+      v-if="shown === 'relation' && field.type !== 'list'"
+      :model-value="field.many"
+      label="Several entries"
+      description="Keeps a list of entries instead of one."
+      @update:model-value="value => set({ many: value === true })"
+    />
+
     <div v-if="shown === 'group'" class="grid gap-2">
       <div class="flex items-center justify-between gap-2">
         <p class="text-sm font-medium text-highlighted">Fields</p>

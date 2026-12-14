@@ -4,6 +4,7 @@ import {
   getPublished,
   getSite,
   listPublished,
+  listReferences,
   readPreview
 } from '@venda/core/content';
 import { Context, Effect, Layer } from 'effect';
@@ -49,8 +50,12 @@ const ContentHandlers = HttpApiBuilder.group(
 
     return handlers.handleAll({
       site: () => run(getSite),
-      list: ({ params }) => run(listPublished(params.collection)),
-      get: ({ params }) => run(getPublished(params.collection, params.slug)),
+      list: ({ params, query }) =>
+        run(listPublished(params.collection, query.expand)),
+      get: ({ params, query }) =>
+        run(getPublished(params.collection, params.slug, query.expand)),
+      references: ({ params }) =>
+        run(listReferences(params.collection, params.slug)),
       preview: ({ params }) => run(readPreview(params.token))
     });
   })

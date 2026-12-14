@@ -1,8 +1,19 @@
 import { toValue, type MaybeRefOrGetter } from 'vue';
 import { useAsyncData, useRuntimeConfig } from '#imports';
 import type { AsyncData, NuxtError } from 'nuxt/app';
-import type { VendaCollectionOptions, VendaEntry } from '../types';
-import { collectionKey, contentUrl, isNotFound, shapeEntries } from '../utils';
+import type {
+  VendaCollectionOptions,
+  VendaEntry,
+  VendaEntryOptions,
+  VendaReference
+} from '../types';
+import {
+  collectionKey,
+  contentUrl,
+  expandQuery,
+  isNotFound,
+  shapeEntries
+} from '../utils';
 
 function useApiBase(): string {
   const apiBase = useRuntimeConfig().public.venda?.apiBase;
@@ -23,10 +34,29 @@ export function useVenda() {
   const apiBase = useApiBase();
 
   return {
-    list: <TData = Record<string, unknown>>(collection: string) =>
-      $fetch<VendaEntry<TData>[]>(contentUrl(apiBase, collection)),
-    get: <TData = Record<string, unknown>>(collection: string, slug: string) =>
-      $fetch<VendaEntry<TData>>(contentUrl(apiBase, collection, slug)),
+    list: <TData = Record<string, unknown>>(
+      collection: string,
+      options: VendaEntryOptions = {}
+    ) =>
+      $fetch<VendaEntry<TData>[]>(contentUrl(apiBase, collection), {
+        query: expandQuery(options.expand)
+      }),
+    get: <TData = Record<string, unknown>>(
+      collection: string,
+      slug: string,
+      options: VendaEntryOptions = {}
+    ) =>
+      $fetch<VendaEntry<TData>>(contentUrl(apiBase, collection, slug), {
+        query: expandQuery(options.expand)
+      }),
+    /** Published entries whose relations point to this one. */
+    references: <TData = Record<string, unknown>>(
+      collection: string,
+      slug: string
+    ) =>
+      $fetch<VendaReference<TData>[]>(
+        `${contentUrl(apiBase, collection, slug)}/references`
+      ),
     preview: <TData = Record<string, unknown>>(token: string) =>
       $fetch<VendaEntry<TData>>(
         `${apiBase.replace(/\/+$/, '')}/preview/${encodeURIComponent(token)}`
@@ -46,7 +76,8 @@ export function useVendaCollection<TData = Record<string, unknown>>(
 
   return useAsyncData(
     () => collectionKey(toValue(collection), options),
-    async () => shapeEntries(await list<TData>(toValue(collection)), options),
+    async () =>
+      shapeEntries(await list<TData>(toValue(collection), options), options),
     { default: () => [] as VendaEntry<TData>[] }
   );
 }
@@ -57,15 +88,17 @@ export function useVendaCollection<TData = Record<string, unknown>>(
  */
 export function useVendaEntry<TData = Record<string, unknown>>(
   collection: MaybeRefOrGetter<string>,
-  slug: MaybeRefOrGetter<string>
+  slug: MaybeRefOrGetter<string>,
+  options: VendaEntryOptions = {}
 ): AsyncData<VendaEntry<TData> | null, NuxtError<unknown> | undefined> {
   const { get } = useVenda();
 
   return useAsyncData(
-    () => `venda:${toValue(collection)}/${toValue(slug)}`,
+    () =>
+      `venda:${toValue(collection)}/${toValue(slug)}:${options.expand?.join(',') ?? ''}`,
     async () => {
       try {
-        return await get<TData>(toValue(collection), toValue(slug));
+        return await get<TData>(toValue(collection), toValue(slug), options);
       } catch (error) {
         if (isNotFound(error)) return null;
 

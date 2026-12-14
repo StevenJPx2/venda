@@ -3,6 +3,8 @@
 // entries served from it. Effect code under the new-architecture gate.
 export { getPublished, listPublished } from './read';
 
+export { listIndexedReferences, listReferences } from './references';
+
 export * as contentSchema from './schema';
 
 export { GuardRefused, type FileChange } from './files';

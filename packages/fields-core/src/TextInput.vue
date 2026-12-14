@@ -2,9 +2,8 @@
 import { computed } from 'vue';
 import { slugText, textOf, textValue, type FieldProps } from './values';
 
-// One line of text: plain text, an address, an email, a date, a slug (kept
-// lowercase with hyphens as it is typed), or until its own input arrives, a
-// related entry's slug.
+// One line of text: plain text, an address, an email, a date, or a slug
+// (kept lowercase with hyphens as it is typed).
 const props = defineProps<FieldProps>();
 const emit = defineEmits<{ 'update:modelValue': [value: string | null] }>();
 

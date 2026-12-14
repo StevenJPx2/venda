@@ -40,7 +40,7 @@ Status: `[ ]` not started · `[~]` partial · `[x]` done.
 - [x] Collections and models edited in the admin (writing `config.ts`)
 - [x] Field types in models: text, textarea, rich text, number, boolean, date, datetime, tags, image, URL, select, relation, JSON
 - [x] More field types: slug, email, color, multiselect, file, list (a repeater when it holds a group) and group; blocks move to page building (section 4)
-- [ ] Relations/references between collections (e.g. post → author), both directions
+- [x] Relations/references between collections (e.g. post → author), both directions: `many` for lists, `?expand=` and `/references` on the public API, an entry picker and a Referenced by panel in the admin
 - [x] Singletons (single-entry collections such as a home page): the `single` kind opens straight into its one entry, created and edited in the admin
 - [ ] Internationalization: locales, translated entries, translated taxonomies
 - [~] TypeScript type generation (`venda types`, from the content folder's `config.ts` files)
@@ -53,7 +53,7 @@ Status: `[ ]` not started · `[~]` partial · `[x]` done.
 - [x] Preview links for unpublished content, opened on the site
 - [~] Trash / soft delete, restore (purge after 30 days to do)
 - [x] Search across collections
-- [ ] Bylines / multiple authors per entry (built on relations, step 5)
+- [x] Bylines / multiple authors per entry: a `relation` with `many: true` to an authors collection
 - [ ] Comments with moderation
 
 ### 4. Site structure

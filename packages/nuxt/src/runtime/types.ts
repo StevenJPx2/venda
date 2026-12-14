@@ -1,4 +1,4 @@
-import type { PublicEntry } from '@venda/contract';
+import type { EntryReference, PublicEntry } from '@venda/contract';
 
 /** A published entry as the content API sends it (`PublicEntry`), with the site's own type for its fields. */
 export type VendaEntry<TData = Record<string, unknown>> = Omit<
@@ -6,7 +6,18 @@ export type VendaEntry<TData = Record<string, unknown>> = Omit<
   'data'
 > & { readonly data: TData };
 
-export interface VendaCollectionOptions<TData> {
+/** A published entry that points to another, and the relation field that points. */
+export type VendaReference<TData = Record<string, unknown>> = Omit<
+  typeof EntryReference.Encoded,
+  'entry'
+> & { readonly entry: VendaEntry<TData> };
+
+export interface VendaEntryOptions {
+  /** Relation fields whose entries to fetch along, into `related` by field. */
+  expand?: string[];
+}
+
+export interface VendaCollectionOptions<TData> extends VendaEntryOptions {
   /** Sort by a field inside `data` (e.g. `'order'`). Defaults to the API order: most recently updated first. */
   sortBy?: Extract<keyof TData, string>;
   /** Sort direction for `sortBy`. Defaults to `'asc'`. */

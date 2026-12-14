@@ -67,16 +67,27 @@ const entries = await venda.list('blog');
 const entry = await venda.get('blog', 'hello-venda'); // rejects with a 404 error if missing
 ```
 
+### Related entries
+
+A `relation` field keeps slugs. Ask for the entries themselves with `expand`; they arrive in `related`, by field, in the field's order. Unpublished ones are left out.
+
+```ts
+const { data: post } = await useVendaEntry('blog', slug, { expand: ['authors'] });
+// post.value.data.authors: ['ann-lee']; post.value.related.authors: [{ slug: 'ann-lee', data: { name: 'Ann Lee' }, ... }]
+
+const posts = await useVenda().references('authors', 'ann-lee'); // published entries that name Ann, with the field that does
+```
+
 ## API
 
 | Export | Returns |
 | --- | --- |
-| `useVendaCollection<T>(collection, { sortBy?, order?, limit? })` | `useAsyncData` result with `VendaEntry<T>[]` |
-| `useVendaEntry<T>(collection, slug)` | `useAsyncData` result with `VendaEntry<T> \| null` |
+| `useVendaCollection<T>(collection, { sortBy?, order?, limit?, expand? })` | `useAsyncData` result with `VendaEntry<T>[]` |
+| `useVendaEntry<T>(collection, slug, { expand? })` | `useAsyncData` result with `VendaEntry<T> \| null` |
 | `useVendaPreview<T>(token)` | The entry's latest saved edits for a preview link's token, or `null` |
-| `useVenda()` | `{ list, get, preview }` promise-based fetchers |
+| `useVenda()` | `{ list, get, references, preview }` promise-based fetchers |
 | `<VendaContent :content as?>` | Rendered rich-text document |
-| `VendaEntry<T>`, `VendaCollectionOptions<T>`, `RichTextDoc` | Types, importable from `@venda/nuxt` |
+| `VendaEntry<T>`, `VendaReference<T>`, `VendaCollectionOptions<T>`, `VendaEntryOptions`, `RichTextDoc` | Types, importable from `@venda/nuxt` |
 
 `collection` and `slug` accept refs or getters, so a changing route param refetches automatically.
 

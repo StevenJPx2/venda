@@ -24,9 +24,12 @@ export * from './models';
 export * from './media';
 
 export {
+  CannotExpand,
   CollectionNotFound,
   ContentApi,
   EntryNotFound,
+  EntryReference,
+  RelatedEntry,
   PreviewNotFound,
   PublicEntry,
   SiteSettings

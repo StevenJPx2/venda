@@ -81,6 +81,8 @@ export interface FieldDraft {
   readonly options: string;
   /** The collection a relation points to. */
   readonly to: string;
+  /** A relation to several entries. */
+  readonly many: boolean;
   /**
    * What a list repeats. The list's limits, options, collection and fields
    * above are its item's.
@@ -114,6 +116,7 @@ const settingsDraft = (field: Field) => ({
   max: limit('max' in field ? field.max : undefined),
   options: 'options' in field ? field.options.join('\n') : '',
   to: 'to' in field ? field.to : '',
+  many: 'many' in field && field.many === true,
   fields: subDrafts(field)
 });
 
@@ -197,6 +200,7 @@ function settingsJson(field: FieldDraft, type: FieldType) {
     ['max', LIMITED.has(type) ? numberOf(field.max) : undefined],
     ['options', CHOICES.has(type) ? options : undefined],
     ['to', type === 'relation' ? field.to.trim() : undefined],
+    ['many', type === 'relation' && field.many ? true : undefined],
     [
       'fields',
       type === 'group'

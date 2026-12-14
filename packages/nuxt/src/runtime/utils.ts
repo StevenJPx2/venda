@@ -14,6 +14,10 @@ export function contentUrl(
   return `${base}/content/${path}`;
 }
 
+/** The query that asks for related entries, or none. */
+export const expandQuery = (expand: string[] | undefined) =>
+  expand?.length ? { expand: expand.join(',') } : {};
+
 function compare(a: unknown, b: unknown): number {
   if (a === b) return 0;
   if (a === undefined || a === null) return 1;
@@ -57,7 +61,8 @@ export function collectionKey<TData>(
     collection,
     options.sortBy ?? '',
     options.order ?? '',
-    options.limit ?? ''
+    options.limit ?? '',
+    options.expand?.join(',') ?? ''
   ].join(':');
 }
 

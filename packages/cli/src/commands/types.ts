@@ -15,7 +15,10 @@ import { readFolder } from '../folder';
 const CONFIG = /^([a-z0-9]+(?:-[a-z0-9]+)*)\/config\.ts$/;
 
 const TYPES: Record<
-  Exclude<Field['type'], 'select' | 'multiselect' | 'group' | 'list'>,
+  Exclude<
+    Field['type'],
+    'select' | 'multiselect' | 'relation' | 'group' | 'list'
+  >,
   string
 > = {
   text: 'string',
@@ -32,7 +35,6 @@ const TYPES: Record<
   slug: 'string',
   email: 'string',
   color: 'string',
-  relation: 'string',
   json: 'unknown'
 };
 
@@ -51,6 +53,9 @@ function typeOf(field: Field): string {
       return choices(field.options);
     case 'multiselect':
       return `Array<${choices(field.options)}>`;
+    case 'relation':
+      // The slugs of entries in `to`.
+      return field.many ? 'string[]' : 'string';
     case 'group':
       return objectType(field.fields);
     case 'list':

@@ -36,8 +36,11 @@ const PLAIN = [
   field('select', { options }),
   // Several of its options, as a list.
   field('multiselect', { options }),
-  // The slug of an entry in another collection.
-  field('relation', { to: Schema.String }),
+  // The slug of an entry in another collection, or with `many`, a list of them.
+  field('relation', {
+    to: Schema.String,
+    many: Schema.optional(Schema.Boolean)
+  }),
   field('json', {})
 ] as const;
 
