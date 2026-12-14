@@ -15,6 +15,7 @@ import { DateTime, Effect, Option, Predicate, Schema } from 'effect';
 import { contentEntries } from './schema';
 import { Database } from '../database';
 import { bodyHtml } from './html';
+import { withMenus } from './menus';
 import { withPaths } from './paths';
 import { whereCondition } from './where';
 import { siteSettings } from './site';
@@ -191,25 +192,44 @@ const translated = Effect.fnUntraced(function* (
   });
 });
 
-/** Each expansion's entries by slug, in `language`; one query per field, not per entry. */
-const relatedBySlug = Effect.fnUntraced(function* (
-  entries: ReadonlyArray<Related>,
-  field: Expansion,
+/** Published entries of `collection` by slug, in `language`, with their pages. */
+const placedBySlug = Effect.fnUntraced(function* (
+  collection: string,
+  slugs: ReadonlyArray<string>,
   language: Language | undefined,
   now: string
 ) {
-  const found = yield* publishedBySlug(
-    field.to,
-    entries.flatMap(entry => slugsOf(entry.data[field.key])),
-    now
-  );
+  const found = yield* publishedBySlug(collection, slugs, now);
   const inLanguage = yield* withPaths(
-    yield* translated(field.to, [...found.values()], language, now),
+    yield* translated(collection, [...found.values()], language, now),
     language?.fallback
   );
 
   return new Map(inLanguage.map(entry => [entry.slug, entry]));
 });
+
+/** Each expansion's entries by slug, in `language`; one query per field, not per entry. */
+const relatedBySlug = (
+  entries: ReadonlyArray<Related>,
+  field: Expansion,
+  language: Language | undefined,
+  now: string
+) =>
+  placedBySlug(
+    field.to,
+    entries.flatMap(entry => slugsOf(entry.data[field.key])),
+    language,
+    now
+  );
+
+/** The pages of the entries menus link to, by slug. */
+const pagesOf =
+  (language: Language | undefined, now: string) =>
+  (collection: string, slugs: ReadonlyArray<string>) =>
+    Effect.map(
+      placedBySlug(collection, slugs, language, now),
+      found => new Map([...found].map(([slug, entry]) => [slug, entry.path]))
+    );
 
 /** The entries as the API serves them, with `related` filled for each expansion. */
 const served = Effect.fnUntraced(function* (
@@ -218,7 +238,10 @@ const served = Effect.fnUntraced(function* (
   language: Language | undefined,
   now: string
 ) {
-  const placed = yield* withPaths(entries, language?.fallback);
+  const placed = yield* withPaths(
+    yield* withMenus(entries, pagesOf(language, now)),
+    language?.fallback
+  );
 
   if (fields.length === 0) return placed.map(entry => new PublicEntry(entry));
 

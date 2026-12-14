@@ -19,6 +19,7 @@ export type {
   VendaCollectionOptions,
   VendaEntry,
   VendaEntryOptions,
+  VendaMenuItem,
   VendaReference
 } from './runtime/types';
 export type { RichTextDoc } from '@venda/richtext';

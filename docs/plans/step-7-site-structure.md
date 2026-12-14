@@ -31,8 +31,8 @@ API, admin screens, `@venda/nuxt` support and DST checks.
 - Public reads add `href` to each item: the entry's `path` in the asked
   locale, or the address. An item for an unpublished entry or one without a
   path is left out.
-- Admin: a menu editor with add, remove, move, indent and outdent, and the
-  entry picker.
+- Admin: a menu editor: add, remove, move up and down, add an item under
+  another; each link is a page found by search or a typed address.
 
 ## Slice 18: page building, sections and widgets
 

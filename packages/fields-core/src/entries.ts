@@ -3,7 +3,7 @@
 import { fieldLabel, useAdmin } from '@venda/admin';
 import type { CollectionSummary, IndexedEntry } from '@venda/contract';
 import { Predicate, type Schema } from 'effect';
-import { shallowRef } from 'vue';
+import { onMounted, onUnmounted, shallowRef, watch } from 'vue';
 
 const textOr = (value: Schema.Json | undefined, fallback: string) =>
   Predicate.isString(value) && value.trim() ? value : fallback;
@@ -51,8 +51,13 @@ export function useEntryTitles() {
     collection !== undefined &&
     collections.value.get(collection)?.kind === 'taxonomy';
 
+  /** Collections whose entries have pages on the site. */
+  const collectionsWithPages = () =>
+    [...collections.value.values()].filter(collection => collection.path);
+
   return {
     admin,
+    collectionsWithPages,
     titles,
     titleOf,
     placeOf,
@@ -60,4 +65,32 @@ export function useEntryTitles() {
     remember,
     isTaxonomy
   };
+}
+
+const SEARCH_PAUSE_MS = 200;
+
+/**
+ * A search box's term, and `find` run for it a moment after typing stops;
+ * first with no term, once the collections are known.
+ */
+export function useEntrySearch(
+  loadCollections: () => Promise<void>,
+  find: (q: string) => Promise<void>
+) {
+  const search = shallowRef('');
+  let pending: ReturnType<typeof setTimeout> | undefined;
+
+  onMounted(async () => {
+    await loadCollections().catch(() => undefined);
+    await find('');
+  });
+
+  onUnmounted(() => clearTimeout(pending));
+
+  watch(search, value => {
+    clearTimeout(pending);
+    pending = setTimeout(() => void find(value), SEARCH_PAUSE_MS);
+  });
+
+  return search;
 }

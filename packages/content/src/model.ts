@@ -55,13 +55,15 @@ const FieldSchema = Schema.Union([
   field('richtext', {}),
   GroupField,
   // A repeating value, stored as a list; a list of groups is a repeater.
-  field('list', { of: Schema.Union([...PLAIN, GroupField]) })
+  field('list', { of: Schema.Union([...PLAIN, GroupField]) }),
+  // A tree of links to entries and addresses (menu.ts).
+  field('menu', {})
 ]);
 
 export type Field = typeof FieldSchema.Type;
 
 /** A field inside a group, or a list's item. */
-export type SubField = Exclude<Field, { type: 'richtext' | 'list' }>;
+export type SubField = Exclude<Field, { type: 'richtext' | 'list' | 'menu' }>;
 
 // A taxonomy's entries are terms; with a `parent` relation they nest.
 export const KINDS = [

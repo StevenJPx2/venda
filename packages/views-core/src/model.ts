@@ -42,10 +42,11 @@ export const TYPE_ITEMS: { label: string; value: FieldType }[] = [
   { label: 'Entry in a collection', value: 'relation' },
   { label: 'JSON', value: 'json' },
   { label: 'Group of fields', value: 'group' },
-  { label: 'List', value: 'list' }
+  { label: 'List', value: 'list' },
+  { label: 'Menu', value: 'menu' }
 ];
 
-const NOT_INSIDE = new Set<FieldType>(['richtext', 'group', 'list']);
+const NOT_INSIDE = new Set<FieldType>(['richtext', 'group', 'list', 'menu']);
 
 /** Types a group's field can have. */
 export const SUB_TYPE_ITEMS = TYPE_ITEMS.filter(

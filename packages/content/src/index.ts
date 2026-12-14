@@ -30,6 +30,8 @@ export {
   type SubField
 } from './model';
 
+export { menuEntryOf, type MenuItem } from './menu';
+
 export { siteFrom, type SiteSettings } from './site';
 
 export { isLocale, LOCALE, translationOf, translationSlug } from './locale';

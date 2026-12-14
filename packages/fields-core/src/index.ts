@@ -113,6 +113,12 @@ export default {
       load: () => import('./ListInput.vue')
     },
     {
+      id: 'venda.field.menu',
+      label: 'Menu',
+      types: ['menu'],
+      load: () => import('./MenuInput.vue')
+    },
+    {
       id: 'venda.field.json',
       label: 'JSON',
       types: ['json'],

@@ -2,6 +2,7 @@
 @import '@nuxt/ui';
 @source '../../../../packages/pages-core/src';
 @source '../../../../packages/views-core/src';
+@source '../../../../packages/fields-core/src';
 
 @theme {
   --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;

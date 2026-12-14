@@ -1,5 +1,6 @@
 // The schema each field type's frontmatter value must match.
 import { Schema } from 'effect';
+import { MenuSchema } from './menu';
 import type { Field, SubField } from './model';
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -104,6 +105,8 @@ export function fieldSchema(
       return undefined;
     case 'list':
       return Schema.Array(valueSchema(field.of));
+    case 'menu':
+      return MenuSchema;
     default:
       return valueSchema(field);
   }

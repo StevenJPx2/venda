@@ -85,6 +85,11 @@ Venda's media addresses take `?w=` (and `h`, `format`, `q`) and give a resized c
 - `useVendaCollection('journal', { where: { topics: 'design' } })` lists entries with that term, or a term inside it.
 - Each entry has `path`, its page on the site from the collection's `path` (like `/journal/:slug`), with the locale first for a translation.
 
+### Menus
+
+- A `menu` field is a list of `VendaMenuItem`: `label`, `to`, `href` and maybe `children` (three levels at most).
+- `href` is the linked entry's page (in the asked locale) or the address as written; links to entries without a page are left out.
+
 ### Related entries
 
 A `relation` field keeps slugs. Ask for the entries themselves with `expand`; they arrive in `related`, by field, in the field's order. Unpublished ones are left out.

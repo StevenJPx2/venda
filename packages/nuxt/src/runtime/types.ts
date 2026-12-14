@@ -12,6 +12,15 @@ export type VendaReference<TData = Record<string, unknown>> = Omit<
   'entry'
 > & { readonly entry: VendaEntry<TData> };
 
+/** A menu field's item as the content API sends it: `href` is the entry's page or the address. */
+export interface VendaMenuItem {
+  readonly label: string;
+  /** `<collection>/<slug>` for an entry, or the address as written. */
+  readonly to: string;
+  readonly href: string;
+  readonly children?: ReadonlyArray<VendaMenuItem>;
+}
+
 export interface VendaEntryOptions {
   /** Relation fields whose entries to fetch along, into `related` by field. */
   expand?: string[];

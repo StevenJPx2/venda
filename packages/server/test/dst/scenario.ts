@@ -19,7 +19,42 @@ const ROLES = ['editor', 'author', 'contributor'];
 const TOPICS_CONFIG = `export default defineCollection({ name: 'Topics', kind: 'taxonomy', fields: { title: { type: 'text', required: true }, parent: { type: 'relation', to: 'topics' } } });`;
 const TERMS = { places: '', hills: 'places', notes: '' } as const;
 
-const CONFIG = `export default defineCollection({ name: 'Journal', kind: 'posts', path: '/journal/:slug', fields: { topics: { type: 'relation', to: 'topics', many: true }, title: { type: 'text', required: true }, body: { type: 'richtext' }, links: { type: 'list', of: { type: 'group', fields: { label: { type: 'text', required: true }, slug: { type: 'slug' }, tone: { type: 'color' } } } }, owners: { type: 'list', of: { type: 'email' } }, related: { type: 'relation', to: 'journal', many: true } } });`;
+const CONFIG = `export default defineCollection({ name: 'Journal', kind: 'posts', path: '/journal/:slug', fields: { topics: { type: 'relation', to: 'topics', many: true }, title: { type: 'text', required: true }, body: { type: 'richtext' }, links: { type: 'list', of: { type: 'group', fields: { label: { type: 'text', required: true }, slug: { type: 'slug' }, tone: { type: 'color' } } } }, owners: { type: 'list', of: { type: 'email' } }, related: { type: 'relation', to: 'journal', many: true }, nav: { type: 'menu' } } });`;
+
+// Menus: links to journal entries (pages at /journal/:slug), to topics (no
+// pages, so left out), and addresses; then menus the model refuses.
+const deep = (levels: number): Schema.Json =>
+  levels === 0
+    ? []
+    : [{ label: 'Deep', to: '/deep', children: deep(levels - 1) }];
+
+const MENUS_THAT_FIT: ReadonlyArray<Schema.Json> = [
+  [],
+  [
+    { label: 'One', to: 'journal/one' },
+    {
+      label: 'About',
+      to: '/about',
+      children: [{ label: 'Two', to: 'journal/two' }]
+    }
+  ],
+  [
+    { label: 'Places', to: 'topics/places' },
+    {
+      label: 'Elsewhere',
+      to: 'https://example.com',
+      children: [{ label: 'Three', to: 'journal/three' }]
+    }
+  ],
+  deep(3)
+];
+
+const MENUS_THAT_DO_NOT: ReadonlyArray<Schema.Json> = [
+  deep(4),
+  [{ label: '', to: '/empty' }],
+  [{ label: 'Nowhere' }],
+  'not a menu'
+];
 
 // Values for the journal's list and group fields: those that fit, then those that do not.
 const LINKS_THAT_FIT: ReadonlyArray<Schema.Json> = [
@@ -63,6 +98,16 @@ const Organised = Schema.Struct({
 });
 
 const MediaList = Schema.Struct({ items: Schema.Array(Organised) });
+
+const decodeMenu = Schema.decodeUnknownOption(
+  Schema.Array(
+    Schema.Struct({
+      to: Schema.String,
+      href: Schema.String,
+      children: Schema.optionalKey(Schema.Json)
+    })
+  )
+);
 
 const Placed = Schema.Struct({
   slug: Schema.String,
@@ -188,6 +233,7 @@ interface StructuredValues {
     readonly owners: Schema.Json;
     readonly related: ReadonlyArray<string>;
     readonly topics: ReadonlyArray<string>;
+    readonly nav: Schema.Json;
   };
 }
 
@@ -345,10 +391,11 @@ class Tab {
   #structuredValues(): StructuredValues {
     const { random } = this.#scenario.sim;
     const fits = random.int(2) === 0;
+    const navFits = random.int(3) > 0;
     const [owners, ownersFit] = random.pick(OWNERS);
 
     return {
-      valid: fits && ownersFit,
+      valid: fits && ownersFit && navFits,
       data: {
         links: random.pick(fits ? LINKS_THAT_FIT : LINKS_THAT_DO_NOT),
         owners,
@@ -360,7 +407,8 @@ class Tab {
           ['notes', 'hills'],
           ['places'],
           ['places', 'notes']
-        ])
+        ]),
+        nav: random.pick(navFits ? MENUS_THAT_FIT : MENUS_THAT_DO_NOT)
       }
     };
   }
@@ -378,11 +426,16 @@ class Tab {
     if (answer.status !== 200) return undefined;
 
     const saved = read(Copy, this.#keep(answer));
-    const { links, owners, related, topics } = saved.data;
+    const { links, owners, related, topics, nav } = saved.data;
 
     if (
-      JSON.stringify({ links, owners, related, topics: topics ?? [] }) !==
-      JSON.stringify(values.data)
+      JSON.stringify({
+        links,
+        owners,
+        related,
+        topics: topics ?? [],
+        nav: nav ?? []
+      }) !== JSON.stringify(values.data)
     )
       sim.fail(`list values came back changed: ${answer.text}`);
 
@@ -477,6 +530,34 @@ class Tab {
       );
   }
 
+  /**
+   * A published menu's items each have `href`: the linked journal entry's
+   * page, or the address as written. Topics have no pages, so are left out.
+   */
+  #linked(slug: string, nav: Schema.Json | undefined) {
+    const items = decodeMenu(nav ?? []);
+
+    if (Option.isNone(items)) {
+      this.#scenario.sim.fail(
+        `${slug}'s menu was served without hrefs: ${JSON.stringify(nav)}`
+      );
+
+      return;
+    }
+
+    for (const item of items.value) {
+      const entry = /^journal\/(.+)$/.exec(item.to)?.[1];
+      const href = entry === undefined ? item.to : `/journal/${entry}`;
+
+      if (item.to.startsWith('topics/') || item.href !== href)
+        this.#scenario.sim.fail(
+          `${slug}'s menu item ${JSON.stringify(item)} should link to ${href}`
+        );
+
+      this.#linked(slug, item.children);
+    }
+  }
+
   async #expanded(slug: string) {
     const { sim } = this.#scenario;
     const shown = await this.#scenario.call(
@@ -487,6 +568,8 @@ class Tab {
     if (shown.status !== 200) return;
 
     const { data, related } = read(Expanded, shown);
+
+    this.#linked(slug, data.nav);
     const named = Array.isArray(data.related) ? data.related : [];
     const brought = (related?.related ?? []).map(each => each.slug);
 

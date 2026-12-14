@@ -2,8 +2,8 @@
 import { slugOf } from '@venda/admin';
 import { EntryRef } from '@venda/contract';
 import { Schema } from 'effect';
-import { computed, onMounted, onUnmounted, shallowRef, watch } from 'vue';
-import { useEntryTitles } from './entries';
+import { computed, shallowRef } from 'vue';
+import { useEntrySearch, useEntryTitles } from './entries';
 import { tagsOf, textOf, type FieldProps } from './values';
 
 // An entry of the collection the relation points to, or with `many`, several:
@@ -20,11 +20,8 @@ const creatable = computed(
   () => !props.readonly && isTaxonomy(props.field.to ?? undefined)
 );
 
-const SEARCH_PAUSE_MS = 200;
-const search = shallowRef('');
 const found = shallowRef<ReadonlyArray<string>>([]);
 const failed = shallowRef('');
-let pending: ReturnType<typeof setTimeout> | undefined;
 
 const chosen = computed(() => {
   if (props.field.many) return tagsOf(props.modelValue);
@@ -59,17 +56,7 @@ async function find(q: string) {
   }
 }
 
-onMounted(async () => {
-  await loadCollections().catch(() => undefined);
-  await find('');
-});
-
-onUnmounted(() => clearTimeout(pending));
-
-watch(search, value => {
-  clearTimeout(pending);
-  pending = setTimeout(() => void find(value), SEARCH_PAUSE_MS);
-});
+const search = useEntrySearch(loadCollections, find);
 
 const chooseMany = (value: ReadonlyArray<string>) =>
   emit('update:modelValue', value.length ? [...value] : null);

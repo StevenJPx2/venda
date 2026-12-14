@@ -58,7 +58,7 @@ Status: `[ ]` not started · `[~]` partial · `[x]` done.
 
 ### 4. Site structure
 - [x] Taxonomies (flat tags, hierarchical categories, custom taxonomies): the `taxonomy` kind, `?where=` on lists, terms created from the picker
-- [ ] Navigation menus (nested, linking entries, terms or URLs)
+- [x] Navigation menus (nested, linking entries, terms or URLs): the `menu` field type, `href` on public reads, a menu editor
 - [ ] Widget areas and widgets
 - [ ] Sections (reusable content blocks)
 - [ ] Page layouts and a block library for page building
