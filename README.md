@@ -82,6 +82,22 @@ If a file changed on the site since your pull, the push is refused and nothing i
 3. Run `pnpm venda resolve <path> ./content`.
 4. Run `pnpm venda push ./content`.
 
+## Changing a model on a live site
+
+- In the admin: Settings → Collections. Renaming a field there moves its values; the change shows which entries it rewrites before you save.
+- From the CLI, for administrators:
+
+  ```sh
+  pnpm venda model rename journal mood feeling --check   # what would change; nothing is written
+  pnpm venda model rename journal mood feeling           # the model and every entry, in one write
+  pnpm venda model remove journal mood                   # drops the field and its values
+  ```
+
+- Either way, entry files, saved edits and entries in Trash all move with the model.
+- A change that would leave an entry invalid is refused, and the entries are listed with the reason.
+- After a change from the CLI, run `venda pull` so your folder has the new files.
+- Pushing an edited `config.ts` works too, but a renamed field then counts as removed: saved edits lose its values, and every entry file must already use the new name. Use `venda model rename` for renames.
+
 You can also set `VENDA_URL` and `VENDA_TOKEN` instead of saving a login.
 
 Every command prints JSON with `--json`, and exits non-zero when it fails.

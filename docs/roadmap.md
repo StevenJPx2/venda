@@ -33,7 +33,7 @@ Status: `[ ]` not started · `[~]` partial · `[x]` done.
 - [x] Versioned migrations from drizzle-kit, applied atomically at startup on every database
 - [x] Object cache with invalidation on writes: public reads (entries, lists, menus, sections, settings, redirects) are kept in the `reads` Nitro storage mount until a file is written or a scheduled date passes
 - [x] Secrets and key management guidance and rotation ([secrets](secrets.md))
-- [ ] Schema evolution on deployed sites without data loss
+- [x] Schema evolution on deployed sites without data loss: model changes preview and rewrite every entry, saved edit and trashed entry in one write, refuse changes that leave an entry invalid, and renames move values (admin, or `venda model rename|remove` from the CLI)
 
 ### 2. Content model
 - [x] Collections as folders with a `config.ts` model, read as data; entries as Markdown files

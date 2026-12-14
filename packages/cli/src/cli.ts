@@ -7,6 +7,7 @@ import { entryGet, entrySet } from './commands/entry';
 import { history, restore, show } from './commands/history';
 import { init } from './commands/init';
 import { mediaLink, mediaUpload } from './commands/media';
+import { changeModel } from './commands/model';
 import { siteSet, siteShow } from './commands/site';
 import { pull, push, resolve, status } from './commands/sync';
 import { exportFolder, importFolder } from './commands/transfer';
@@ -29,7 +30,8 @@ const OPTIONS = {
   'set-json': { type: 'string', multiple: true },
   markdown: { type: 'string', multiple: true },
   out: { type: 'string', short: 'o' },
-  folder: { type: 'string' }
+  folder: { type: 'string' },
+  check: { type: 'boolean' }
 } as const;
 
 type Flags = ReturnType<
@@ -58,6 +60,9 @@ const HELP = `venda: a Venda site's content files from the command line
                                      files into the media library
   venda media link [--folder <folder>]
                                      a link that takes one file, no sign-in, for an hour
+  venda model rename <collection> <field> <new name> [--check]
+  venda model remove <collection> <field> [--check]
+                                     change a model and every entry with it (administrators)
   venda import <dir>                 a content folder into the site (administrators)
   venda export <dir>                 the site's files into a folder
 
@@ -108,6 +113,7 @@ const COMMANDS = new Map<string, Run>([
     (c, [sub, ...pairs]) => (sub === 'set' ? siteSet(c, pairs) : siteShow(c))
   ],
   ['entry', entryCommand],
+  ['model', modelCommand],
   ['media', mediaCommand],
   ['import', (c, args) => importFolder(c, needed(args, 0, 'the folder'))],
   ['export', (c, args) => exportFolder(c, needed(args, 0, 'the folder'))]
@@ -124,6 +130,22 @@ function mediaCommand(context: Context, args: string[], flags: Flags) {
     'BadArgument',
     'Expected `venda media upload` or `venda media link`'
   );
+}
+
+function modelCommand(context: Context, args: string[], flags: Flags) {
+  const [sub] = args;
+  const collection = needed(args, 1, 'the collection');
+  const field = needed(args, 2, 'the field');
+
+  if (sub !== 'rename' && sub !== 'remove')
+    throw new CliFailure(
+      'BadArgument',
+      'Expected `venda model rename` or `venda model remove`'
+    );
+
+  const to = sub === 'rename' ? needed(args, 3, 'the new name') : undefined;
+
+  return changeModel(context, collection, { field, to }, flags.check ?? false);
 }
 
 function entryCommand(context: Context, args: string[], flags: Flags) {
