@@ -3,9 +3,8 @@
 import type { SqliteClient } from '@effect/sql-sqlite-node';
 import { Database } from '@venda/core/database';
 import * as SqliteDrizzle from 'drizzle-orm/effect-sqlite-node';
-import { Effect, Layer } from 'effect';
-import { SqlClient } from 'effect/sql';
-import type { DatabaseDriver } from '../src/target';
+import { Layer } from 'effect';
+import { type DatabaseDriver, inOneTransaction } from '../src/target';
 
 export const sqliteDatabase = (
   client: ReturnType<typeof SqliteClient.layer>
@@ -14,10 +13,5 @@ export const sqliteDatabase = (
     Layer.effect(Database, SqliteDrizzle.makeWithDefaults({})),
     client
   ),
-  atomically: statements =>
-    Effect.flatMap(SqlClient.SqlClient, sql =>
-      sql.withTransaction(
-        Effect.forEach(statements, each => each, { discard: true })
-      )
-    )
+  atomically: inOneTransaction
 });

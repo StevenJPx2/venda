@@ -34,7 +34,7 @@ const ImagesBindingSchema = Schema.declare(
 );
 
 // An install without Images enabled has no binding, and serves images as uploaded.
-const images = Option.getOrUndefined(
+export const images = Option.getOrUndefined(
   Option.map(
     Schema.decodeUnknownOption(Schema.Struct({ IMAGES: ImagesBindingSchema }))(
       env

@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@effect/sql-d1": "4.0.1",
+    "@effect/sql-sqlite-do": "4.0.1",
     "@gdp-ts/core": "0.1.0",
     "@venda/contract": "workspace:*",
     "@venda/core": "workspace:*",

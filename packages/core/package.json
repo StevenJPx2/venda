@@ -27,6 +27,7 @@
   },
   "devDependencies": {
     "@cloudflare/workers-types": "5.20261005.1",
+    "@effect/sql-sqlite-do": "4.0.1",
     "@effect/sql-sqlite-node": "4.0.1",
     "@types/node": "26.6.3",
     "@venda/testing": "workspace:*",

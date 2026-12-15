@@ -4,6 +4,8 @@
     // Nitro entry points: the server entry, runtime plugins, tasks, the config, and
     // the per-preset target modules chosen through the `#venda/target` alias.
     "packages/server/server/server.ts",
+    // The Durable Object class Cloudflare calls into, re-exported by server.ts.
+    "packages/server/server/site.ts",
     "packages/server/server/plugins/*.ts",
     "packages/server/server/tasks/**/*.ts",
     "packages/server/nitro.config.ts",
@@ -28,7 +30,9 @@
   ],
   // Nitro's generated storage code imports chokidar for the fs driver's watcher,
   // so no source file does; Nitro requires the app to list it.
-  "ignoreDependencies": ["chokidar"],
+  // Core lists @effect/sql-sqlite-do so pnpm gives it the same drizzle-orm as
+  // the server, which imports the driver; two copies have clashing types.
+  "ignoreDependencies": ["chokidar", "@effect/sql-sqlite-do"],
   "ignorePatterns": [
     "tools/oxlint/anti-slop/**",
     "**/.output/**",
