@@ -1,14 +1,17 @@
 <script setup lang="ts">
 import {
   listed,
+  pageWords,
   useAdmin,
   useAdminResource,
+  useText,
   type AdminPage,
   type NavItem
 } from '@venda/admin';
 
 const props = defineProps<{ pages: ReadonlyArray<AdminPage>; label: string }>();
 const admin = useAdmin();
+const text = useText();
 const route = useRoute();
 
 // Writing lives at the top; setup is one link at the foot of the navigation.
@@ -55,6 +58,7 @@ function grouped(items: ReadonlyArray<NavItem>) {
 const sections = computed(() =>
   content.value.map(page => ({
     page,
+    label: pageWords(text, page).label,
     groups: grouped(children.data.value?.get(page.id) ?? [])
   }))
 );
@@ -69,10 +73,17 @@ const isCurrent = (to: string) => {
 
 <template>
   <nav :aria-label="label" class="admin-nav">
-    <template v-for="{ page, groups } in sections" :key="page.id">
+    <template
+      v-for="{ page, label: pageLabel, groups } in sections"
+      :key="page.id"
+    >
       <template v-if="page.nav?.items">
         <div v-for="group in groups" :key="group.label" class="nav-section">
-          <p class="nav-label">{{ group.label }}</p>
+          <p class="nav-label">
+            {{
+              text.or(`shell.groups.${group.label.toLowerCase()}`, group.label)
+            }}
+          </p>
 
           <NuxtLink
             v-for="link in group.items"
@@ -95,9 +106,7 @@ const isCurrent = (to: string) => {
         :class="{ 'nav-current': isCurrent(`/${page.path}`) }"
         :aria-current="isCurrent(`/${page.path}`) ? 'page' : undefined"
       >
-        <UIcon :name="page.nav?.icon" class="size-4 shrink-0" />{{
-          page.nav?.label
-        }}
+        <UIcon :name="page.nav?.icon" class="size-4 shrink-0" />{{ pageLabel }}
       </NuxtLink>
     </template>
 
@@ -108,7 +117,9 @@ const isCurrent = (to: string) => {
       :class="{ 'nav-current': isCurrent('/settings') }"
       :aria-current="isCurrent('/settings') ? 'page' : undefined"
     >
-      <UIcon name="i-lucide-settings" class="size-4 shrink-0" />Settings
+      <UIcon name="i-lucide-settings" class="size-4 shrink-0" />{{
+        text.t('shell.settings')
+      }}
     </NuxtLink>
   </nav>
 </template>

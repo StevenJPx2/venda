@@ -3,6 +3,7 @@
 // highlighted while it is open.
 import type { DropdownMenuItem } from '@nuxt/ui';
 import type { Editor } from '@tiptap/vue-3';
+import type { AdminText } from '@venda/admin';
 import { shallowRef } from 'vue';
 import {
   BLOCK_TYPES,
@@ -29,20 +30,25 @@ interface MenuSources {
   readonly root: () => HTMLElement | null;
   readonly hold: () => void;
   readonly letGo: () => void;
+  readonly t: AdminText['t'];
 }
 
-function menuFor(editor: Editor, pos: number): DropdownMenuItem[][] {
+function menuFor(
+  editor: Editor,
+  pos: number,
+  t: AdminText['t']
+): DropdownMenuItem[][] {
   const node = editor.state.doc.nodeAt(pos);
   const current = node ? blockTypeOf(node) : null;
 
   const actions: DropdownMenuItem[] = [
     {
-      label: 'Duplicate',
+      label: t('writer.menu.duplicate'),
       icon: 'i-lucide-copy',
       onSelect: () => duplicateBlock(editor, pos)
     },
     {
-      label: 'Delete',
+      label: t('writer.menu.delete'),
       icon: 'i-lucide-trash-2',
       color: 'error',
       onSelect: () => deleteBlock(editor, pos)
@@ -53,13 +59,16 @@ function menuFor(editor: Editor, pos: number): DropdownMenuItem[][] {
 
   const choices: DropdownMenuItem[] = BLOCK_TYPES.map(block => ({
     type: 'checkbox',
-    label: block.label,
+    label: t(block.label),
     icon: block.icon,
     checked: block.type === current,
     onSelect: () => turnInto(editor, pos, block.type)
   }));
 
-  return [[{ type: 'label', label: 'Turn into' }, ...choices], actions];
+  return [
+    [{ type: 'label', label: t('writer.menu.turn-into') }, ...choices],
+    actions
+  ];
 }
 
 function boxOf(editor: Editor, pos: number, root: HTMLElement | null) {
@@ -92,7 +101,7 @@ export function useBlockMenu(sources: MenuSources) {
     if (performance.now() - closedAt < REOPEN_GUARD_MS) return;
 
     sources.hold();
-    items.value = menuFor(editor, pos);
+    items.value = menuFor(editor, pos, sources.t);
     target.value = boxOf(editor, pos, sources.root());
     open.value = true;
   }

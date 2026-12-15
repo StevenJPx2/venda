@@ -1,8 +1,11 @@
 <script setup lang="ts">
+import { useText } from '@venda/admin';
+
 // The foot of a browsing view: the next page, and why it failed if it did.
 defineProps<{ next: boolean; busy: boolean; error: string }>();
 
 const emit = defineEmits<{ more: [] }>();
+const { t } = useText();
 </script>
 
 <template>
@@ -10,7 +13,7 @@ const emit = defineEmits<{ more: [] }>();
 
   <UButton
     v-if="next"
-    label="Load more"
+    :label="t('content.load-more')"
     :loading="busy"
     color="neutral"
     variant="outline"

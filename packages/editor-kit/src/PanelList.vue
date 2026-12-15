@@ -3,6 +3,7 @@ import {
   forKind,
   slotComponent,
   useAdminRegistry,
+  useText,
   type EntryEdit
 } from '@venda/admin';
 import type { CollectionSummary } from '@venda/contract';
@@ -14,11 +15,12 @@ const props = defineProps<{
   edit: EntryEdit;
 }>();
 const registry = useAdminRegistry();
+const { or } = useText();
 
 const panels = computed(() =>
   forKind(registry.panels, props.collection.kind).map(panel => ({
     id: panel.id,
-    label: panel.label,
+    label: or(`panels.${panel.id}.label`, panel.label),
     component: slotComponent(panel)
   }))
 );

@@ -15,22 +15,47 @@ export type BlockType =
 
 interface BlockChoice {
   readonly type: BlockType;
+  /** The message key of its name in the menu. */
   readonly label: string;
   readonly icon: string;
 }
 
 export const BLOCK_TYPES: ReadonlyArray<BlockChoice> = [
-  { type: 'paragraph', label: 'Text', icon: 'i-lucide-type' },
-  { type: 'heading2', label: 'Heading', icon: 'i-lucide-heading-2' },
-  { type: 'heading3', label: 'Subheading', icon: 'i-lucide-heading-3' },
-  { type: 'bulletList', label: 'Bulleted list', icon: 'i-lucide-list' },
+  {
+    type: 'paragraph',
+    label: 'writer.block-types.paragraph',
+    icon: 'i-lucide-type'
+  },
+  {
+    type: 'heading2',
+    label: 'writer.block-types.heading2',
+    icon: 'i-lucide-heading-2'
+  },
+  {
+    type: 'heading3',
+    label: 'writer.block-types.heading3',
+    icon: 'i-lucide-heading-3'
+  },
+  {
+    type: 'bulletList',
+    label: 'writer.block-types.bullet-list',
+    icon: 'i-lucide-list'
+  },
   {
     type: 'orderedList',
-    label: 'Numbered list',
+    label: 'writer.block-types.ordered-list',
     icon: 'i-lucide-list-ordered'
   },
-  { type: 'blockquote', label: 'Quote', icon: 'i-lucide-text-quote' },
-  { type: 'codeBlock', label: 'Code', icon: 'i-lucide-square-code' }
+  {
+    type: 'blockquote',
+    label: 'writer.block-types.blockquote',
+    icon: 'i-lucide-text-quote'
+  },
+  {
+    type: 'codeBlock',
+    label: 'writer.block-types.code-block',
+    icon: 'i-lucide-square-code'
+  }
 ];
 
 // Node types that are block types as they are; a heading depends on its level.

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { screenDescription, useAdmin } from '@venda/admin';
+import { screenDescription, useAdmin, useText } from '@venda/admin';
 import { ScreenKey } from '~/utils/screen';
 
 // `pending` holds the title's space blank until the real one arrives, instead of swapping a placeholder for it.
@@ -12,6 +12,7 @@ const props = defineProps<{
 }>();
 const route = useRoute();
 const admin = useAdmin();
+const text = useText();
 const screen = inject(ScreenKey, undefined);
 
 const shownDescription = computed(
@@ -21,7 +22,12 @@ const shownDescription = computed(
       ? screenDescription(
           admin.site.value,
           screen.value.id,
-          screen.value.description
+          screen.value.description === undefined
+            ? undefined
+            : text.or(
+                `pages.${screen.value.id}.description`,
+                screen.value.description
+              )
         )
       : undefined)
 );
@@ -35,7 +41,7 @@ const way = computed(
   () =>
     props.back ??
     (inSettingsSection(route.path)
-      ? { to: '/settings', label: 'Settings' }
+      ? { to: '/settings', label: text.t('shell.settings') }
       : undefined)
 );
 </script>

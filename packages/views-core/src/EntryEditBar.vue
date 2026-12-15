@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useText } from '@venda/admin';
 import { computed } from 'vue';
 import {
   publishLabel,
@@ -39,6 +40,7 @@ const emit = defineEmits<{
   trash: [];
 }>();
 const republish = computed(() => republishesFile(props));
+const { t } = useText();
 </script>
 
 <template>
@@ -51,7 +53,7 @@ const republish = computed(() => republishesFile(props));
 
     <UButton
       v-if="canPublish"
-      :label="publishLabel(props, publishAt)"
+      :label="publishLabel(props, publishAt, t)"
       :disabled="!changed && !republish"
       :loading="busy"
       @click="republish ? emit('republish') : emit('publish')"

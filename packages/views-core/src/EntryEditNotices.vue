@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useText } from '@venda/admin';
+
 // What stands between a person and publishing, each with the way out: an
 // outside change, someone else's save, a file that no longer fits its
 // collection, or an error.
@@ -14,6 +16,7 @@ const emit = defineEmits<{
   discardMine: [];
   reload: [];
 }>();
+const { t } = useText();
 </script>
 
 <template>
@@ -23,12 +26,15 @@ const emit = defineEmits<{
     color="warning"
     variant="subtle"
     icon="i-lucide-git-compare"
-    title="The file changed outside Venda"
-    description="Someone changed the file after you started. Your changes are kept here; choose which version wins."
+    :title="t('content.notices.conflict-title')"
+    :description="t('content.notices.conflict-description')"
     :actions="[
-      { label: 'Keep editing mine', onClick: () => emit('keepMine') },
       {
-        label: 'Discard mine',
+        label: t('content.notices.keep-mine'),
+        onClick: () => emit('keepMine')
+      },
+      {
+        label: t('content.notices.discard-mine'),
         color: 'neutral',
         variant: 'outline',
         onClick: () => emit('discardMine')
@@ -42,13 +48,15 @@ const emit = defineEmits<{
     color="warning"
     variant="subtle"
     icon="i-lucide-users"
-    title="Someone else saved this entry"
-    description="Your last edit was not saved. Load their version to keep editing."
-    :actions="[{ label: 'Load their version', onClick: () => emit('reload') }]"
+    :title="t('content.notices.elsewhere-title')"
+    :description="t('content.notices.elsewhere-description')"
+    :actions="[
+      { label: t('content.notices.load-theirs'), onClick: () => emit('reload') }
+    ]"
   />
 
   <p v-if="indexProblem" role="alert" class="mb-6 text-sm text-error">
-    The published file does not fit the collection: {{ indexProblem }}
+    {{ t('content.notices.index-problem', { problem: indexProblem }) }}
   </p>
 
   <!-- A conflict is already explained above, with its way out. -->

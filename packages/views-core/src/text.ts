@@ -1,3 +1,4 @@
+import type { AdminText } from '@venda/admin';
 import type { IndexedEntry } from '@venda/contract';
 import { Predicate } from 'effect';
 
@@ -23,11 +24,13 @@ export function fieldText(value: IndexedEntry['data'][string]): string {
 
 /** A value in a table cell or text input: blank when left out, yes or no for a switch. */
 export function cellText(
-  value: IndexedEntry['data'][string] | undefined
+  value: IndexedEntry['data'][string] | undefined,
+  t: AdminText['t']
 ): string {
   if (Predicate.isNullish(value)) return '';
 
-  if (Predicate.isBoolean(value)) return value ? 'Yes' : 'No';
+  if (Predicate.isBoolean(value))
+    return t(value ? 'content.yes' : 'content.no');
 
   return fieldText(value);
 }
@@ -45,23 +48,29 @@ export const dayText = (
         year: 'numeric'
       });
 
-const STATE_LABELS: Record<IndexedEntry['state'], string> = {
-  published: 'Published',
-  draft: 'Draft',
-  future: 'Scheduled',
-  ended: 'Ended'
+const STATE_KEYS: Record<IndexedEntry['state'], string> = {
+  published: 'content.status.published',
+  draft: 'content.status.draft',
+  future: 'content.status.scheduled',
+  ended: 'content.status.ended'
 };
 
 /** The status text beside an entry's dot. */
-export const stateLabel = (state: IndexedEntry['state']): string =>
-  STATE_LABELS[state];
+export const stateLabel = (
+  state: IndexedEntry['state'],
+  t: AdminText['t']
+): string => t(STATE_KEYS[state]);
 
 /** A list row's status: unpublished work in the admin first, then the file's state. */
-export function rowStatus(entry: Pick<IndexedEntry, 'state' | 'copy'>) {
-  if (entry.copy === 'new') return { state: 'draft', label: 'New' } as const;
+export function rowStatus(
+  entry: Pick<IndexedEntry, 'state' | 'copy'>,
+  t: AdminText['t']
+) {
+  if (entry.copy === 'new')
+    return { state: 'draft', label: t('content.status.new') } as const;
 
   if (entry.copy === 'changes')
-    return { state: 'draft', label: 'Changes not published' } as const;
+    return { state: 'draft', label: t('content.status.changes') } as const;
 
-  return { state: entry.state, label: stateLabel(entry.state) };
+  return { state: entry.state, label: stateLabel(entry.state, t) };
 }

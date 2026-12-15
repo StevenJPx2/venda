@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useText } from '@venda/admin';
 import { computed, shallowRef } from 'vue';
 import { useEntrySearch, useEntryTitles } from './entries';
 
@@ -8,6 +9,8 @@ const props = defineProps<{ modelValue: string; readonly: boolean }>();
 const emit = defineEmits<{ 'update:modelValue': [value: string] }>();
 const { admin, titleOf, loadCollections, collectionsWithPages } =
   useEntryTitles();
+
+const { t } = useText();
 
 const PER_COLLECTION = 6;
 const found = shallowRef<ReadonlyArray<{ label: string; value: string }>>([]);
@@ -52,7 +55,7 @@ const search = useEntrySearch(loadCollections, find);
     ignore-filter
     create-item="always"
     :disabled="readonly"
-    placeholder="A page, or /path or https://…"
+    :placeholder="t('fields.menu.link-placeholder')"
     class="w-full"
     @update:model-value="(value: string) => emit('update:modelValue', value)"
     @create="(value: string) => emit('update:modelValue', value.trim())"

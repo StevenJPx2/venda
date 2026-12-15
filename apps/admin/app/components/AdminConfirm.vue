@@ -8,6 +8,7 @@ defineProps<{
 }>();
 const open = defineModel<boolean>('open', { default: false });
 defineEmits<{ confirm: [] }>();
+const { t } = useI18n();
 </script>
 
 <template>
@@ -24,7 +25,7 @@ defineEmits<{ confirm: [] }>();
 
     <template #footer>
       <UButton
-        label="Cancel"
+        :label="t('confirm.cancel')"
         color="neutral"
         variant="ghost"
         :disabled="busy"

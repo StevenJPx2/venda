@@ -5,6 +5,7 @@
 import {
   useAdmin,
   useAdminAction,
+  useText,
   type EntryEdit,
   type FieldValue
 } from '@venda/admin';
@@ -84,12 +85,15 @@ export function useEntryEdit(
   indexed: () => IndexedEntry | undefined
 ) {
   const admin = useAdmin();
+  const { t } = useText();
   const state = copyState();
   const { copy, data, publishedAt, pending } = state;
   const action = useAdminAction();
   const params = decodeRef({ collection, slug });
-  const { schedule, flush, settle, dispose } = autosave(state, payload =>
-    admin.request(admin.api.contentWrite.save({ params, payload }))
+  const { schedule, flush, settle, dispose } = autosave(
+    state,
+    payload => admin.request(admin.api.contentWrite.save({ params, payload })),
+    t
   );
 
   const adopt = (next: WorkingCopy) => {
@@ -139,7 +143,7 @@ export function useEntryEdit(
     flush,
     dispose,
     ...copyActions(editor),
-    ...entryLifecycle(admin, editor)
+    ...entryLifecycle(admin, editor, t)
   };
 }
 

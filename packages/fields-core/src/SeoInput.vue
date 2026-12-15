@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useFieldInputs, type FieldValue } from '@venda/admin';
+import { useFieldInputs, useText, type FieldValue } from '@venda/admin';
 import { CollectionField } from '@venda/contract';
 import { Predicate } from 'effect';
 import { computed } from 'vue';
@@ -13,6 +13,7 @@ const emit = defineEmits<{
   'update:modelValue': [value: Record<string, FieldValue> | null];
 }>();
 const imageInput = useFieldInputs()('image');
+const { t } = useText();
 
 // Lengths search results show before cutting.
 const TITLE_SHOWN = 60;
@@ -25,6 +26,12 @@ const textAt = (key: string) => {
 
   return Predicate.isString(value) ? value : '';
 };
+
+const shown = (key: string, max: number) =>
+  t('fields.seo.shown', {
+    count: String(textAt(key).length),
+    max: String(max)
+  });
 
 function set(key: string, value: FieldValue | null) {
   const next = Object.fromEntries(
@@ -40,7 +47,7 @@ function set(key: string, value: FieldValue | null) {
 const imageField = new CollectionField({
   key: 'image',
   type: 'image',
-  label: 'Image',
+  label: t('fields.seo.image'),
   help: null,
   required: false,
   options: null,
@@ -59,22 +66,25 @@ const cut = (text: string, length: number) =>
 
 <template>
   <div class="grid gap-3 rounded-md border border-default p-3">
-    <div class="rounded-md bg-elevated p-3" aria-label="Search result preview">
+    <div
+      class="rounded-md bg-elevated p-3"
+      :aria-label="t('fields.seo.preview')"
+    >
       <p class="truncate text-base text-primary">
-        {{ cut(textAt('title'), TITLE_SHOWN) || 'The title search shows' }}
+        {{ cut(textAt('title'), TITLE_SHOWN) || t('fields.seo.title-sample') }}
       </p>
 
       <p class="text-sm text-muted">
         {{
           cut(textAt('description'), DESCRIPTION_SHOWN) ||
-          'A line or two about the page.'
+          t('fields.seo.description-sample')
         }}
       </p>
     </div>
 
     <UFormField
-      label="Title"
-      :help="`${textAt('title').length} of about ${TITLE_SHOWN} characters shown`"
+      :label="t('fields.seo.title')"
+      :help="shown('title', TITLE_SHOWN)"
     >
       <UInput
         :model-value="textAt('title')"
@@ -86,8 +96,8 @@ const cut = (text: string, length: number) =>
     </UFormField>
 
     <UFormField
-      label="Description"
-      :help="`${textAt('description').length} of about ${DESCRIPTION_SHOWN} characters shown`"
+      :label="t('fields.seo.description')"
+      :help="shown('description', DESCRIPTION_SHOWN)"
     >
       <UTextarea
         :model-value="textAt('description')"
@@ -99,7 +109,10 @@ const cut = (text: string, length: number) =>
       />
     </UFormField>
 
-    <UFormField label="Image" help="Shown where the page is shared.">
+    <UFormField
+      :label="t('fields.seo.image')"
+      :help="t('fields.seo.image-help')"
+    >
       <component
         :is="imageInput"
         v-if="imageInput"
@@ -111,8 +124,8 @@ const cut = (text: string, length: number) =>
     </UFormField>
 
     <UFormField
-      label="Canonical address"
-      help="Only when another address is the original; blank for this page."
+      :label="t('fields.seo.canonical')"
+      :help="t('fields.seo.canonical-help')"
     >
       <UInput
         :model-value="textAt('canonical')"
@@ -126,8 +139,8 @@ const cut = (text: string, length: number) =>
     <USwitch
       :model-value="values.noindex === true"
       :disabled="readonly"
-      label="Hide from search engines"
-      description="Left out of the sitemap, and marked noindex."
+      :label="t('fields.seo.noindex')"
+      :description="t('fields.seo.noindex-help')"
       @update:model-value="value => set('noindex', value === true)"
     />
   </div>

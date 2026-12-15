@@ -1,3 +1,4 @@
+import type { AdminText } from '@venda/admin';
 import type { IndexedEntry } from '@venda/contract';
 
 export interface EntryActionState {
@@ -35,10 +36,15 @@ export const republishesFile = (state: EntryActionState) =>
  */
 export function publishLabel(
   state: EntryActionState,
-  publishAt: string | null
+  publishAt: string | null,
+  t: AdminText['t']
 ) {
   if (publishAt !== null && Date.parse(publishAt) > Date.now())
-    return 'Schedule';
+    return t('content.publish.schedule');
 
-  return state.isNew || republishesFile(state) ? 'Publish' : 'Publish changes';
+  return t(
+    state.isNew || republishesFile(state)
+      ? 'content.publish.publish'
+      : 'content.publish.changes'
+  );
 }

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { EntryEdit, FieldValue } from '@venda/admin';
+import { useText, type EntryEdit, type FieldValue } from '@venda/admin';
 import type { CollectionSummary } from '@venda/contract';
 import { isRichTextDoc, type RichTextDoc } from '@venda/richtext';
 import { computed, shallowRef, useTemplateRef } from 'vue';
@@ -21,6 +21,7 @@ const props = defineProps<{
 
 const bodyPart = useTemplateRef<InstanceType<typeof WriterBody>>('writerBody');
 const focus = useWritingFocus();
+const { t } = useText();
 const detailsOpen = shallowRef(false);
 
 const title = computed(() => {
@@ -70,7 +71,7 @@ function setBody(doc: RichTextDoc): void {
       <UButton
         class="entry-details-toggle"
         icon="i-lucide-panel-right"
-        aria-label="Entry details"
+        :aria-label="t('writer.details.title')"
         color="neutral"
         variant="ghost"
         @click="detailsOpen = true"
@@ -109,7 +110,10 @@ function setBody(doc: RichTextDoc): void {
         />
       </article>
 
-      <aside class="entry-panel writer-chrome" aria-label="Entry details">
+      <aside
+        class="entry-panel writer-chrome"
+        :aria-label="t('writer.details.title')"
+      >
         <WriterDetails :collection="collection" :edit="edit" />
       </aside>
     </div>
@@ -117,8 +121,8 @@ function setBody(doc: RichTextDoc): void {
     <USlideover
       v-model:open="detailsOpen"
       side="right"
-      title="Entry details"
-      description="The file, its publish date and its fields."
+      :title="t('writer.details.title')"
+      :description="t('writer.details.description')"
       :ui="{ content: 'max-w-sm' }"
     >
       <template #body>

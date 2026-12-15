@@ -1,5 +1,10 @@
 <script setup lang="ts">
-import { useAdmin, useAdminAction, type EntryEdit } from '@venda/admin';
+import {
+  useAdmin,
+  useAdminAction,
+  useText,
+  type EntryEdit
+} from '@venda/admin';
 import {
   EntryRef,
   type CollectionSummary,
@@ -20,6 +25,7 @@ const props = defineProps<{
   edit: EntryEdit;
 }>();
 const admin = useAdmin();
+const { t } = useText();
 const loadAction = useAdminAction();
 const pickAction = useAdminAction();
 const revisions = shallowRef<ReadonlyArray<EntryRevision>>([]);
@@ -73,7 +79,7 @@ function restore(then: EntryVersion) {
 <template>
   <UButton
     v-if="!open"
-    label="Show history"
+    :label="t('fields.history.show')"
     icon="i-lucide-history"
     color="neutral"
     variant="outline"
@@ -87,7 +93,7 @@ function restore(then: EntryVersion) {
     </p>
 
     <p v-else-if="empty" class="text-muted">
-      No versions yet: publishing writes the first.
+      {{ t('fields.history.empty') }}
     </p>
 
     <HistoryList

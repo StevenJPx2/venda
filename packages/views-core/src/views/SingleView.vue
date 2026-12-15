@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useAdmin, useAdminResource } from '@venda/admin';
+import { useAdmin, useAdminResource, useText } from '@venda/admin';
 import type { CollectionSummary } from '@venda/contract';
 import { computed, onMounted } from 'vue';
 import EntryEditing from '../EntryEditing.vue';
@@ -9,6 +9,7 @@ import NewEntry from '../NewEntry.vue';
 // so the collection opens straight into its one entry, being edited.
 const props = defineProps<{ collection: CollectionSummary }>();
 const admin = useAdmin();
+const { t } = useText();
 
 const entries = useAdminResource(() =>
   admin.request(
@@ -31,12 +32,16 @@ const missing = computed(() => !entries.busy.value && !entry.value);
     :busy="entries.busy.value"
     :error="entries.error.value"
     :empty="missing"
-    title="Nothing here yet"
-    description="This collection holds one entry. Create it to start writing."
+    :title="t('content.single.empty-title')"
+    :description="t('content.single.empty-description')"
     @retry="entries.reload"
   />
 
-  <NewEntry v-if="missing" :collection="collection" label="Create it" />
+  <NewEntry
+    v-if="missing"
+    :collection="collection"
+    :label="t('content.single.create')"
+  />
 
   <EntryEditing
     v-if="entry"

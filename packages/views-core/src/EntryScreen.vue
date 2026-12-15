@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useAdmin, useAdminResource } from '@venda/admin';
+import { useAdmin, useAdminResource, useText } from '@venda/admin';
 import { computed, onMounted } from 'vue';
 import { useCollection } from './collection';
 import EntryEditing from './EntryEditing.vue';
@@ -8,6 +8,7 @@ import EntryEditing from './EntryEditing.vue';
 // editor the collection's kind or its config.ts chooses.
 const props = defineProps<{ params: Record<string, string> }>();
 const admin = useAdmin();
+const { t } = useText();
 const collectionSlug = props.params.collection ?? '';
 const slug = props.params.slug ?? '';
 const { collections, collection, pending } = useCollection(collectionSlug);
@@ -26,7 +27,7 @@ onMounted(entries.reload);
 // held blank, so the label never visibly changes from a placeholder to the name.
 const back = computed(() => ({
   to: `/content/${encodeURIComponent(collectionSlug)}`,
-  label: collection.value?.name ?? 'Entries'
+  label: collection.value?.name ?? t('content.entry.back')
 }));
 const failure = computed(() => entries.error.value || collections.error.value);
 const missing = computed(() => !entries.busy.value && !entries.data.value);
@@ -38,8 +39,8 @@ const missing = computed(() => !entries.busy.value && !entries.data.value);
     :busy="entries.busy.value"
     :error="failure"
     :empty="missing"
-    title="Entry not found"
-    description="It may have been removed, or it is not visible to your role."
+    :title="t('content.entry.not-found-title')"
+    :description="t('content.entry.not-found-description')"
     @retry="entries.reload"
   />
 

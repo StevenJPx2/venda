@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useText } from '@venda/admin';
 import { MENU_DEPTH, menuRow, type MenuRow } from './menu';
 import MenuLink from './MenuLink.vue';
 import RowButtons from './RowButtons.vue';
@@ -12,6 +13,8 @@ const props = defineProps<{
   readonly: boolean;
 }>();
 const emit = defineEmits<{ 'update:rows': [rows: ReadonlyArray<MenuRow>] }>();
+
+const { t } = useText();
 
 const send = (rows: ReadonlyArray<MenuRow>) => emit('update:rows', rows);
 
@@ -31,7 +34,7 @@ const nest = (row: MenuRow) =>
         <UInput
           :model-value="row.label"
           :disabled="readonly"
-          placeholder="Label"
+          :placeholder="t('fields.menu.item-label')"
           class="w-40 shrink-0"
           @update:model-value="(label: string) => change(row.id, { label })"
         />
@@ -49,14 +52,18 @@ const nest = (row: MenuRow) =>
             icon="i-lucide-corner-down-right"
             color="neutral"
             variant="ghost"
-            :aria-label="`Add an item under ${row.label || 'this item'}`"
+            :aria-label="
+              t('fields.menu.nest', {
+                name: row.label || t('fields.menu.this-item')
+              })
+            "
             @click="nest(row)"
           />
 
           <RowButtons
             :index="index"
             :count="rows.length"
-            :name="row.label || 'item'"
+            :name="row.label || t('fields.menu.item')"
             @move="to => send(moved(rows, index, to))"
             @remove="remove(row.id)"
           />

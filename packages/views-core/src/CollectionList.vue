@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useAdmin, useAdminResource } from '@venda/admin';
+import { useAdmin, useAdminResource, useText } from '@venda/admin';
 import { computed, onMounted } from 'vue';
 import { byKind, collectionRow, KIND_ICON } from './collections';
 
@@ -8,6 +8,7 @@ import { byKind, collectionRow, KIND_ICON } from './collections';
 // where its files are; under Settings it opens the model and counts its fields.
 const props = defineProps<{ settings: boolean }>();
 const admin = useAdmin();
+const { t, tn } = useText();
 const collections = useAdminResource(() =>
   admin.request(admin.api.adminContent.collections())
 );
@@ -15,7 +16,7 @@ const collections = useAdminResource(() =>
 const rows = computed(() =>
   byKind(collections.data.value ?? []).map(item => ({
     ...item,
-    ...collectionRow(item, props.settings)
+    ...collectionRow(item, props.settings, tn)
   }))
 );
 const empty = computed(() => collections.data.value?.length === 0);
@@ -24,7 +25,9 @@ onMounted(collections.reload);
 </script>
 
 <template>
-  <AdminScreenHeader :title="settings ? 'Collections' : 'Content'">
+  <AdminScreenHeader
+    :title="t(settings ? 'content.collections.title' : 'content.title')"
+  >
     <slot />
   </AdminScreenHeader>
 
@@ -32,11 +35,13 @@ onMounted(collections.reload);
     :busy="collections.busy.value"
     :error="collections.error.value"
     :empty="empty"
-    title="No collections yet"
+    :title="t('content.collections.empty-title')"
     :description="
-      settings
-        ? 'Add one to start writing.'
-        : 'Add a collection folder with config.ts and a Markdown entry.'
+      t(
+        settings
+          ? 'content.collections.empty-settings'
+          : 'content.collections.empty-content'
+      )
     "
     @retry="collections.reload"
   />
@@ -61,7 +66,7 @@ onMounted(collections.reload);
       </div>
 
       <span class="text-xs text-muted shrink-0 capitalize">{{
-        item.kind
+        t(`content.kinds.${item.kind}`)
       }}</span>
 
       <UIcon

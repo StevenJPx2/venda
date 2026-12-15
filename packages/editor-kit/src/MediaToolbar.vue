@@ -1,10 +1,11 @@
 <script setup lang="ts">
+import { useText } from '@venda/admin';
 import { computed, shallowRef } from 'vue';
 import MediaSources from './MediaSources.vue';
 import {
   ALL_FOLDERS,
   folderQueryOf,
-  KIND_ITEMS,
+  kindItems,
   NO_FOLDER,
   type MediaLibraryState
 } from './media';
@@ -18,10 +19,12 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ select: [on: boolean] }>();
 const picker = shallowRef<HTMLInputElement>();
+const { t } = useText();
+const kinds = computed(() => kindItems(t));
 
 const folderItems = computed(() => [
-  { label: 'All folders', value: ALL_FOLDERS },
-  { label: 'No folder', value: NO_FOLDER },
+  { label: t('kit.toolbar.all-folders'), value: ALL_FOLDERS },
+  { label: t('kit.toolbar.no-folder'), value: NO_FOLDER },
   ...(props.library.folders.data.value ?? []).map(folder => ({
     label: `${folder.name} (${folder.count})`,
     value: folder.name
@@ -43,8 +46,8 @@ function picked(event: Event) {
     <UInput
       :model-value="library.search.value"
       icon="i-lucide-search"
-      placeholder="Search by name, alt text or caption"
-      aria-label="Search media"
+      :placeholder="t('kit.toolbar.search')"
+      :aria-label="t('kit.toolbar.search-label')"
       class="min-w-56 flex-1"
       @update:model-value="value => library.bySearch(String(value))"
     />
@@ -52,22 +55,22 @@ function picked(event: Event) {
     <USelect
       :model-value="library.folder.value"
       :items="folderItems"
-      aria-label="Folder"
+      :aria-label="t('kit.folder')"
       class="w-44"
       @update:model-value="library.byFolder"
     />
 
     <USelect
       :model-value="library.kind.value"
-      :items="KIND_ITEMS"
-      aria-label="Kind"
+      :items="kinds"
+      :aria-label="t('kit.toolbar.kind')"
       class="w-36"
       @update:model-value="library.byKind"
     />
 
     <UButton
       v-if="!choosing"
-      :label="selecting ? 'Done' : 'Select'"
+      :label="selecting ? t('kit.toolbar.done') : t('kit.toolbar.select')"
       icon="i-lucide-check-square"
       color="neutral"
       variant="outline"
@@ -80,7 +83,7 @@ function picked(event: Event) {
     />
 
     <UButton
-      label="Upload"
+      :label="t('kit.toolbar.upload')"
       icon="i-lucide-upload"
       :loading="library.action.busy.value"
       @click="picker?.click()"

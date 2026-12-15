@@ -3,7 +3,8 @@ import {
   fieldLabel,
   useFieldInputs,
   type EntryEdit,
-  type FieldValue
+  type FieldValue,
+  useText
 } from '@venda/admin';
 import type { CollectionField } from '@venda/contract';
 import { computed } from 'vue';
@@ -15,6 +16,7 @@ const props = defineProps<{
   edit: EntryEdit;
 }>();
 const inputFor = useFieldInputs();
+const { t } = useText();
 
 const rows = computed(() =>
   props.fields.map(field => ({
@@ -49,7 +51,7 @@ const set = (key: string, value: FieldValue | null) =>
     />
 
     <p v-else class="text-sm text-muted">
-      No input is installed for {{ row.field.type }} fields.
+      {{ t('kit.fields.no-input', { type: row.field.type }) }}
     </p>
   </UFormField>
 </template>

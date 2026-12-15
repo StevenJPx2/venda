@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useText } from '@venda/admin';
+
 // The site's links elsewhere: a label and an address each.
 interface Link {
   label: string;
@@ -6,6 +8,7 @@ interface Link {
 }
 
 const links = defineModel<Link[]>({ required: true });
+const { t } = useText();
 
 const setAt = (index: number, change: Partial<Link>) => {
   links.value = links.value.map((each, at) =>
@@ -38,7 +41,7 @@ const add = () => {
 
       <UInput
         :model-value="each.url"
-        placeholder="Its address"
+        :placeholder="t('settings.links.url')"
         class="min-w-0 flex-1"
         @update:model-value="value => setAt(index, { url: String(value) })"
       />
@@ -47,13 +50,17 @@ const add = () => {
         icon="i-lucide-x"
         color="neutral"
         variant="ghost"
-        :aria-label="`Remove ${each.label || 'link'}`"
+        :aria-label="
+          t('settings.links.remove', {
+            name: each.label || t('settings.links.link')
+          })
+        "
         @click="remove(index)"
       />
     </div>
 
     <UButton
-      label="Add link"
+      :label="t('settings.links.add')"
       icon="i-lucide-plus"
       size="sm"
       color="neutral"

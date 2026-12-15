@@ -7,6 +7,7 @@ defineProps<{
   description?: string;
 }>();
 defineEmits<{ retry: [] }>();
+const { t } = useI18n();
 </script>
 
 <template>
@@ -19,7 +20,7 @@ defineEmits<{ retry: [] }>();
 
     <UButton
       class="mt-3"
-      label="Try again"
+      :label="t('feedback.retry')"
       variant="outline"
       color="neutral"
       @click="$emit('retry')"
@@ -31,12 +32,12 @@ defineEmits<{ retry: [] }>();
     role="status"
     class="admin-loading py-8 text-sm text-muted"
   >
-    Loading…
+    {{ t('feedback.loading') }}
   </p>
 
   <div v-else-if="empty" class="py-16 text-center">
     <p class="text-highlighted font-medium">
-      {{ title ?? 'Nothing here yet' }}
+      {{ title ?? t('feedback.empty') }}
     </p>
 
     <p v-if="description" class="mt-2 text-sm text-muted">{{ description }}</p>

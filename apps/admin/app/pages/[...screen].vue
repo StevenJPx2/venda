@@ -1,9 +1,17 @@
 <script setup lang="ts">
-import { canOpen, resolvePage, useAdmin, windowTitle } from '@venda/admin';
+import {
+  canOpen,
+  pageWords,
+  resolvePage,
+  useAdmin,
+  useText,
+  windowTitle
+} from '@venda/admin';
 import { registry } from '~/utils/plugins';
 import { ScreenKey } from '~/utils/screen';
 
 const admin = useAdmin();
+const text = useText();
 const route = useRoute();
 const resolved = computed(() => resolvePage(registry.pages, route.path));
 
@@ -20,7 +28,12 @@ const component = computed(() =>
 
 useHead({
   title: () =>
-    windowTitle(admin.site.value, resolved.value?.page.title ?? 'Not found')
+    windowTitle(
+      admin.site.value,
+      resolved.value
+        ? pageWords(text, resolved.value.page).title
+        : text.t('screen.notFound')
+    )
 });
 </script>
 
@@ -34,12 +47,12 @@ useHead({
 
   <div v-else class="py-20">
     <h1 class="screen-title">
-      {{ resolved ? 'You do not have access to this page' : 'Page not found' }}
+      {{ resolved ? text.t('screen.noAccess') : text.t('screen.pageNotFound') }}
     </h1>
 
     <UButton
       to="/content"
-      label="Back to content"
+      :label="text.t('screen.backToContent')"
       color="neutral"
       variant="outline"
       class="mt-6"

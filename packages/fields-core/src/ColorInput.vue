@@ -1,8 +1,11 @@
 <script setup lang="ts">
+import { useText } from '@venda/admin';
 import { textOf, textValue, type FieldProps } from './values';
 
 // A hex color: typed, or picked.
 defineProps<FieldProps>();
+
+const { t } = useText();
 
 const emit = defineEmits<{ 'update:modelValue': [value: string | null] }>();
 </script>
@@ -13,7 +16,7 @@ const emit = defineEmits<{ 'update:modelValue': [value: string | null] }>();
       <UButton
         color="neutral"
         variant="outline"
-        aria-label="Pick a color"
+        :aria-label="t('fields.color.pick')"
         :disabled="readonly"
       >
         <span

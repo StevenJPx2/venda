@@ -4,6 +4,7 @@ const props = defineProps<{
   title: string;
   description: string;
 }>();
+const { t } = useI18n();
 const copied = ref(false);
 const error = ref('');
 
@@ -14,7 +15,7 @@ async function copy() {
     await navigator.clipboard.writeText(props.value);
     copied.value = true;
   } catch {
-    error.value = 'Copy was unavailable. Select and copy the value below.';
+    error.value = t('secret.unavailable');
   }
 }
 </script>
@@ -33,7 +34,7 @@ async function copy() {
       }}</code>
 
       <UButton
-        :label="copied ? 'Copied' : 'Copy'"
+        :label="copied ? t('secret.copied') : t('secret.copy')"
         :icon="copied ? 'i-lucide-check' : 'i-lucide-copy'"
         color="neutral"
         variant="outline"

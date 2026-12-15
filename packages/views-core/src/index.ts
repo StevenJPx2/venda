@@ -1,6 +1,12 @@
 import type { AdminPlugin } from '@venda/admin';
 import { collectionLinks } from './collections';
 import { duplicate } from './duplicate';
+import { entriesEn } from './messages/entries-en';
+import { entriesFr } from './messages/entries-fr';
+import { entriesMetaFr } from './messages/entries-meta-fr';
+import { settingsMetaFr } from './messages/meta-fr';
+import { settingsEn } from './messages/settings-en';
+import { settingsFr } from './messages/settings-fr';
 
 // The content screens, and the default view and editor for each kind of
 // collection. Another plugin listed after this one replaces a default for the
@@ -138,5 +144,9 @@ export default {
       kinds: ['single'],
       load: () => import('./views/SingleView.vue')
     }
-  ]
+  ],
+  messages: {
+    en: { ...entriesEn, ...settingsEn },
+    fr: { ...entriesFr, ...settingsFr, ...entriesMetaFr, ...settingsMetaFr }
+  }
 } satisfies AdminPlugin;

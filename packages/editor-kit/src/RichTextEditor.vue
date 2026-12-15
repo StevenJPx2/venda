@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { Editor } from '@tiptap/vue-3';
+import { useText } from '@venda/admin';
 import {
   emptyDoc,
   isRichTextDoc,
@@ -24,6 +25,8 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ 'update:modelValue': [doc: RichTextDoc] }>();
 
+const { t } = useText();
+const extensions = vendaEditorExtensions(t);
 const editorRef = useTemplateRef<{ editor?: Editor }>('editorRef');
 const faithful = shallowRef(true);
 let loaded = false;
@@ -106,7 +109,7 @@ function onUpdate() {
     v-slot="slotProps"
     content-type="json"
     :image="false"
-    :extensions="vendaEditorExtensions"
+    :extensions="extensions"
     :handlers="handlers"
     :placeholder="{ placeholder: placeholder ?? '', mode: 'firstLine' }"
     class="w-full"
@@ -116,7 +119,6 @@ function onUpdate() {
   </UEditor>
 
   <p v-if="!faithful" class="mt-2 text-xs text-muted">
-    This text has formatting the editor cannot keep exactly, so it is shown
-    read-only. Edit the file to change it.
+    {{ t('kit.editor.unfaithful') }}
   </p>
 </template>

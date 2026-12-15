@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { FieldValue } from '@venda/admin';
+import { useText, type FieldValue } from '@venda/admin';
 import { shallowRef, watch } from 'vue';
 import { menuRow, menuValue, rowsOf, type MenuRow } from './menu';
 import MenuRows from './MenuRows.vue';
@@ -12,6 +12,8 @@ const props = defineProps<FieldProps>();
 const emit = defineEmits<{
   'update:modelValue': [value: FieldValue[] | null];
 }>();
+
+const { t } = useText();
 
 const rows = shallowRef(rowsOf(props.modelValue));
 
@@ -44,7 +46,7 @@ function send(next: ReadonlyArray<MenuRow>) {
 
     <UButton
       v-if="!readonly"
-      label="Add item"
+      :label="t('fields.menu.add')"
       icon="i-lucide-plus"
       size="sm"
       color="neutral"

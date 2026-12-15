@@ -1,5 +1,10 @@
 <script setup lang="ts">
-import { fieldLabel, useFieldInputs, type FieldValue } from '@venda/admin';
+import {
+  fieldLabel,
+  useFieldInputs,
+  useText,
+  type FieldValue
+} from '@venda/admin';
 import { computed } from 'vue';
 import { groupOf, type FieldProps } from './values';
 
@@ -10,6 +15,7 @@ const emit = defineEmits<{
   'update:modelValue': [value: Record<string, FieldValue> | null];
 }>();
 const inputFor = useFieldInputs();
+const { t } = useText();
 
 const rows = computed(() =>
   (props.field.fields ?? []).map(field => ({
@@ -51,7 +57,7 @@ function set(key: string, value: FieldValue | null) {
       />
 
       <p v-else class="text-sm text-muted">
-        No input is installed for {{ row.field.type }} fields.
+        {{ t('fields.group.no-input', { type: row.field.type }) }}
       </p>
     </UFormField>
   </div>

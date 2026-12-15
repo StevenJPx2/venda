@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useText } from '@venda/admin';
 import { shallowRef } from 'vue';
 import { moved, typeLabel, type FieldDraft } from './model';
 
@@ -6,6 +7,8 @@ import { moved, typeLabel, type FieldDraft } from './model';
 const fields = defineModel<ReadonlyArray<FieldDraft>>({ required: true });
 
 defineEmits<{ edit: [index: number] }>();
+
+const { t } = useText();
 
 const dragging = shallowRef<number>();
 
@@ -44,12 +47,13 @@ function drop(index: number) {
 
       <div class="min-w-0 flex-1">
         <p class="font-medium text-highlighted break-words">
-          {{ field.label || field.key || 'New field' }}
+          {{ field.label || field.key || t('settings.fields.new') }}
         </p>
 
         <p class="text-xs text-muted mt-1 [overflow-wrap:anywhere]">
           <span class="font-mono">{{ field.key }}</span>
-          · {{ typeLabel(field.type) }}{{ field.required ? ' · required' : '' }}
+          · {{ typeLabel(field.type, t)
+          }}{{ field.required ? ` · ${t('settings.fields.required')}` : '' }}
         </p>
       </div>
 
@@ -57,7 +61,7 @@ function drop(index: number) {
         icon="i-lucide-arrow-up"
         color="neutral"
         variant="ghost"
-        :aria-label="`Move ${field.key} up`"
+        :aria-label="t('settings.fields.move-up', { key: field.key })"
         :disabled="index === 0"
         @click="move(index, index - 1)"
       />
@@ -66,7 +70,7 @@ function drop(index: number) {
         icon="i-lucide-arrow-down"
         color="neutral"
         variant="ghost"
-        :aria-label="`Move ${field.key} down`"
+        :aria-label="t('settings.fields.move-down', { key: field.key })"
         :disabled="index === fields.length - 1"
         @click="move(index, index + 1)"
       />
@@ -75,7 +79,7 @@ function drop(index: number) {
         icon="i-lucide-pencil"
         color="neutral"
         variant="ghost"
-        :aria-label="`Edit ${field.key}`"
+        :aria-label="t('settings.fields.edit', { key: field.key })"
         @click="$emit('edit', index)"
       />
 
@@ -83,7 +87,7 @@ function drop(index: number) {
         icon="i-lucide-trash-2"
         color="neutral"
         variant="ghost"
-        :aria-label="`Remove ${field.key}`"
+        :aria-label="t('settings.fields.remove', { key: field.key })"
         @click="remove(index)"
       />
     </div>

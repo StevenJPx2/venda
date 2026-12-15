@@ -7,6 +7,7 @@ import {
   type Json,
   type ModelInput
 } from '@venda/content';
+import type { AdminText } from '@venda/admin';
 import type { ModelChange, ModelDocument } from '@venda/contract';
 import { Result, Schema } from 'effect';
 
@@ -14,39 +15,43 @@ export type FieldType = Field['type'];
 
 export type Kind = ModelInput['kind'];
 
-export const KIND_ITEMS: { label: string; value: Kind }[] = [
-  { label: 'Posts', value: 'posts' },
-  { label: 'Pages', value: 'pages' },
-  { label: 'Single entry', value: 'single' },
-  { label: 'Records', value: 'records' },
-  { label: 'Taxonomy (tags, categories)', value: 'taxonomy' },
-  { label: 'Sections (reusable blocks)', value: 'sections' }
+const KINDS: ReadonlyArray<Kind> = [
+  'posts',
+  'pages',
+  'single',
+  'records',
+  'taxonomy',
+  'sections'
 ];
 
-export const TYPE_ITEMS: { label: string; value: FieldType }[] = [
-  { label: 'Text', value: 'text' },
-  { label: 'Long text', value: 'textarea' },
-  { label: 'Rich text (the body)', value: 'richtext' },
-  { label: 'Number', value: 'number' },
-  { label: 'Yes or no', value: 'boolean' },
-  { label: 'Date', value: 'date' },
-  { label: 'Date and time', value: 'datetime' },
-  { label: 'Tags', value: 'tags' },
-  { label: 'Image', value: 'image' },
-  { label: 'File', value: 'file' },
-  { label: 'Link', value: 'url' },
-  { label: 'Slug', value: 'slug' },
-  { label: 'Email', value: 'email' },
-  { label: 'Color', value: 'color' },
-  { label: 'Choice', value: 'select' },
-  { label: 'Several choices', value: 'multiselect' },
-  { label: 'Entry in a collection', value: 'relation' },
-  { label: 'JSON', value: 'json' },
-  { label: 'Group of fields', value: 'group' },
-  { label: 'List', value: 'list' },
-  { label: 'Menu', value: 'menu' },
-  { label: 'Blocks', value: 'blocks' },
-  { label: 'SEO (search and sharing)', value: 'seo' }
+/** The kinds a collection can have, for a select. */
+export const kindItems = (t: AdminText['t']) =>
+  KINDS.map(value => ({ label: t(`settings.kinds.${value}`), value }));
+
+const FIELD_TYPES: ReadonlyArray<FieldType> = [
+  'text',
+  'textarea',
+  'richtext',
+  'number',
+  'boolean',
+  'date',
+  'datetime',
+  'tags',
+  'image',
+  'file',
+  'url',
+  'slug',
+  'email',
+  'color',
+  'select',
+  'multiselect',
+  'relation',
+  'json',
+  'group',
+  'list',
+  'menu',
+  'blocks',
+  'seo'
 ];
 
 const NOT_INSIDE = new Set<FieldType>([
@@ -58,15 +63,25 @@ const NOT_INSIDE = new Set<FieldType>([
   'seo'
 ]);
 
+const itemsOf = (types: ReadonlyArray<FieldType>, t: AdminText['t']) =>
+  types.map(value => ({ label: t(`settings.types.${value}`), value }));
+
+/** Every type a field can have. */
+export const typeItems = (t: AdminText['t']) => itemsOf(FIELD_TYPES, t);
+
 /** Types a group's field can have. */
-export const SUB_TYPE_ITEMS = TYPE_ITEMS.filter(
-  item => !NOT_INSIDE.has(item.value)
-);
+export const subTypeItems = (t: AdminText['t']) =>
+  itemsOf(
+    FIELD_TYPES.filter(type => !NOT_INSIDE.has(type)),
+    t
+  );
 
 /** Types a list can repeat: a group makes each item a row of fields. */
-export const ITEM_TYPE_ITEMS = TYPE_ITEMS.filter(
-  item => item.value === 'group' || !NOT_INSIDE.has(item.value)
-);
+export const itemTypeItems = (t: AdminText['t']) =>
+  itemsOf(
+    FIELD_TYPES.filter(type => type === 'group' || !NOT_INSIDE.has(type)),
+    t
+  );
 
 /** The item a select handed back, if it is one of those it was given. */
 export const picked = <V extends string>(
@@ -74,8 +89,8 @@ export const picked = <V extends string>(
   value: string
 ) => items.find(item => item.value === value)?.value;
 
-export const typeLabel = (type: FieldType) =>
-  TYPE_ITEMS.find(item => item.value === type)?.label ?? type;
+export const typeLabel = (type: FieldType, t: AdminText['t']) =>
+  FIELD_TYPES.includes(type) ? t(`settings.types.${type}`) : type;
 
 export interface FieldDraft {
   readonly id: number;
@@ -297,22 +312,28 @@ export const renamesOf = (draft: ModelDraft): Record<string, string> =>
   );
 
 /** What is wrong with a list of fields' keys, if anything. */
-export function keysProblem(fields: ReadonlyArray<FieldDraft>) {
+export function keysProblem(
+  fields: ReadonlyArray<FieldDraft>,
+  t: AdminText['t']
+) {
   const keys = fields.map(field => field.key.trim());
   const twice = keys.find((key, index) => keys.indexOf(key) !== index);
 
-  if (keys.includes('')) return 'Every field needs a key.';
-  if (twice !== undefined) return `Two fields have the key "${twice}".`;
+  if (keys.includes('')) return t('settings.model.no-key');
+  if (twice !== undefined) return t('settings.model.key-twice', { key: twice });
 
   return undefined;
 }
 
 /** What is wrong with the draft before the server reads it, if anything. */
-export function draftProblem(draft: ModelDraft): string | undefined {
+export function draftProblem(
+  draft: ModelDraft,
+  t: AdminText['t']
+): string | undefined {
   const problem =
-    keysProblem(draft.fields) ??
+    keysProblem(draft.fields, t) ??
     draft.fields
-      .map(field => keysProblem(field.fields))
+      .map(field => keysProblem(field.fields, t))
       .find(each => each !== undefined);
 
   if (problem !== undefined) return problem;
@@ -333,42 +354,33 @@ export function moved<T>(items: ReadonlyArray<T>, from: number, to: number) {
   return [...rest.slice(0, to), item, ...rest.slice(to)];
 }
 
-const count = (n: number, one: string, many: string) =>
-  `${n} ${n === 1 ? one : many}`;
-
 /** What a save will do, in plain words, from its preview. */
 export function reviewLines(
   change: ModelChange,
   document: ModelDocument,
   saved: ReadonlyArray<FieldDraft>,
-  draft: ModelDraft
+  draft: ModelDraft,
+  { t, tn }: Pick<AdminText, 't' | 'tn'>
 ): string[] {
   const kept = new Set(draft.fields.map(field => field.from));
   const removed = saved.filter(field => !kept.has(field.from));
   const renamed = Object.entries(renamesOf(draft));
 
   return [
-    ...renamed.map(([from, to]) => `Renames ${from} to ${to}.`),
+    ...renamed.map(([from, to]) => t('settings.review.renames', { from, to })),
     ...removed.map(field =>
-      field.type === 'richtext'
-        ? `Removes ${field.from} and every entry's body text with it.`
-        : `Removes ${field.from} and its values.`
+      t(
+        field.type === 'richtext'
+          ? 'settings.review.removes-body'
+          : 'settings.review.removes',
+        { key: field.from ?? '' }
+      )
     ),
     change.entries.length
-      ? `Writes ${count(change.entries.length, 'entry file', 'entry files')} again.`
-      : 'Changes no entry files.',
-    ...(change.saved
-      ? [
-          `Moves ${count(change.saved, 'entry', 'entries')} with saved edits to the new fields.`
-        ]
-      : []),
-    ...(change.trashed
-      ? [`Moves ${count(change.trashed, 'entry', 'entries')} in Trash.`]
-      : []),
-    ...(document.hasComments
-      ? [
-          'config.ts has comments. Saving writes it again without them; its history keeps the old text.'
-        ]
-      : [])
+      ? tn('settings.review.writes', change.entries.length)
+      : t('settings.review.writes-none'),
+    ...(change.saved ? [tn('settings.review.moves-saved', change.saved)] : []),
+    ...(change.trashed ? [tn('settings.review.trashed', change.trashed)] : []),
+    ...(document.hasComments ? [t('settings.review.comments')] : [])
   ];
 }

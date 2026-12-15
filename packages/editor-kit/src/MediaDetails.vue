@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useText } from '@venda/admin';
 import type { IndexedEntry, MediaItem } from '@venda/contract';
 import { computed, shallowRef } from 'vue';
 import MediaFocus from './MediaFocus.vue';
@@ -12,6 +13,8 @@ const props = defineProps<{
   library: MediaLibraryState;
 }>();
 const emit = defineEmits<{ close: [] }>();
+const text = useText();
+const { t, tn } = text;
 const alt = shallowRef(props.item.alt);
 const caption = shallowRef(props.item.caption);
 const folder = shallowRef(props.item.folder);
@@ -22,8 +25,8 @@ const picker = shallowRef<HTMLInputElement>();
 
 const warning = computed(() =>
   used.value.length === 0
-    ? 'No entry uses it.'
-    : `${used.value.length === 1 ? 'One entry uses' : `${used.value.length} entries use`} it, and will show nothing there.`
+    ? t('kit.details.unused')
+    : tn('kit.details.used', used.value.length)
 );
 
 async function replace() {
@@ -65,7 +68,7 @@ async function remove() {
       [
         item.type,
         item.width && item.height ? `${item.width} × ${item.height}` : '',
-        sizeText(item.size)
+        sizeText(item.size, text)
       ]
         .filter(Boolean)
         .join(', ')
@@ -77,27 +80,27 @@ async function remove() {
         <MediaFocus v-if="isImage(item)" v-model="focus" :item="item" />
 
         <UFormField
-          label="Alt text"
-          help="What the image shows, for people who cannot see it."
+          :label="t('kit.details.alt')"
+          :help="t('kit.details.alt-help')"
         >
           <UTextarea v-model="alt" :rows="2" class="w-full" />
         </UFormField>
 
         <UFormField
-          label="Caption"
-          help="Shown under the file where a site wants it."
+          :label="t('kit.details.caption')"
+          :help="t('kit.details.caption-help')"
         >
           <UTextarea v-model="caption" :rows="2" class="w-full" />
         </UFormField>
 
         <UFormField
-          label="Folder"
-          help="Like blog or team/2026; blank for none."
+          :label="t('kit.folder')"
+          :help="t('kit.details.folder-help')"
         >
           <UInput v-model="folder" class="w-full font-mono" />
         </UFormField>
 
-        <UFormField label="Address">
+        <UFormField :label="t('kit.details.address')">
           <UInput :model-value="item.url" readonly class="w-full" />
         </UFormField>
 
@@ -114,12 +117,12 @@ async function remove() {
         <div class="flex flex-wrap gap-2">
           <UButton
             type="submit"
-            label="Save"
+            :label="t('kit.details.save')"
             :loading="library.action.busy.value"
           />
 
           <UButton
-            label="Copy address"
+            :label="t('kit.details.copy')"
             icon="i-lucide-clipboard"
             color="neutral"
             variant="outline"
@@ -127,7 +130,7 @@ async function remove() {
           />
 
           <UButton
-            label="Replace file"
+            :label="t('kit.details.replace')"
             icon="i-lucide-replace"
             color="neutral"
             variant="outline"
@@ -143,7 +146,7 @@ async function remove() {
           />
 
           <UButton
-            label="Delete"
+            :label="t('kit.delete')"
             icon="i-lucide-trash-2"
             color="error"
             variant="ghost"
@@ -156,9 +159,9 @@ async function remove() {
 
   <AdminConfirm
     v-model:open="confirming"
-    title="Delete this file?"
+    :title="t('kit.details.delete-title')"
     :description="warning"
-    label="Delete"
+    :label="t('kit.delete')"
     :busy="library.action.busy.value"
     @confirm="remove"
   />

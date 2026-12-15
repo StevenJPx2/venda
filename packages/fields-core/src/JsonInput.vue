@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import type { FieldValue } from '@venda/admin';
+import { useText, type FieldValue } from '@venda/admin';
 import { shallowRef, watch } from 'vue';
 import { jsonText, jsonValue, type FieldProps } from './values';
 
 // Structured data as JSON. The value changes only when the text parses, so a
 // half-typed object never replaces the last good one.
 const props = defineProps<FieldProps>();
+const { t } = useText();
 const emit = defineEmits<{ 'update:modelValue': [value: FieldValue | null] }>();
 const text = shallowRef(jsonText(props.modelValue));
 const invalid = shallowRef(false);
@@ -41,6 +42,6 @@ function onInput(next: string) {
   />
 
   <p v-if="invalid" role="alert" class="mt-1 text-xs text-error">
-    Not valid JSON yet; the last valid value is kept.
+    {{ t('fields.json.invalid') }}
   </p>
 </template>

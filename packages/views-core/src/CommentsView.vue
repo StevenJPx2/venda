@@ -1,20 +1,23 @@
 <script setup lang="ts">
+import { useText } from '@venda/admin';
+import { computed } from 'vue';
 import CommentRow from './comments/CommentRow.vue';
 import { useComments } from './comments/use-comments';
 
 const { status, comments, action, set, remove } = useComments();
+const { t } = useText();
 
-const TABS = [
-  { label: 'Waiting', value: 'pending' },
-  { label: 'Approved', value: 'approved' },
-  { label: 'Spam', value: 'spam' }
-] as const;
+const tabs = computed(() => [
+  { label: t('content.comments.waiting'), value: 'pending' },
+  { label: t('content.comments.approved'), value: 'approved' },
+  { label: t('content.comments.spam'), value: 'spam' }
+]);
 </script>
 
 <template>
-  <AdminScreenHeader title="Comments">
+  <AdminScreenHeader :title="t('content.comments.title')">
     <UButton
-      label="Refresh"
+      :label="t('content.refresh')"
       icon="i-lucide-refresh-cw"
       color="neutral"
       variant="ghost"
@@ -23,7 +26,7 @@ const TABS = [
     />
   </AdminScreenHeader>
 
-  <UTabs v-model="status" :items="[...TABS]" :content="false" class="mb-4" />
+  <UTabs v-model="status" :items="tabs" :content="false" class="mb-4" />
 
   <p v-if="action.error.value" role="alert" class="text-sm text-error mb-4">
     {{ action.error.value }}
@@ -33,8 +36,8 @@ const TABS = [
     :busy="comments.busy.value"
     :error="comments.error.value"
     :empty="comments.data.value?.length === 0"
-    title="No comments here"
-    description="Readers' comments on collections that take them wait here until you approve them."
+    :title="t('content.comments.empty-title')"
+    :description="t('content.comments.empty-description')"
     @retry="comments.reload"
   />
 

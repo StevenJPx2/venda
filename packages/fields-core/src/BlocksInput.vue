@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { FieldValue } from '@venda/admin';
+import { useText, type FieldValue } from '@venda/admin';
 import { CollectionField } from '@venda/contract';
 import { Predicate } from 'effect';
 import { computed, shallowRef, watch } from 'vue';
@@ -10,6 +10,7 @@ import { groupOf, itemsOf, moved, type FieldProps } from './values';
 // Blocks: each of a type the field takes, with that type's fields, added from
 // a menu and moved or removed. Each block is kept as { type, ...values }.
 const props = defineProps<FieldProps>();
+const { t } = useText();
 const emit = defineEmits<{
   'update:modelValue': [value: FieldValue[] | null];
 }>();
@@ -110,7 +111,7 @@ const adding = computed(() =>
           v-if="!readonly"
           :index="index"
           :count="rows.length"
-          :name="`block ${index + 1}`"
+          :name="t('fields.blocks.name', { number: String(index + 1) })"
           @move="to => send(moved(rows, index, to))"
           @remove="remove(row.id)"
         />
@@ -125,13 +126,13 @@ const adding = computed(() =>
       />
 
       <p v-else class="text-sm text-muted">
-        This field no longer takes {{ typeOf(row) }} blocks.
+        {{ t('fields.blocks.gone', { type: typeOf(row) }) }}
       </p>
     </div>
 
     <UDropdownMenu v-if="!readonly" :items="adding">
       <UButton
-        label="Add block"
+        :label="t('fields.blocks.add')"
         icon="i-lucide-plus"
         size="sm"
         color="neutral"

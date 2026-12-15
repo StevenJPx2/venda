@@ -2,6 +2,7 @@
 import {
   slotComponent,
   useAdminRegistry,
+  useText,
   type AdminMediaSource
 } from '@venda/admin';
 import { computed, shallowRef } from 'vue';
@@ -12,6 +13,9 @@ defineProps<{ folder: string }>();
 
 const emit = defineEmits<{ added: [] }>();
 const registry = useAdminRegistry();
+const { t, or } = useText();
+const labelOf = (source: AdminMediaSource) =>
+  or(`media-sources.${source.id}.label`, source.label);
 const chosen = shallowRef<AdminMediaSource>();
 const component = computed(() =>
   chosen.value ? slotComponent(chosen.value) : undefined
@@ -19,7 +23,7 @@ const component = computed(() =>
 
 const items = computed(() =>
   registry.mediaSources.map(source => ({
-    label: source.label,
+    label: labelOf(source),
     icon: source.icon,
     onSelect: () => {
       chosen.value = source;
@@ -36,7 +40,7 @@ function added() {
 <template>
   <UDropdownMenu v-if="items.length" :items="items">
     <UButton
-      label="Add"
+      :label="t('kit.sources.add')"
       icon="i-lucide-plus"
       trailing-icon="i-lucide-chevron-down"
       color="neutral"
@@ -46,7 +50,7 @@ function added() {
 
   <UModal
     :open="chosen !== undefined"
-    :title="chosen?.label ?? ''"
+    :title="chosen ? labelOf(chosen) : ''"
     @update:open="open => (open ? undefined : (chosen = undefined))"
   >
     <template #body>

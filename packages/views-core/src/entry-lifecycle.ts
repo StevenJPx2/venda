@@ -1,6 +1,6 @@
 // Flush typed edits before changing file state. The API preserves saved work;
 // trash then clears this screen before navigating to the collection.
-import type { AdminRuntime } from '@venda/admin';
+import type { AdminRuntime, AdminText } from '@venda/admin';
 import type { EntryRef, WorkingCopy } from '@venda/contract';
 import type { Ref } from 'vue';
 
@@ -12,12 +12,16 @@ interface LifecycleEditor {
   readonly clear: () => void;
 }
 
-export function entryLifecycle(admin: AdminRuntime, editor: LifecycleEditor) {
+export function entryLifecycle(
+  admin: AdminRuntime,
+  editor: LifecycleEditor,
+  t: AdminText['t']
+) {
   const api = admin.api.contentLifecycle;
   const input = () => {
     const copy = editor.copy.value;
 
-    if (!copy?.currentSha) throw new Error('This entry has no file yet.');
+    if (!copy?.currentSha) throw new Error(t('content.no-file'));
 
     return {
       params: editor.params,

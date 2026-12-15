@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // The feature image above the title: chosen from the media library or typed
 // in as an address, shown, changed or removed here.
+import { useText } from '@venda/admin';
 import { MediaLibrary } from '@venda/editor-kit';
 import type { MediaItem } from '@venda/contract';
 import { shallowRef } from 'vue';
@@ -10,6 +11,7 @@ const props = defineProps<{ modelValue: string | null; readonly: boolean }>();
 
 const emit = defineEmits<{ 'update:modelValue': [value: string | null] }>();
 
+const { t } = useText();
 const asking = shallowRef(false);
 const typed = shallowRef('');
 const broken = shallowRef(false);
@@ -47,15 +49,15 @@ function remove(): void {
         autofocus
         type="url"
         placeholder="https://"
-        aria-label="Feature image address"
+        :aria-label="t('writer.cover.address')"
         class="flex-1"
         @keydown.escape="asking = false"
       />
 
-      <UButton type="submit" label="Use image" />
+      <UButton type="submit" :label="t('writer.cover.use')" />
 
       <UButton
-        label="Media"
+        :label="t('writer.cover.media')"
         icon="i-lucide-images"
         color="neutral"
         variant="outline"
@@ -63,7 +65,7 @@ function remove(): void {
       />
 
       <UButton
-        label="Cancel"
+        :label="t('writer.cancel')"
         color="neutral"
         variant="ghost"
         @click="asking = false"
@@ -74,19 +76,19 @@ function remove(): void {
       <img
         v-if="!broken"
         :src="modelValue"
-        alt="Feature image"
+        :alt="t('writer.cover.alt')"
         class="cover-image"
         @error="broken = true"
       />
 
       <p v-else class="cover-broken text-sm text-muted">
-        The image at {{ modelValue }} could not be loaded.
+        {{ t('writer.cover.broken', { url: modelValue }) }}
       </p>
 
       <div v-if="!readonly" class="cover-actions writer-chrome">
         <UButton
           icon="i-lucide-image"
-          label="Change"
+          :label="t('writer.cover.change')"
           color="neutral"
           variant="soft"
           size="sm"
@@ -95,7 +97,7 @@ function remove(): void {
 
         <UButton
           icon="i-lucide-trash-2"
-          label="Remove"
+          :label="t('writer.cover.remove')"
           color="neutral"
           variant="soft"
           size="sm"
@@ -107,7 +109,7 @@ function remove(): void {
     <UButton
       v-else-if="!readonly"
       icon="i-lucide-image-plus"
-      label="Add feature image"
+      :label="t('writer.cover.add')"
       color="neutral"
       variant="ghost"
       size="sm"
@@ -117,8 +119,8 @@ function remove(): void {
 
     <UModal
       v-model:open="choosing"
-      title="Choose a feature image"
-      description="Pick a file, or upload one first."
+      :title="t('writer.cover.choose-title')"
+      :description="t('writer.cover.choose-description')"
       :ui="{ content: 'max-w-3xl' }"
     >
       <template #body>

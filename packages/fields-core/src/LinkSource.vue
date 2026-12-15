@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useAdmin, useAdminAction } from '@venda/admin';
+import { useAdmin, useAdminAction, useText } from '@venda/admin';
 import { shallowRef } from 'vue';
 
 // A media source: the file at an address on the web, fetched by the server
@@ -7,6 +7,7 @@ import { shallowRef } from 'vue';
 const props = defineProps<{ folder: string }>();
 const emit = defineEmits<{ added: [] }>();
 const admin = useAdmin();
+const { t } = useText();
 const action = useAdminAction();
 const url = shallowRef('');
 
@@ -25,10 +26,7 @@ async function add() {
 
 <template>
   <form class="grid gap-4" @submit.prevent="add">
-    <UFormField
-      label="Address"
-      help="An image, PDF, audio or video file on the web, up to 25 MB."
-    >
+    <UFormField :label="t('fields.link.address')" :help="t('fields.link.help')">
       <UInput
         v-model="url"
         type="url"
@@ -44,7 +42,11 @@ async function add() {
     </p>
 
     <div class="flex justify-end">
-      <UButton type="submit" label="Add" :loading="action.busy.value" />
+      <UButton
+        type="submit"
+        :label="t('fields.link.add')"
+        :loading="action.busy.value"
+      />
     </div>
   </form>
 </template>

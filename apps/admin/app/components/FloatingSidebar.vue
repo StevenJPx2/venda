@@ -6,6 +6,7 @@
 import { peekAt, useSidebar } from '~/utils/sidebar';
 
 const props = defineProps<{ writing: boolean }>();
+const { t } = useI18n();
 
 const WIDTH = 232;
 const CLOSE_DELAY = 200;
@@ -16,6 +17,9 @@ const aside = useTemplateRef<HTMLElement>('aside');
 let closing: ReturnType<typeof setTimeout> | undefined;
 
 const shown = computed(() => state.value === 'shown');
+const toggleLabel = computed(() =>
+  shown.value ? t('shell.hideSidebar') : t('shell.keepSidebar')
+);
 
 // An open menu, select or popover anywhere keeps the sidebar out: one opened
 // from it (who you are) reaches past it, and hiding it would pull the menu's
@@ -54,8 +58,8 @@ onUnmounted(() => {
     <div v-if="!shown" class="sidebar-rail">
       <UButton
         icon="i-lucide-panel-left-open"
-        aria-label="Show sidebar"
-        title="Show sidebar (⌘\)"
+        :aria-label="t('shell.showSidebar')"
+        :title="`${t('shell.showSidebar')} (⌘\\)`"
         color="neutral"
         variant="ghost"
         size="sm"
@@ -72,8 +76,8 @@ onUnmounted(() => {
           :icon="
             shown ? 'i-lucide-panel-left-close' : 'i-lucide-panel-left-open'
           "
-          :aria-label="shown ? 'Hide sidebar' : 'Keep sidebar open'"
-          :title="shown ? 'Hide sidebar (⌘\\)' : 'Keep sidebar open (⌘\\)'"
+          :aria-label="toggleLabel"
+          :title="`${toggleLabel} (⌘\\)`"
           color="neutral"
           variant="ghost"
           size="sm"

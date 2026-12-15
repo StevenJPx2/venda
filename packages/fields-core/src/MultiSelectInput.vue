@@ -1,8 +1,11 @@
 <script setup lang="ts">
+import { useText } from '@venda/admin';
 import { tagsOf, type FieldProps } from './values';
 
 // Any of the choices the model lists; none unsets the field.
 defineProps<FieldProps>();
+
+const { t } = useText();
 
 const emit = defineEmits<{ 'update:modelValue': [value: string[] | null] }>();
 
@@ -16,7 +19,7 @@ const choose = (value: ReadonlyArray<string>) =>
     :items="[...(field.options ?? [])]"
     multiple
     :disabled="readonly"
-    placeholder="Choose any"
+    :placeholder="t('fields.multiselect.placeholder')"
     class="w-full"
     @update:model-value="choose"
   />

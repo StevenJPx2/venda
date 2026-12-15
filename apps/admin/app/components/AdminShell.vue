@@ -3,6 +3,7 @@ import { useAdmin, type AdminPage } from '@venda/admin';
 
 defineProps<{ pages: ReadonlyArray<AdminPage> }>();
 const route = useRoute();
+const { t } = useI18n();
 const admin = useAdmin();
 const open = ref(false);
 const scrolled = ref(false);
@@ -37,7 +38,7 @@ onUnmounted(() => window.removeEventListener('scroll', onScroll));
     <header class="mobile-bar" :data-scrolled="scrolled">
       <UButton
         icon="i-lucide-menu"
-        aria-label="Open navigation"
+        :aria-label="t('shell.openNavigation')"
         color="neutral"
         variant="ghost"
         @click="open = true"
@@ -51,19 +52,24 @@ onUnmounted(() => window.removeEventListener('scroll', onScroll));
         <AdminBrand :name="siteName" class="px-3" />
       </template>
 
-      <AdminNav :pages="pages" label="Main navigation" class="flex-1" />
+      <AdminNav
+        :pages="pages"
+        :label="t('shell.mainNavigation')"
+        class="flex-1"
+      />
+
       <AdminIdentity :pages="pages" />
     </FloatingSidebar>
 
     <USlideover
       v-model:open="open"
       side="left"
-      title="Navigation"
-      description="Your content and settings"
+      :title="t('shell.navigation')"
+      :description="t('shell.navigationDescription')"
       :ui="{ content: 'max-w-xs' }"
     >
       <template #body>
-        <AdminNav :pages="pages" label="Mobile navigation" />
+        <AdminNav :pages="pages" :label="t('shell.mobileNavigation')" />
         <AdminIdentity :pages="pages" />
       </template>
     </USlideover>

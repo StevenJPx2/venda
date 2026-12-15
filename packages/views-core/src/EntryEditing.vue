@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { CollectionSummary, IndexedEntry } from '@venda/contract';
-import { forKind, useAdmin, useAdminRegistry } from '@venda/admin';
+import { forKind, useAdmin, useAdminRegistry, useText } from '@venda/admin';
 import { computed, onBeforeUnmount, onMounted } from 'vue';
 import { editStateOf, editStatus } from './edit-status';
 import { focusNamedField } from './field-focus';
@@ -29,6 +29,7 @@ const editing = useEntryEdit(
 );
 const { copy, action } = editing;
 const admin = useAdmin();
+const { t, or } = useText();
 const removeGuard = admin.beforeNavigate(editing.flush);
 const { editorFor } = useCollectionSlots();
 const editor = computed(() => editorFor(props.collection));
@@ -77,7 +78,7 @@ const commands = computed(() =>
   editing.readonly.value
     ? []
     : forKind(registry.actions, props.collection.kind).map(command => ({
-        label: command.label,
+        label: or(`actions.${command.id}.label`, command.label),
         icon: command.icon,
         onSelect: () =>
           run(async () => {
@@ -104,7 +105,7 @@ const writeFile = (work: () => Promise<void>) =>
     <slot name="back" />
 
     <EntryEditBar
-      :status="editStatus(state)"
+      :status="editStatus(state, t)"
       :dot="changed ? 'draft' : entry?.state"
       :can-publish="state.canPublish && !editing.readonly.value"
       :changed="changed"

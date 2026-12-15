@@ -1,5 +1,10 @@
 <script setup lang="ts">
-import { useAdmin, useAdminAction, type FieldValue } from '@venda/admin';
+import {
+  useAdmin,
+  useAdminAction,
+  useText,
+  type FieldValue
+} from '@venda/admin';
 import { translationOf, translationSlug } from '@venda/content';
 import { computed, shallowRef } from 'vue';
 import { entryPath } from './entries';
@@ -14,6 +19,7 @@ const props = defineProps<{
   flush: () => Promise<void>;
 }>();
 const admin = useAdmin();
+const { t } = useText();
 const action = useAdminAction();
 const written = shallowRef(new Set<string>());
 
@@ -67,9 +73,11 @@ const go = (locale: string) =>
   });
 
 const labelOf = (locale: string, index: number) => {
-  if (index === 0) return `${locale} (default)`;
+  if (index === 0) return t('content.language.default', { locale });
 
-  return written.value.has(locale) ? locale : `${locale}: translate`;
+  return written.value.has(locale)
+    ? locale
+    : t('content.language.translate', { locale });
 };
 
 const items = computed(() =>
@@ -90,8 +98,8 @@ const items = computed(() =>
       color="neutral"
       variant="ghost"
       :loading="action.busy.value"
-      :title="action.error.value || 'Languages'"
-      aria-label="Languages"
+      :title="action.error.value || t('content.language.label')"
+      :aria-label="t('content.language.label')"
     />
   </UDropdownMenu>
 </template>

@@ -1,7 +1,7 @@
 // How collections are grouped wherever they are listed (docs/redesign.md):
 // Writing (posts, then pages), then Site (one-of-a-kind content such as the
 // home page), then Data (records); A to Z by name within each group.
-import type { AdminRuntime, NavItem } from '@venda/admin';
+import type { AdminRuntime, AdminText, NavItem } from '@venda/admin';
 import type { CollectionSummary } from '@venda/contract';
 
 type Kind = CollectionSummary['kind'];
@@ -40,17 +40,19 @@ export const KIND_ICON: Record<Kind, string> = {
  * config.ts. Before the models load, and with no description, nothing is made up.
  */
 export const collectionHeading = (
-  collection: CollectionSummary | undefined
+  collection: CollectionSummary | undefined,
+  t: AdminText['t']
 ) => ({
-  title: collection?.name ?? 'Content',
-  back: { to: '/content', label: 'Content' },
+  title: collection?.name ?? t('content.title'),
+  back: { to: '/content', label: t('content.title') },
   description: collection?.description ?? undefined
 });
 
 /** Where a listed collection opens, and the line under its name. */
 export function collectionRow(
   collection: CollectionSummary,
-  settings: boolean
+  settings: boolean,
+  tn: AdminText['tn']
 ): { to: string; note: string } {
   const slug = encodeURIComponent(collection.slug);
   const fields = collection.fields.length;
@@ -58,7 +60,7 @@ export function collectionRow(
   return settings
     ? {
         to: `/settings/collections/${slug}`,
-        note: `content/${collection.slug}/ · ${fields} ${fields === 1 ? 'field' : 'fields'}`
+        note: `content/${collection.slug}/ · ${tn('content.collections.fields', fields)}`
       }
     : {
         to: `/content/${slug}`,

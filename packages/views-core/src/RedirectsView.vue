@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useText } from '@venda/admin';
 import {
   matchRedirect,
   Redirect,
@@ -20,6 +21,7 @@ interface Row {
   status: Status;
 }
 
+const { t, or } = useText();
 const rows = ref<Row[]>([]);
 const probe = shallowRef('');
 
@@ -33,12 +35,12 @@ const { admin, save, document, conflict, saved, load, submit } = useSiteFile(
   }
 );
 
-const STATUS_ITEMS = [
-  { label: '301 Moved for good', value: 301 },
-  { label: '302 Moved for now', value: 302 },
-  { label: '307 Moved for now, same method', value: 307 },
-  { label: '308 Moved for good, same method', value: 308 }
-];
+const STATUS_ITEMS = computed(() =>
+  REDIRECT_STATUSES.map(value => ({
+    label: t(`settings.redirects.status-${value}`),
+    value
+  }))
+);
 
 const statusOf = (value: string | number) =>
   REDIRECT_STATUSES.find(each => each === Number(value)) ?? 301;
@@ -61,7 +63,12 @@ const sent = computed(() => {
 
   if (!path) return '';
 
-  return found ? `${found.status} to ${found.to}` : 'Not redirected';
+  return found
+    ? t('settings.redirects.sent', {
+        status: String(found.status),
+        to: found.to
+      })
+    : t('settings.redirects.not-sent');
 });
 
 const write = () =>
@@ -76,7 +83,7 @@ const write = () =>
 
 <template>
   <SiteFileScreen
-    title="Redirects"
+    :title="or('pages.site.redirects.title', 'Redirects')"
     :document="document.data.value"
     :busy="document.busy.value"
     :error="document.error.value"
@@ -89,7 +96,7 @@ const write = () =>
   >
     <form class="grid max-w-4xl gap-2" @submit.prevent="write">
       <p v-if="rows.length === 0" class="text-sm text-muted">
-        No redirects yet.
+        {{ t('settings.redirects.empty') }}
       </p>
 
       <div
@@ -99,8 +106,8 @@ const write = () =>
       >
         <UInput
           v-model="row.from"
-          placeholder="/old-path or /blog/*"
-          aria-label="From"
+          :placeholder="t('settings.redirects.from-placeholder')"
+          :aria-label="t('settings.redirects.from')"
           class="min-w-0 flex-1 font-mono"
         />
 
@@ -108,15 +115,15 @@ const write = () =>
 
         <UInput
           v-model="row.to"
-          placeholder="/new-path or /journal/*"
-          aria-label="To"
+          :placeholder="t('settings.redirects.to-placeholder')"
+          :aria-label="t('settings.redirects.to')"
           class="min-w-0 flex-1 font-mono"
         />
 
         <USelect
           :model-value="row.status"
           :items="STATUS_ITEMS"
-          aria-label="Status"
+          :aria-label="t('settings.redirects.status')"
           class="w-56 shrink-0"
           @update:model-value="value => (row.status = statusOf(value))"
         />
@@ -125,13 +132,17 @@ const write = () =>
           icon="i-lucide-x"
           color="neutral"
           variant="ghost"
-          :aria-label="`Remove the redirect from ${row.from || 'here'}`"
+          :aria-label="
+            t('settings.redirects.remove', {
+              from: row.from || t('settings.redirects.here')
+            })
+          "
           @click="rows.splice(index, 1)"
         />
       </div>
 
       <UButton
-        label="Add redirect"
+        :label="t('settings.redirects.add')"
         icon="i-lucide-plus"
         size="sm"
         color="neutral"
@@ -142,8 +153,8 @@ const write = () =>
 
       <UFormField
         class="mt-6"
-        label="Try a path"
-        help="Where the site would send it, with the redirects above."
+        :label="t('settings.redirects.probe')"
+        :help="t('settings.redirects.probe-help')"
       >
         <div class="flex items-center gap-3">
           <UInput

@@ -1,9 +1,15 @@
 <script setup lang="ts">
-import { useAdmin, useAdminAction, useAdminResource } from '@venda/admin';
+import {
+  useAdmin,
+  useAdminAction,
+  useAdminResource,
+  useText
+} from '@venda/admin';
 import { onMounted, ref } from 'vue';
 
 const props = defineProps<{ params: Record<string, string> }>();
 const admin = useAdmin();
+const { t } = useText();
 const invitation = useAdminResource(() =>
   admin.request(
     admin.api.invitations.preview({
@@ -47,15 +53,19 @@ async function accept() {
     <p class="brand-mark mb-8">venda<span>.</span></p>
 
     <h1 class="screen-title">
-      {{ joined ? 'You’re in' : 'Make yourself at home' }}
+      {{ joined ? t('accounts.join.joined-title') : t('accounts.join.title') }}
     </h1>
 
     <template v-if="joined">
       <p class="text-sm text-muted mt-3">
-        Your account is ready. Welcome to the team.
+        {{ t('accounts.join.ready') }}
       </p>
 
-      <UButton to="/content" label="Open content" class="mt-6" />
+      <UButton
+        to="/content"
+        :label="t('accounts.join.open-content')"
+        class="mt-6"
+      />
     </template>
 
     <template v-else>
@@ -67,12 +77,16 @@ async function accept() {
 
       <template v-if="invitation.data.value">
         <p class="text-sm text-muted mt-3 break-words">
-          You’re invited as {{ invitation.data.value.role }} with
-          {{ invitation.data.value.email }}.
+          {{
+            t('accounts.join.invited', {
+              role: t(`accounts.roles.${invitation.data.value.role}`),
+              email: invitation.data.value.email
+            })
+          }}
         </p>
 
         <form class="mt-8 space-y-5" @submit.prevent="accept">
-          <UFormField label="Your name" required>
+          <UFormField :label="t('accounts.join.your-name')" required>
             <UInput
               v-model="name"
               name="name"
@@ -84,8 +98,8 @@ async function accept() {
           </UFormField>
 
           <UFormField
-            label="Choose a password"
-            help="At least 10 characters."
+            :label="t('accounts.join.choose-password')"
+            :help="t('accounts.password-help')"
             required
           >
             <UInput
@@ -104,7 +118,12 @@ async function accept() {
             {{ error }}
           </p>
 
-          <UButton type="submit" label="Join the team" :loading="busy" block />
+          <UButton
+            type="submit"
+            :label="t('accounts.join.submit')"
+            :loading="busy"
+            block
+          />
         </form>
       </template>
     </template>

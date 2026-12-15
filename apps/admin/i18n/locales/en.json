@@ -1,0 +1,62 @@
+{
+  "shell": {
+    "openNavigation": "Open navigation",
+    "navigation": "Navigation",
+    "navigationDescription": "Your content and settings",
+    "mainNavigation": "Main navigation",
+    "mobileNavigation": "Mobile navigation",
+    "settings": "Settings",
+    "showSidebar": "Show sidebar",
+    "hideSidebar": "Hide sidebar",
+    "keepSidebar": "Keep sidebar open"
+  },
+  "signIn": {
+    "title": "Welcome back",
+    "lead": "Sign in to your content.",
+    "email": "Email",
+    "password": "Password",
+    "enterEmail": "Enter your email.",
+    "enterPassword": "Enter your password.",
+    "submit": "Sign in"
+  },
+  "feedback": {
+    "retry": "Try again",
+    "loading": "Loading…",
+    "empty": "Nothing here yet",
+    "unreachable": "Unable to connect."
+  },
+  "confirm": {
+    "cancel": "Cancel"
+  },
+  "secret": {
+    "copy": "Copy",
+    "copied": "Copied",
+    "unavailable": "Copy was unavailable. Select and copy the value below."
+  },
+  "screen": {
+    "notFound": "Not found",
+    "pageNotFound": "Page not found",
+    "noAccess": "You do not have access to this page",
+    "backToContent": "Back to content"
+  },
+  "settings": {
+    "title": "Settings",
+    "description": "How this site is set up: its files, its people and its keys.",
+    "emptyTitle": "Nothing to set up",
+    "emptyDescription": "Your role has no settings to change."
+  },
+  "account": {
+    "appearance": "Appearance",
+    "system": "System",
+    "light": "Light",
+    "dark": "Dark",
+    "language": "Language",
+    "signOut": "Sign out",
+    "roles": {
+      "administrator": "Administrator",
+      "editor": "Editor",
+      "author": "Author",
+      "contributor": "Contributor"
+    }
+  }
+}

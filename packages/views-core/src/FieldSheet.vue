@@ -1,14 +1,15 @@
 <script setup lang="ts">
+import { useText } from '@venda/admin';
 import { computed, shallowRef } from 'vue';
 import BlockTypes from './BlockTypes.vue';
 import FieldList from './FieldList.vue';
 import {
-  ITEM_TYPE_ITEMS,
+  itemTypeItems,
   keysProblem,
   newField,
   picked,
-  SUB_TYPE_ITEMS,
-  TYPE_ITEMS,
+  subTypeItems,
+  typeItems as allTypeItems,
   type FieldDraft,
   type FieldType
 } from './model';
@@ -19,7 +20,12 @@ import {
 const field = defineModel<FieldDraft>({ required: true });
 const props = defineProps<{ nested?: boolean }>();
 
-const typeItems = computed(() => (props.nested ? SUB_TYPE_ITEMS : TYPE_ITEMS));
+const { t } = useText();
+
+const typeItems = computed(() =>
+  props.nested ? subTypeItems(t) : allTypeItems(t)
+);
+const itemItems = computed(() => itemTypeItems(t));
 
 const set = (change: Partial<FieldDraft>) => {
   field.value = { ...field.value, ...change };
@@ -47,7 +53,7 @@ const chooseType = (value: string) => {
 };
 
 const chooseItem = (value: string) => {
-  const of = picked(ITEM_TYPE_ITEMS, value);
+  const of = picked(itemItems.value, value);
 
   if (of) set({ of, ...retyped(shown.value, of) });
 };
@@ -80,7 +86,7 @@ function keepSub() {
           index === at ? sub.value : each
         );
 
-  subProblem.value = keysProblem(fields) ?? '';
+  subProblem.value = keysProblem(fields, t) ?? '';
 
   if (subProblem.value) return;
 
@@ -92,11 +98,11 @@ function keepSub() {
 <template>
   <div class="grid gap-4">
     <UFormField
-      label="Key"
+      :label="t('settings.field.key')"
       :help="
         field.from !== null && field.from !== field.key
-          ? `Renamed from ${field.from}; entries are moved with it.`
-          : 'The name in each file. Starts with a lowercase letter.'
+          ? t('settings.field.key-renamed', { key: field.from })
+          : t('settings.field.key-help')
       "
     >
       <UInput
@@ -106,7 +112,7 @@ function keepSub() {
       />
     </UFormField>
 
-    <UFormField label="Type">
+    <UFormField :label="t('settings.field.type')">
       <USelect
         :model-value="field.type"
         :items="typeItems"
@@ -117,18 +123,21 @@ function keepSub() {
 
     <UFormField
       v-if="field.type === 'list'"
-      label="Each item"
-      help="A group makes each item a row of fields."
+      :label="t('settings.field.item')"
+      :help="t('settings.field.item-help')"
     >
       <USelect
         :model-value="field.of"
-        :items="ITEM_TYPE_ITEMS"
+        :items="itemItems"
         class="w-full"
         @update:model-value="value => chooseItem(String(value))"
       />
     </UFormField>
 
-    <UFormField label="Label" help="Shown above the input; the key if blank.">
+    <UFormField
+      :label="t('settings.field.label')"
+      :help="t('settings.field.label-help')"
+    >
       <UInput
         :model-value="field.label"
         class="w-full"
@@ -136,7 +145,10 @@ function keepSub() {
       />
     </UFormField>
 
-    <UFormField label="Help" help="A line under the input, like this one.">
+    <UFormField
+      :label="t('settings.field.help')"
+      :help="t('settings.field.help-help')"
+    >
       <UInput
         :model-value="field.help"
         class="w-full"
@@ -146,11 +158,11 @@ function keepSub() {
 
     <USwitch
       :model-value="field.required"
-      label="Required"
+      :label="t('settings.field.required')"
       @update:model-value="value => set({ required: value === true })"
     />
 
-    <UFormField v-if="shown === 'number'" label="Smallest">
+    <UFormField v-if="shown === 'number'" :label="t('settings.field.min')">
       <UInput
         :model-value="field.min"
         inputmode="decimal"
@@ -161,7 +173,11 @@ function keepSub() {
 
     <UFormField
       v-if="limited"
-      :label="shown === 'number' ? 'Largest' : 'Most characters'"
+      :label="
+        shown === 'number'
+          ? t('settings.field.max')
+          : t('settings.field.max-length')
+      "
     >
       <UInput
         :model-value="field.max"
@@ -173,8 +189,8 @@ function keepSub() {
 
     <UFormField
       v-if="shown === 'select' || shown === 'multiselect'"
-      label="Options"
-      help="One per line."
+      :label="t('settings.field.options')"
+      :help="t('settings.field.options-help')"
     >
       <UTextarea
         :model-value="field.options"
@@ -186,8 +202,8 @@ function keepSub() {
 
     <UFormField
       v-if="shown === 'relation'"
-      label="Collection"
-      help="The folder of the collection its entries come from."
+      :label="t('settings.field.collection')"
+      :help="t('settings.field.collection-help')"
     >
       <UInput
         :model-value="field.to"
@@ -199,8 +215,8 @@ function keepSub() {
     <USwitch
       v-if="shown === 'relation' && field.type !== 'list'"
       :model-value="field.many"
-      label="Several entries"
-      description="Keeps a list of entries instead of one."
+      :label="t('settings.field.many')"
+      :description="t('settings.field.many-help')"
       @update:model-value="value => set({ many: value === true })"
     />
 
@@ -212,10 +228,12 @@ function keepSub() {
 
     <div v-if="shown === 'group'" class="grid gap-2">
       <div class="flex items-center justify-between gap-2">
-        <p class="text-sm font-medium text-highlighted">Fields</p>
+        <p class="text-sm font-medium text-highlighted">
+          {{ t('settings.field.fields') }}
+        </p>
 
         <UButton
-          label="Add"
+          :label="t('settings.common.add')"
           icon="i-lucide-plus"
           size="sm"
           color="neutral"
@@ -235,7 +253,9 @@ function keepSub() {
   <UModal
     v-model:open="subOpen"
     :title="
-      subAt === undefined ? 'New field in the group' : 'Field in the group'
+      subAt === undefined
+        ? t('settings.field.sub-new')
+        : t('settings.field.sub-edit')
     "
   >
     <template #body>
@@ -246,13 +266,13 @@ function keepSub() {
 
         <div class="flex justify-end gap-2">
           <UButton
-            label="Cancel"
+            :label="t('settings.common.cancel')"
             color="neutral"
             variant="ghost"
             @click="subOpen = false"
           />
 
-          <UButton type="submit" label="Done" />
+          <UButton type="submit" :label="t('settings.common.done')" />
         </div>
       </form>
     </template>

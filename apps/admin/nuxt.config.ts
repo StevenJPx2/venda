@@ -40,7 +40,7 @@ function packageIcons(): string[] {
 export default defineNuxtConfig({
   compatibilityDate: '2026-09-22',
   devtools: { enabled: true },
-  modules: ['@nuxt/ui', '@nuxt/eslint'],
+  modules: ['@nuxt/ui', '@nuxt/eslint', '@nuxtjs/i18n'],
   css: ['~/assets/main.css'],
   ssr: false,
   buildDir: process.env.VENDA_ADMIN_BUILD_DIR ?? '.nuxt',
@@ -93,6 +93,22 @@ export default defineNuxtConfig({
         'error',
         'neutral'
       ]
+    }
+  },
+  // The admin's own words, in the reader's language: the browser's on the first
+  // visit, then the one picked in the account menu, kept in a cookie. Plugins'
+  // words join at startup (app/utils/text.ts).
+  i18n: {
+    locales: [
+      { code: 'en', language: 'en', name: 'English', file: 'en.json' },
+      { code: 'fr', language: 'fr', name: 'Français', file: 'fr.json' }
+    ],
+    defaultLocale: 'en',
+    strategy: 'no_prefix',
+    detectBrowserLanguage: {
+      useCookie: true,
+      cookieKey: 'venda_admin_language',
+      fallbackLocale: 'en'
     }
   },
   typescript: { strict: true, typeCheck: true }

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useText } from '@venda/admin';
 import type { CollectionSummary, IndexedEntry } from '@venda/contract';
 import { computed } from 'vue';
 import { entryLink } from '../entries';
@@ -9,26 +10,29 @@ import { cellText } from '../text';
 // Records, terms and sections: a table whose columns are the collection's leading fields; the
 // first cell names the entry and opens it.
 const props = defineProps<{ collection: CollectionSummary }>();
-const table = computed(() => tableColumns(props.collection));
+const { t } = useText();
+const table = computed(() => tableColumns(props.collection, t));
 
 const NEW_LABEL = new Map([
-  ['taxonomy', 'New term'],
-  ['sections', 'New section']
+  ['taxonomy', 'content.table.new-term'],
+  ['sections', 'content.table.new-section']
 ]);
 
 const rowsOf = (items: ReadonlyArray<IndexedEntry>) =>
   items.map(entry => ({
     ...entryLink(entry, props.collection),
-    cells: table.value.columns.map(column => cellText(entry.data[column.key]))
+    cells: table.value.columns.map(column =>
+      cellText(entry.data[column.key], t)
+    )
   }));
 </script>
 
 <template>
   <EntryBrowser
     :collection="collection"
-    empty-title="No records found"
-    empty-description="Try another search, or add a record."
-    :new-label="NEW_LABEL.get(collection.kind) ?? 'New record'"
+    :empty-title="t('content.table.empty-title')"
+    :empty-description="t('content.table.empty-description')"
+    :new-label="t(NEW_LABEL.get(collection.kind) ?? 'content.table.new-record')"
   >
     <template #default="{ items, busy }">
       <div class="table-surface" :aria-busy="busy">

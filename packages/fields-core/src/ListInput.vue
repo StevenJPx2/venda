@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useFieldInputs, type FieldValue } from '@venda/admin';
+import { useFieldInputs, useText, type FieldValue } from '@venda/admin';
 import { computed, shallowRef, watch } from 'vue';
 import { itemsOf, type FieldProps } from './values';
 
@@ -11,6 +11,8 @@ const emit = defineEmits<{
   'update:modelValue': [value: FieldValue[] | null];
 }>();
 const inputFor = useFieldInputs();
+const { t } = useText();
+const numbered = (index: number) => ({ number: String(index + 1) });
 const input = computed(() =>
   props.field.items ? inputFor(props.field.items.type) : undefined
 );
@@ -57,7 +59,7 @@ const remove = (index: number) =>
 <template>
   <div class="grid gap-2">
     <p v-if="!input" class="text-sm text-muted">
-      No input is installed for {{ field.items?.type }} items.
+      {{ t('fields.list.no-input', { type: field.items?.type ?? '' }) }}
     </p>
 
     <template v-else>
@@ -82,7 +84,7 @@ const remove = (index: number) =>
             icon="i-lucide-arrow-up"
             color="neutral"
             variant="ghost"
-            :aria-label="`Move item ${index + 1} up`"
+            :aria-label="t('fields.list.move-up', numbered(index))"
             :disabled="index === 0"
             @click="move(index, index - 1)"
           />
@@ -91,7 +93,7 @@ const remove = (index: number) =>
             icon="i-lucide-arrow-down"
             color="neutral"
             variant="ghost"
-            :aria-label="`Move item ${index + 1} down`"
+            :aria-label="t('fields.list.move-down', numbered(index))"
             :disabled="index === rows.length - 1"
             @click="move(index, index + 1)"
           />
@@ -100,7 +102,7 @@ const remove = (index: number) =>
             icon="i-lucide-x"
             color="neutral"
             variant="ghost"
-            :aria-label="`Remove item ${index + 1}`"
+            :aria-label="t('fields.list.remove', numbered(index))"
             @click="remove(index)"
           />
         </template>
@@ -108,7 +110,7 @@ const remove = (index: number) =>
 
       <UButton
         v-if="!readonly"
-        label="Add"
+        :label="t('fields.list.add')"
         icon="i-lucide-plus"
         size="sm"
         color="neutral"

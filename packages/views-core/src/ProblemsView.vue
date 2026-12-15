@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { useAdmin, useAdminResource } from '@venda/admin';
+import { useAdmin, useAdminResource, useText } from '@venda/admin';
 import { onMounted } from 'vue';
 
 const admin = useAdmin();
+const { t, or } = useText();
 
 const problems = useAdminResource(() =>
   admin.request(admin.api.adminContent.problems())
@@ -12,9 +13,11 @@ onMounted(problems.reload);
 </script>
 
 <template>
-  <AdminScreenHeader title="Content problems">
+  <AdminScreenHeader
+    :title="or('pages.content.problems.title', 'Content problems')"
+  >
     <UButton
-      label="Refresh"
+      :label="t('settings.problems.refresh')"
       icon="i-lucide-refresh-cw"
       color="neutral"
       variant="ghost"
@@ -27,8 +30,8 @@ onMounted(problems.reload);
     :busy="problems.busy.value"
     :error="problems.error.value"
     :empty="problems.data.value?.length === 0"
-    title="All files look good"
-    description="Every content file fits its collection model."
+    :title="t('settings.problems.empty')"
+    :description="t('settings.problems.empty-help')"
     @retry="problems.reload"
   />
 
@@ -41,7 +44,10 @@ onMounted(problems.reload);
       <p class="text-sm font-medium break-all">
         {{ problem.path
         }}<span v-if="problem.line" class="text-muted">
-          · line {{ problem.line }}</span
+          ·
+          {{
+            t('settings.problems.line', { line: String(problem.line) })
+          }}</span
         >
       </p>
 

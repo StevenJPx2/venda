@@ -1,5 +1,10 @@
 <script setup lang="ts">
-import { useFieldInputs, type EntryEdit, type FieldValue } from '@venda/admin';
+import {
+  useFieldInputs,
+  useText,
+  type EntryEdit,
+  type FieldValue
+} from '@venda/admin';
 import type { CollectionField, CollectionSummary } from '@venda/contract';
 import { FieldList, PanelList } from '@venda/editor-kit';
 import { computed } from 'vue';
@@ -14,11 +19,12 @@ const props = defineProps<{
 }>();
 
 const inputFor = useFieldInputs();
+const { t } = useText();
 
 const publishDate = {
   key: 'publishedAt',
   type: 'datetime',
-  label: 'Publish date',
+  label: t('writer.details.publish-date'),
   help: null,
   required: false,
   options: null,
@@ -69,7 +75,7 @@ const setPublishedAt = (value: FieldValue | null) =>
       />
 
       <p v-else class="text-sm text-muted">
-        No input is installed for datetime fields.
+        {{ t('writer.details.no-input') }}
       </p>
     </UFormField>
 

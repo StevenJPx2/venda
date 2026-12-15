@@ -1,4 +1,5 @@
 // The one status line beside an entry's way back (docs/redesign.md).
+import type { AdminText } from '@venda/admin';
 import type { IndexedEntry, WorkingCopy } from '@venda/contract';
 import { stateLabel } from './text';
 
@@ -14,8 +15,10 @@ export interface EditState {
   readonly state: IndexedEntry['state'] | undefined;
 }
 
-const fileState = (state: EditState['state']) =>
-  stateLabel(state ?? 'published');
+type Translate = AdminText['t'];
+
+const fileState = (state: EditState['state'], t: Translate) =>
+  stateLabel(state ?? 'published', t);
 
 interface Flags {
   readonly forbidden: boolean;
@@ -50,24 +53,29 @@ export const isReadonly = (loaded: boolean, flags: Flags) =>
 
 // Checked in order: the first that holds is what the person needs to know.
 const RULES: ReadonlyArray<
-  [(edit: EditState) => boolean, (edit: EditState) => string]
+  [(edit: EditState) => boolean, (edit: EditState, t: Translate) => string]
 > = [
-  [edit => edit.forbidden, edit => `${fileState(edit.state)} · read-only`],
+  [
+    edit => edit.forbidden,
+    (edit, t) =>
+      t('content.status.read-only', { state: fileState(edit.state, t) })
+  ],
   [edit => !edit.loaded, () => ''],
-  [edit => edit.elsewhere, () => 'Edited elsewhere'],
-  [edit => edit.saving, () => 'Saving…'],
-  [edit => edit.changedOutside, () => 'Changed outside Venda'],
+  [edit => edit.elsewhere, (_edit, t) => t('content.status.elsewhere')],
+  [edit => edit.saving, (_edit, t) => t('content.status.saving')],
+  [
+    edit => edit.changedOutside,
+    (_edit, t) => t('content.status.changed-outside')
+  ],
   [
     edit => edit.dirty,
-    edit =>
-      edit.canPublish
-        ? 'Saved · not published'
-        : 'Saved · waiting for an editor'
+    (edit, t) =>
+      t(edit.canPublish ? 'content.status.saved' : 'content.status.waiting')
   ]
 ];
 
-export function editStatus(edit: EditState): string {
+export function editStatus(edit: EditState, t: Translate): string {
   const rule = RULES.find(([holds]) => holds(edit));
 
-  return rule ? rule[1](edit) : fileState(edit.state);
+  return rule ? rule[1](edit, t) : fileState(edit.state, t);
 }

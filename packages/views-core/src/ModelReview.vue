@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useText } from '@venda/admin';
 import type { ModelChange } from '@venda/contract';
 
 // What saving a model does, from its preview, and the entries that keep it
@@ -13,13 +14,15 @@ defineProps<{
 const open = defineModel<boolean>('open', { default: false });
 
 defineEmits<{ confirm: [] }>();
+
+const { t } = useText();
 </script>
 
 <template>
   <UModal
     v-model:open="open"
-    title="Save the model?"
-    description="This is what saving does to the collection."
+    :title="t('settings.review.title')"
+    :description="t('settings.review.description')"
     :dismissible="!busy"
   >
     <template #body>
@@ -30,7 +33,7 @@ defineEmits<{ confirm: [] }>();
 
         <div v-if="change?.refused.length" class="grid gap-2">
           <p class="text-sm font-medium text-error">
-            These entries do not fit the new model, so it cannot be saved:
+            {{ t('settings.review.refused') }}
           </p>
 
           <ul class="grid gap-1 text-sm">
@@ -48,7 +51,7 @@ defineEmits<{ confirm: [] }>();
 
         <div class="flex justify-end gap-2">
           <UButton
-            label="Cancel"
+            :label="t('settings.common.cancel')"
             color="neutral"
             variant="ghost"
             :disabled="busy"
@@ -56,7 +59,7 @@ defineEmits<{ confirm: [] }>();
           />
 
           <UButton
-            label="Save"
+            :label="t('settings.common.save')"
             :loading="busy"
             :disabled="Boolean(change?.refused.length)"
             @click="$emit('confirm')"

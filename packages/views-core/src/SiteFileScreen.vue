@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useText } from '@venda/admin';
 import type { SiteDocument } from '@venda/contract';
 
 // The frame of a screen that edits site.ts: its header with Save, loading and
@@ -15,14 +16,18 @@ defineProps<{
 }>();
 
 defineEmits<{ save: []; reload: [] }>();
+
+const { t } = useText();
 </script>
 
 <template>
   <AdminScreenHeader :title="title">
-    <span v-if="saved" class="text-xs text-muted" role="status">Saved</span>
+    <span v-if="saved" class="text-xs text-muted" role="status">
+      {{ t('settings.common.saved') }}
+    </span>
 
     <UButton
-      label="Save"
+      :label="t('settings.common.save')"
       :loading="saving"
       :disabled="!document"
       @click="$emit('save')"
@@ -42,9 +47,14 @@ defineEmits<{ save: []; reload: [] }>();
     color="warning"
     variant="subtle"
     icon="i-lucide-git-compare"
-    title="site.ts changed elsewhere"
-    description="Someone changed the file since you opened this page, so nothing was saved. Load their version, then make your change again."
-    :actions="[{ label: 'Load their version', onClick: () => $emit('reload') }]"
+    :title="t('settings.site-file.conflict')"
+    :description="t('settings.site-file.conflict-help')"
+    :actions="[
+      {
+        label: t('settings.site-file.conflict-load'),
+        onClick: () => $emit('reload')
+      }
+    ]"
   />
 
   <p v-else-if="saveError" role="alert" class="mb-6 text-sm text-error">

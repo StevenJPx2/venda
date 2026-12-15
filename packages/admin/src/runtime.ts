@@ -5,6 +5,7 @@ import { HttpApiClient } from 'effect/http-api';
 import { inject, ref, type InjectionKey, type Ref } from 'vue';
 import type { AdminRegistry } from './plugin';
 import { navigationChecks } from './navigation';
+import { useText, type AdminText } from './text';
 
 const MESSAGES = new Map([
   ['InvalidCredentials', 'The email or password is incorrect.'],
@@ -55,7 +56,9 @@ const OWN_MESSAGE = new Set(['InvalidContent']);
 export class AdminRequestError extends Error {
   constructor(
     readonly tag: string,
-    message: string
+    message: string,
+    /** The server's own words about this failure, which no translation replaces. */
+    readonly explained = false
   ) {
     super(message);
   }
@@ -85,7 +88,8 @@ export async function request<A, E>(effect: Effect.Effect<A, E>): Promise<A> {
     tag,
     reason ??
       MESSAGES.get(tag) ??
-      'The request could not be completed. Check your connection and try again.'
+      'The request could not be completed. Check your connection and try again.',
+    reason !== undefined
   );
 }
 
@@ -176,13 +180,20 @@ export function useAdminRegistry(): AdminRegistry {
   return registry;
 }
 
-const failure = (cause: unknown) =>
-  cause instanceof Error
+// A failure in the admin's language: `errors.<tag>` for the API's errors, as
+// the host translates them, unless the server explained it in its own words.
+const failureIn = (text: AdminText) => (cause: unknown) => {
+  if (cause instanceof AdminRequestError && !cause.explained)
+    return text.or(`errors.${cause.tag}`, cause.message);
+
+  return cause instanceof Error
     ? cause.message
-    : 'The request failed. Please try again.';
+    : text.or('errors.failed', 'The request failed. Please try again.');
+};
 
 /** A user-triggered mutation: one at a time, a visible error, always settled. */
 export function useAdminAction() {
+  const failure = failureIn(useText());
   const busy = ref(false);
   const error = ref('');
 
@@ -209,6 +220,7 @@ export function useAdminAction() {
  * The latest reload wins: a new query starts at once, and an older answer arriving late is dropped.
  */
 export function useAdminResource<A>(read: () => Promise<A>) {
+  const failure = failureIn(useText());
   const data: Ref<A | undefined> = ref();
   const busy = ref(false);
   const error = ref('');

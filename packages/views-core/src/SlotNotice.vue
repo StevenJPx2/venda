@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useText } from '@venda/admin';
 import { computed } from 'vue';
 import type { Shown } from './slots';
 
@@ -9,17 +10,20 @@ const props = defineProps<{
   kind: string;
 }>();
 
+const { t } = useText();
+
 const message = computed(() => {
   const { missing, label, component } = props.shown;
+  const key = `content.slots.${props.part}`;
 
   if (missing)
     return label
-      ? `This collection asks for the ${props.part} “${missing}”, which is not installed, so ${label} shows it instead.`
-      : `This collection asks for the ${props.part} “${missing}”, which is not installed.`;
+      ? t(`${key}-replaced`, { missing, label })
+      : t(`${key}-missing`, { missing });
 
   return component
     ? ''
-    : `No ${props.part} is installed for ${props.kind} collections.`;
+    : t(`${key}-none`, { kind: t(`content.kinds.${props.kind}`) });
 });
 </script>
 

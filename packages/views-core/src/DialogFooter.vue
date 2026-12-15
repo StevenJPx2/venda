@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useText } from '@venda/admin';
+
 // A dialog form's last lines: its error, Cancel, and the submit button.
 defineProps<{
   label: string;
@@ -8,6 +10,8 @@ defineProps<{
 }>();
 
 defineEmits<{ cancel: [] }>();
+
+const { t } = useText();
 </script>
 
 <template>
@@ -17,7 +21,7 @@ defineEmits<{ cancel: [] }>();
 
   <div class="flex justify-end gap-2">
     <UButton
-      label="Cancel"
+      :label="t('content.cancel')"
       color="neutral"
       variant="ghost"
       :disabled="busy"

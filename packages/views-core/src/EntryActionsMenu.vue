@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useText } from '@venda/admin';
 import { computed, shallowRef, watch } from 'vue';
 import {
   entryActions,
@@ -19,6 +20,7 @@ const props = defineProps<
   }
 >();
 const emit = defineEmits<{ discard: []; unpublish: []; trash: [] }>();
+const { t } = useText();
 const confirming = shallowRef<EntryAction | null>(null);
 const open = computed({
   get: () => confirming.value !== null,
@@ -28,32 +30,38 @@ const open = computed({
 });
 const definitions = computed(() => ({
   discard: {
-    label: 'Discard',
+    label: t('content.actions.discard'),
     icon: 'i-lucide-undo-2',
-    title: props.isNew ? 'Discard this entry?' : 'Discard your changes?',
-    description: props.isNew
-      ? 'This entry has never been published, so it is removed.'
-      : 'Your working copy returns to the file. This cannot be undone.'
+    title: t(
+      props.isNew
+        ? 'content.actions.discard-new-title'
+        : 'content.actions.discard-title'
+    ),
+    description: t(
+      props.isNew
+        ? 'content.actions.discard-new-description'
+        : 'content.actions.discard-description'
+    )
   },
   unpublish: {
-    label: 'Unpublish',
+    label: t('content.actions.unpublish'),
     icon: 'i-lucide-eye-off',
-    title: 'Unpublish this entry?',
-    description:
-      'It disappears from the public API. Your saved edits stay here.'
+    title: t('content.actions.unpublish-title'),
+    description: t('content.actions.unpublish-description')
   },
   trash: {
-    label: 'Move to trash',
+    label: t('content.actions.trash'),
     icon: 'i-lucide-trash-2',
-    title: 'Move this entry to trash?',
-    description:
-      'Its file is removed from the site. Saved edits and ownership are kept. You can restore it as a draft.'
+    title: t('content.actions.trash-title'),
+    description: t('content.actions.trash-description')
   }
 }));
 const items = computed(() => [
   ...entryActions(props).map(kind => ({
     label:
-      kind === 'discard' ? 'Discard changes' : definitions.value[kind].label,
+      kind === 'discard'
+        ? t('content.actions.discard-changes')
+        : definitions.value[kind].label,
     icon: definitions.value[kind].icon,
     onSelect: () => {
       confirming.value = kind;
@@ -88,7 +96,7 @@ watch(
       icon="i-lucide-ellipsis"
       color="neutral"
       variant="ghost"
-      aria-label="More actions"
+      :aria-label="t('content.actions.more')"
       :disabled="busy"
     />
   </UDropdownMenu>

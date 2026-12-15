@@ -1,9 +1,16 @@
 <script setup lang="ts">
-import { useAdmin, useAdminAction, useAdminResource } from '@venda/admin';
+import {
+  useAdmin,
+  useAdminAction,
+  useAdminResource,
+  useText
+} from '@venda/admin';
 import type { Invitation, Role } from '@venda/contract';
-import { onMounted, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
+import FormFooter from './FormFooter.vue';
 
 const admin = useAdmin();
+const { t, locale } = useText();
 const invitations = useAdminResource(() =>
   admin.request(admin.api.invitations.list())
 );
@@ -17,6 +24,12 @@ const link = ref('');
 
 const selected = ref<Invitation | null>(null);
 const confirm = ref(false);
+
+const roles = computed(() =>
+  (['administrator', 'editor', 'author', 'contributor'] as const).map(
+    value => ({ label: t(`accounts.roles.${value}`), value })
+  )
+);
 
 onMounted(invitations.reload);
 
@@ -52,9 +65,9 @@ async function remove() {
 </script>
 
 <template>
-  <AdminScreenHeader title="Invitations">
+  <AdminScreenHeader :title="t('accounts.invitations.title')">
     <UButton
-      label="Invite someone"
+      :label="t('accounts.invite-someone')"
       icon="i-lucide-plus"
       @click="
         create.error.value = '';
@@ -66,16 +79,16 @@ async function remove() {
   <AdminSecret
     v-if="link"
     :value="link"
-    title="Invitation ready"
-    description="Copy this private link and send it to the person you invited. It will not be shown again after you leave this page."
+    :title="t('accounts.invitations.ready-title')"
+    :description="t('accounts.invitations.ready-description')"
   />
 
   <AdminFeedback
     :busy="invitations.busy.value"
     :error="invitations.error.value"
     :empty="invitations.data.value?.length === 0"
-    title="No open invitations"
-    description="Everyone invited has joined, or their link has expired."
+    :title="t('accounts.invitations.empty-title')"
+    :description="t('accounts.invitations.empty-description')"
     @retry="invitations.reload"
   />
 
@@ -89,16 +102,22 @@ async function remove() {
         <p class="font-medium break-all">{{ invitation.email }}</p>
 
         <p class="mt-1 text-xs text-muted tabular-nums">
-          Expires {{ new Date(invitation.expiresAt).toLocaleDateString() }}
+          {{
+            t('accounts.invitations.expires', {
+              date: new Date(invitation.expiresAt).toLocaleDateString(locale())
+            })
+          }}
         </p>
       </div>
 
-      <span class="text-xs text-muted capitalize">{{ invitation.role }}</span>
+      <span class="text-xs text-muted capitalize">{{
+        t(`accounts.roles.${invitation.role}`)
+      }}</span>
 
       <UDropdownMenu
         :items="[
           {
-            label: 'Revoke invitation',
+            label: t('accounts.invitations.revoke'),
             color: 'error',
             onSelect: () => {
               selected = invitation;
@@ -110,7 +129,7 @@ async function remove() {
       >
         <UButton
           icon="i-lucide-ellipsis"
-          :aria-label="`Actions for ${invitation.email}`"
+          :aria-label="t('accounts.actions-for', { name: invitation.email })"
           color="neutral"
           variant="ghost"
         />
@@ -120,13 +139,13 @@ async function remove() {
 
   <UModal
     v-model:open="open"
-    title="Invite someone"
-    description="They will choose their own password when they open the link."
+    :title="t('accounts.invite-someone')"
+    :description="t('accounts.invitations.invite-description')"
     :dismissible="!create.busy.value"
   >
     <template #body>
       <form id="invite-person" class="space-y-5" @submit.prevent="invite">
-        <UFormField label="Email" required>
+        <UFormField :label="t('accounts.email')" required>
           <UInput
             v-model="email"
             type="email"
@@ -137,18 +156,17 @@ async function remove() {
           />
         </UFormField>
 
-        <UFormField label="Role">
+        <UFormField :label="t('accounts.role')">
           <USelect
             v-model="role"
-            aria-label="Role"
-            :items="['administrator', 'editor', 'author', 'contributor']"
+            :aria-label="t('accounts.role')"
+            :items="roles"
             class="w-full"
           />
         </UFormField>
 
         <p class="text-xs text-muted">
-          Administrators manage people and settings. Editors publish anyone's
-          content. Authors publish their own; contributors write drafts.
+          {{ t('accounts.invitations.roles-help') }}
         </p>
 
         <p v-if="create.error.value" role="alert" class="text-sm text-error">
@@ -158,28 +176,24 @@ async function remove() {
     </template>
 
     <template #footer>
-      <UButton
-        label="Cancel"
-        color="neutral"
-        variant="ghost"
-        :disabled="create.busy.value"
-        @click="open = false"
-      />
-
-      <UButton
-        label="Create invitation"
-        type="submit"
+      <FormFooter
+        :label="t('accounts.invitations.create')"
         form="invite-person"
-        :loading="create.busy.value"
+        :busy="create.busy.value"
+        @cancel="open = false"
       />
     </template>
   </UModal>
 
   <AdminConfirm
     v-model:open="confirm"
-    title="Revoke invitation?"
-    :description="`The link sent to ${selected?.email ?? 'this person'} will stop working.`"
-    label="Revoke invitation"
+    :title="t('accounts.invitations.revoke-title')"
+    :description="
+      t('accounts.invitations.revoke-description', {
+        email: selected?.email ?? t('accounts.invitations.this-person')
+      })
+    "
+    :label="t('accounts.invitations.revoke')"
     :busy="revoke.busy.value"
     :error="revoke.error.value"
     @confirm="remove"

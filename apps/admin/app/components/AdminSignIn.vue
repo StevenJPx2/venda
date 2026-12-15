@@ -2,6 +2,7 @@
 import { useAdmin, useAdminAction } from '@venda/admin';
 
 const admin = useAdmin();
+const { t } = useI18n();
 const { busy, error, perform } = useAdminAction();
 const email = ref('');
 const password = ref('');
@@ -12,10 +13,10 @@ const passwordInput = useTemplateRef('passwordInput');
 
 // Shown only after a sign-in attempt, and gone as soon as the field is filled.
 const emailError = computed(() =>
-  attempted.value && !email.value.trim() ? 'Enter your email.' : false
+  attempted.value && !email.value.trim() ? t('signIn.enterEmail') : false
 );
 const passwordError = computed(() =>
-  attempted.value && !password.value ? 'Enter your password.' : false
+  attempted.value && !password.value ? t('signIn.enterPassword') : false
 );
 
 // Read what the fields hold, not only v-model's copy: password managers and
@@ -54,8 +55,8 @@ async function signIn() {
   <main class="auth-screen">
     <div class="auth-form">
       <p class="brand-mark mb-8">venda<span>.</span></p>
-      <h1 class="screen-title">Welcome back</h1>
-      <p class="mt-2 text-sm text-muted">Sign in to your content.</p>
+      <h1 class="screen-title">{{ t('signIn.title') }}</h1>
+      <p class="mt-2 text-sm text-muted">{{ t('signIn.lead') }}</p>
 
       <form
         ref="form"
@@ -63,7 +64,12 @@ async function signIn() {
         novalidate
         @submit.prevent="signIn"
       >
-        <UFormField label="Email" name="email" required :error="emailError">
+        <UFormField
+          :label="t('signIn.email')"
+          name="email"
+          required
+          :error="emailError"
+        >
           <UInput
             ref="emailInput"
             v-model="email"
@@ -77,7 +83,7 @@ async function signIn() {
         </UFormField>
 
         <UFormField
-          label="Password"
+          :label="t('signIn.password')"
           name="password"
           required
           :error="passwordError"
@@ -94,7 +100,13 @@ async function signIn() {
         </UFormField>
 
         <p v-if="error" role="alert" class="text-sm text-error">{{ error }}</p>
-        <UButton type="submit" label="Sign in" :loading="busy" block />
+
+        <UButton
+          type="submit"
+          :label="t('signIn.submit')"
+          :loading="busy"
+          block
+        />
       </form>
     </div>
   </main>

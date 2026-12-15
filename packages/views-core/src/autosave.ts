@@ -1,7 +1,11 @@
 // A working copy's state in the browser, and the loop that saves it: after a
 // pause in typing, one save at a time, each from the revision the copy is at.
 // Another person's save stops autosave until the newer copy is loaded.
-import { AdminRequestError, type FieldValue } from '@venda/admin';
+import {
+  AdminRequestError,
+  type AdminText,
+  type FieldValue
+} from '@venda/admin';
 import type { WorkingCopy } from '@venda/contract';
 import { ref, shallowRef } from 'vue';
 
@@ -42,12 +46,15 @@ export function copyState() {
 export const tagOf = (cause: unknown) =>
   cause instanceof AdminRequestError ? cause.tag : undefined;
 
-const failure = (cause: unknown) =>
-  cause instanceof Error ? cause.message : 'The entry could not be saved.';
+type Translate = AdminText['t'];
+
+const failure = (cause: unknown, t: Translate) =>
+  cause instanceof Error ? cause.message : t('content.save.failed');
 
 export function autosave(
   state: CopyState,
-  request: (payload: SavePayload) => Promise<WorkingCopy>
+  request: (payload: SavePayload) => Promise<WorkingCopy>,
+  t: Translate
 ) {
   const { copy, pending, saving, error, elsewhere } = state;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -66,7 +73,7 @@ export function autosave(
     } catch (cause) {
       pending.value = true;
       elsewhere.value = tagOf(cause) === 'EditedElsewhere';
-      error.value = elsewhere.value ? '' : failure(cause);
+      error.value = elsewhere.value ? '' : failure(cause, t);
     }
   }
 
@@ -104,7 +111,7 @@ export function autosave(
   async function settle() {
     clearTimeout(timer);
 
-    await bounded(inFlight);
+    await bounded(inFlight, t);
     // The completed save may have scheduled another edit before we resumed.
     clearTimeout(timer);
   }
@@ -114,9 +121,9 @@ export function autosave(
 
     try {
       await settle();
-      await drain(state, save);
+      await drain(state, save, t);
     } catch (cause) {
-      error.value = elsewhere.value ? '' : failure(cause);
+      error.value = elsewhere.value ? '' : failure(cause, t);
 
       throw cause;
     } finally {
@@ -133,28 +140,28 @@ export function autosave(
 }
 
 /** Saves until nothing is pending, a bounded number of times, or says why not. */
-async function drain(state: CopyState, save: () => Promise<void>) {
+async function drain(
+  state: CopyState,
+  save: () => Promise<void>,
+  t: Translate
+) {
   const { pending, error, elsewhere } = state;
 
   for (let attempt = 0; pending.value && attempt < FLUSH_SAVES; attempt++) {
-    await bounded(save());
+    await bounded(save(), t);
 
     if (error.value || elsewhere.value) break;
   }
 
-  if (pending.value)
-    throw new Error(error.value || 'Your latest edits have not been saved.');
+  if (pending.value) throw new Error(error.value || t('content.save.unsaved'));
 }
 
 /** A timed-out save may finish later, but cannot authorize Publish or navigation. */
-async function bounded(work: Promise<void>) {
+async function bounded(work: Promise<void>, t: Translate) {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timeout = new Promise<never>((_resolve, reject) => {
     timer = setTimeout(
-      () =>
-        reject(
-          new Error('Saving took too long. Retry before leaving or publishing.')
-        ),
+      () => reject(new Error(t('content.save.slow'))),
       FLUSH_WAIT_MS
     );
   });

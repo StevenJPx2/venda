@@ -24,6 +24,7 @@ It is in early development.
   - create or revoke API tokens
 - Each slice has its own page of checks you can run.
 - Each screen is a plugin, loaded when you open it. Permissions are checked by the API, not the screen.
+- The admin is in English or French: the browser's language at first, then the one picked under Language in the account menu.
 
 While it runs:
 
@@ -207,6 +208,8 @@ Answers:
   - `panels`: sections of the editor's sidebar.
   - `blocks`: rich-text blocks, written in files as block tags like `<Callout tone="info">`.
 - Components load when first shown. Icons are named literally (`i-lucide-…`) so the build can bundle them.
+- Words a screen shows come from `useText()`: `t('my-plugin.save')` reads the plugin's `messages`, by locale (`{ en: {…}, fr: {…} }`), in the admin's language, English when it has none.
+  - Page titles, links and action labels stay English in the plugin. Their translations are messages keyed `pages.<id>.title`, `pages.<id>.label`, `pages.<id>.description` or `actions.<id>.label`.
 - The API is frozen. [venda-plugin-example](https://github.com/StevenJPx2/venda-plugin-example) uses each of the new slots and shows how a plugin outside this repository is installed.
 
 ## Configuration

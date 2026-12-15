@@ -1,9 +1,16 @@
 <script setup lang="ts">
-import { useAdmin, useAdminAction, useAdminResource } from '@venda/admin';
+import {
+  useAdmin,
+  useAdminAction,
+  useAdminResource,
+  useText
+} from '@venda/admin';
 import type { ApiToken } from '@venda/contract';
 import { onMounted, ref } from 'vue';
+import FormFooter from './FormFooter.vue';
 
 const admin = useAdmin();
+const { t, locale } = useText();
 const tokens = useAdminResource(() => admin.request(admin.api.tokens.list()));
 const create = useAdminAction();
 const revoke = useAdminAction();
@@ -45,9 +52,9 @@ async function remove() {
 </script>
 
 <template>
-  <AdminScreenHeader title="API tokens">
+  <AdminScreenHeader :title="t('accounts.tokens.title')">
     <UButton
-      label="Create token"
+      :label="t('accounts.tokens.create')"
       icon="i-lucide-plus"
       @click="
         create.error.value = '';
@@ -59,16 +66,16 @@ async function remove() {
   <AdminSecret
     v-if="secret"
     :value="secret"
-    title="Save your token"
-    description="This secret is shown once. Store it securely and send it as Authorization: Bearer <token>."
+    :title="t('accounts.tokens.save-title')"
+    :description="t('accounts.tokens.save-description')"
   />
 
   <AdminFeedback
     :busy="tokens.busy.value"
     :error="tokens.error.value"
     :empty="tokens.data.value?.length === 0"
-    title="No API tokens"
-    description="Create one when a script needs to act on your behalf."
+    :title="t('accounts.tokens.empty-title')"
+    :description="t('accounts.tokens.empty-description')"
     @retry="tokens.reload"
   />
 
@@ -80,8 +87,10 @@ async function remove() {
         <p class="mt-1 text-xs text-muted tabular-nums">
           {{
             token.lastUsedAt
-              ? `Last used ${new Date(token.lastUsedAt).toLocaleDateString()}`
-              : 'Not used yet'
+              ? t('accounts.tokens.last-used', {
+                  date: new Date(token.lastUsedAt).toLocaleDateString(locale())
+                })
+              : t('accounts.tokens.unused')
           }}
         </p>
       </div>
@@ -89,7 +98,7 @@ async function remove() {
       <UDropdownMenu
         :items="[
           {
-            label: 'Revoke token',
+            label: t('accounts.tokens.revoke'),
             color: 'error',
             onSelect: () => {
               selected = token;
@@ -101,7 +110,7 @@ async function remove() {
       >
         <UButton
           icon="i-lucide-ellipsis"
-          :aria-label="`Actions for ${token.name}`"
+          :aria-label="t('accounts.actions-for', { name: token.name })"
           color="neutral"
           variant="ghost"
         />
@@ -111,19 +120,19 @@ async function remove() {
 
   <UModal
     v-model:open="open"
-    title="Create API token"
-    description="Choose a name so you can recognise what uses it."
+    :title="t('accounts.tokens.create-title')"
+    :description="t('accounts.tokens.create-description')"
     :dismissible="!create.busy.value"
   >
     <template #body>
       <form id="create-token" class="space-y-5" @submit.prevent="make">
-        <UFormField label="Name" required>
+        <UFormField :label="t('accounts.name')" required>
           <UInput
             v-model="name"
             name="name"
             maxlength="120"
             required
-            placeholder="e.g. Deployment script"
+            :placeholder="t('accounts.tokens.name-placeholder')"
             class="w-full"
           />
         </UFormField>
@@ -135,28 +144,24 @@ async function remove() {
     </template>
 
     <template #footer>
-      <UButton
-        label="Cancel"
-        color="neutral"
-        variant="ghost"
-        :disabled="create.busy.value"
-        @click="open = false"
-      />
-
-      <UButton
-        label="Create token"
-        type="submit"
+      <FormFooter
+        :label="t('accounts.tokens.create')"
         form="create-token"
-        :loading="create.busy.value"
+        :busy="create.busy.value"
+        @cancel="open = false"
       />
     </template>
   </UModal>
 
   <AdminConfirm
     v-model:open="confirm"
-    title="Revoke API token?"
-    :description="`Scripts using ${selected?.name ?? 'this token'} will lose access immediately.`"
-    label="Revoke token"
+    :title="t('accounts.tokens.revoke-title')"
+    :description="
+      t('accounts.tokens.revoke-description', {
+        name: selected?.name ?? t('accounts.tokens.this-token')
+      })
+    "
+    :label="t('accounts.tokens.revoke')"
     :busy="revoke.busy.value"
     :error="revoke.error.value"
     @confirm="remove"

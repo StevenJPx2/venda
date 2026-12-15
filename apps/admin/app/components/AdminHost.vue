@@ -2,10 +2,12 @@
 import {
   AdminRegistryKey,
   AdminRuntimeKey,
+  AdminTextKey,
   createAdminRuntime,
   resolvePage
 } from '@venda/admin';
 import { registry } from '~/utils/plugins';
+import { adminText } from '~/utils/text';
 import { provide } from 'vue';
 
 const router = useRouter();
@@ -20,6 +22,9 @@ const removeGuard = router.beforeEach(
 onBeforeUnmount(removeGuard);
 provide(AdminRuntimeKey, admin);
 provide(AdminRegistryKey, registry);
+const text = adminText(registry.messages);
+
+provide(AdminTextKey, text);
 const route = useRoute();
 const ready = ref(false);
 const error = ref('');
@@ -34,7 +39,8 @@ async function identify() {
     await Promise.all([admin.refreshIdentity(), admin.refreshSite()]);
     ready.value = true;
   } catch (cause) {
-    error.value = cause instanceof Error ? cause.message : 'Unable to connect.';
+    error.value =
+      cause instanceof Error ? cause.message : text.t('feedback.unreachable');
   }
 }
 

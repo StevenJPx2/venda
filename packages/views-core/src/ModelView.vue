@@ -1,5 +1,10 @@
 <script setup lang="ts">
-import { useAdmin, useAdminAction, useAdminResource } from '@venda/admin';
+import {
+  useAdmin,
+  useAdminAction,
+  useAdminResource,
+  useText
+} from '@venda/admin';
 import type { ModelChange, ModelDocument } from '@venda/contract';
 import { computed, onMounted, shallowRef } from 'vue';
 import { tagOf } from './autosave';
@@ -25,6 +30,8 @@ const props = defineProps<{ params: Record<string, string> }>();
 const collection = props.params.collection ?? '';
 const admin = useAdmin();
 const action = useAdminAction();
+const text = useText();
+const { t, or } = text;
 const document = useAdminResource(() =>
   admin.request(admin.api.models.get({ params: { collection } }))
 );
@@ -90,7 +97,8 @@ const send = (preview: boolean) => {
   const model = document.data.value;
   const current = draft.value;
 
-  if (!model || !current) return Promise.reject(new Error('Nothing loaded.'));
+  if (!model || !current)
+    return Promise.reject(new Error(t('settings.model.nothing-loaded')));
 
   return admin
     .request(
@@ -115,7 +123,7 @@ const review = () =>
   action.perform(async () => {
     done.value = false;
 
-    const problem = draft.value && draftProblem(draft.value);
+    const problem = draft.value && draftProblem(draft.value, t);
 
     if (problem) throw new Error(problem);
 
@@ -149,14 +157,25 @@ const remove = () =>
 
 const lines = computed(() =>
   change.value && document.data.value && draft.value
-    ? reviewLines(change.value, document.data.value, saved.value, draft.value)
+    ? reviewLines(
+        change.value,
+        document.data.value,
+        saved.value,
+        draft.value,
+        text
+      )
     : []
 );
 const counts = computed(() => {
   const model = document.data.value;
 
   return model
-    ? `content/${collection}/ · ${model.entries} entries, ${model.saved} with saved edits, ${model.trashed} in Trash`
+    ? t('settings.model.counts', {
+        folder: collection,
+        entries: String(model.entries),
+        saved: String(model.saved),
+        trashed: String(model.trashed)
+      })
     : undefined;
 });
 </script>
@@ -165,12 +184,17 @@ const counts = computed(() => {
   <AdminScreenHeader
     :title="draft?.name || collection"
     :description="counts"
-    :back="{ to: '/settings/collections', label: 'Collections' }"
+    :back="{
+      to: '/settings/collections',
+      label: or('pages.site.collections.title', 'Collections')
+    }"
   >
-    <span v-if="done" class="text-xs text-muted" role="status">Saved</span>
+    <span v-if="done" class="text-xs text-muted" role="status">
+      {{ t('settings.common.saved') }}
+    </span>
 
     <UButton
-      label="Delete"
+      :label="t('settings.common.delete')"
       color="neutral"
       variant="ghost"
       :disabled="!document.data.value"
@@ -178,7 +202,7 @@ const counts = computed(() => {
     />
 
     <UButton
-      label="Save"
+      :label="t('settings.common.save')"
       :loading="action.busy.value && !reviewOpen"
       :disabled="!draft"
       @click="review"
@@ -198,9 +222,9 @@ const counts = computed(() => {
     color="warning"
     variant="subtle"
     icon="i-lucide-git-compare"
-    title="This collection changed elsewhere"
-    description="Its model or entries changed since you opened this page, so nothing was saved. Load the current model, then make your change again."
-    :actions="[{ label: 'Load the current model', onClick: load }]"
+    :title="t('settings.model.conflict')"
+    :description="t('settings.model.conflict-help')"
+    :actions="[{ label: t('settings.model.conflict-load'), onClick: load }]"
   />
 
   <p
@@ -212,17 +236,19 @@ const counts = computed(() => {
   </p>
 
   <p v-if="unreadable" role="alert" class="mb-6 text-sm text-error">
-    config.ts cannot be edited here: {{ unreadable }}
+    {{ t('settings.model.unreadable', { problem: unreadable }) }}
   </p>
 
   <form v-if="draft" class="entry-form" @submit.prevent="review">
     <ModelSettings v-model="draft" />
 
     <div class="mt-6 flex items-center justify-between">
-      <h2 class="text-sm font-medium text-highlighted">Fields</h2>
+      <h2 class="text-sm font-medium text-highlighted">
+        {{ t('settings.model.fields') }}
+      </h2>
 
       <UButton
-        label="Add field"
+        :label="t('settings.model.add-field')"
         icon="i-lucide-plus"
         color="neutral"
         variant="outline"
@@ -240,8 +266,12 @@ const counts = computed(() => {
   <USlideover
     v-model:open="sheetOpen"
     side="right"
-    :title="sheetAt === undefined ? 'New field' : 'Field'"
-    description="Changes apply when you save the model."
+    :title="
+      sheetAt === undefined
+        ? t('settings.model.field-new')
+        : t('settings.model.field-edit')
+    "
+    :description="t('settings.model.field-help')"
     :ui="{ content: 'max-w-sm' }"
   >
     <template #body>
@@ -250,13 +280,13 @@ const counts = computed(() => {
 
         <div class="flex justify-end gap-2">
           <UButton
-            label="Cancel"
+            :label="t('settings.common.cancel')"
             color="neutral"
             variant="ghost"
             @click="sheetOpen = false"
           />
 
-          <UButton type="submit" label="Done" />
+          <UButton type="submit" :label="t('settings.common.done')" />
         </div>
       </form>
     </template>
@@ -273,9 +303,9 @@ const counts = computed(() => {
 
   <AdminConfirm
     v-model:open="removeOpen"
-    :title="`Delete ${draft?.name || collection}?`"
-    description="This removes its config.ts. It works only when the collection has no entries, including none in Trash."
-    label="Delete"
+    :title="t('settings.model.delete', { name: draft?.name || collection })"
+    :description="t('settings.model.delete-help')"
+    :label="t('settings.common.delete')"
     :busy="action.busy.value"
     :error="action.error.value"
     @confirm="remove"

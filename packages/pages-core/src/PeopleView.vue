@@ -1,9 +1,15 @@
 <script setup lang="ts">
-import { useAdmin, useAdminAction, useAdminResource } from '@venda/admin';
+import {
+  useAdmin,
+  useAdminAction,
+  useAdminResource,
+  useText
+} from '@venda/admin';
 import type { Role, User } from '@venda/contract';
-import { onMounted, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 
 const admin = useAdmin();
+const { t } = useText();
 const people = useAdminResource(() => admin.request(admin.api.users.list()));
 const { busy, error, perform } = useAdminAction();
 
@@ -13,7 +19,17 @@ const open = ref(false);
 const name = ref('');
 const role = ref<Role>('author');
 const status = ref<'active' | 'disabled'>('active');
-const roles = ['administrator', 'editor', 'author', 'contributor'];
+const roles = computed(() =>
+  (['administrator', 'editor', 'author', 'contributor'] as const).map(
+    value => ({ label: t(`accounts.roles.${value}`), value })
+  )
+);
+const statuses = computed(() =>
+  (['active', 'disabled'] as const).map(value => ({
+    label: t(`accounts.statuses.${value}`),
+    value
+  }))
+);
 
 onMounted(people.reload);
 
@@ -57,10 +73,10 @@ async function save() {
 </script>
 
 <template>
-  <AdminScreenHeader title="People">
+  <AdminScreenHeader :title="t('accounts.people.title')">
     <UButton
       to="/settings/invitations"
-      label="Invite someone"
+      :label="t('accounts.invite-someone')"
       icon="i-lucide-plus"
     />
   </AdminScreenHeader>
@@ -83,7 +99,7 @@ async function save() {
           }}<span
             v-if="person.id === admin.user.value?.id"
             class="font-normal text-xs text-muted ml-2"
-            >you</span
+            >{{ t('accounts.people.you') }}</span
           >
         </p>
 
@@ -91,13 +107,15 @@ async function save() {
       </div>
 
       <span class="text-xs text-muted capitalize">{{
-        person.status === 'disabled' ? 'Disabled' : person.role
+        person.status === 'disabled'
+          ? t('accounts.statuses.disabled')
+          : t(`accounts.roles.${person.role}`)
       }}</span>
 
       <UDropdownMenu
         :items="[
           {
-            label: 'Edit person',
+            label: t('accounts.people.edit'),
             icon: 'i-lucide-pencil',
             onSelect: () => edit(person)
           }
@@ -105,7 +123,7 @@ async function save() {
       >
         <UButton
           icon="i-lucide-ellipsis"
-          :aria-label="`Actions for ${person.email}`"
+          :aria-label="t('accounts.actions-for', { name: person.email })"
           color="neutral"
           variant="ghost"
         />
@@ -115,32 +133,32 @@ async function save() {
 
   <UModal
     v-model:open="open"
-    title="Edit person"
-    description="Role and status changes sign this person out on every device."
+    :title="t('accounts.people.edit')"
+    :description="t('accounts.people.edit-description')"
     :dismissible="!busy"
   >
     <template #body>
       <form id="edit-person" class="space-y-5" @submit.prevent="save">
         <p class="text-sm text-muted break-all">{{ selected?.email }}</p>
 
-        <UFormField label="Name">
+        <UFormField :label="t('accounts.name')">
           <UInput v-model="name" name="name" maxlength="120" class="w-full" />
         </UFormField>
 
-        <UFormField label="Role">
+        <UFormField :label="t('accounts.role')">
           <USelect
             v-model="role"
             :items="roles"
-            aria-label="Role"
+            :aria-label="t('accounts.role')"
             class="w-full"
           />
         </UFormField>
 
-        <UFormField label="Status">
+        <UFormField :label="t('accounts.people.status')">
           <USelect
             v-model="status"
-            :items="['active', 'disabled']"
-            aria-label="Status"
+            :items="statuses"
+            :aria-label="t('accounts.people.status')"
             class="w-full"
           />
         </UFormField>
@@ -151,7 +169,7 @@ async function save() {
 
     <template #footer>
       <UButton
-        label="Cancel"
+        :label="t('accounts.cancel')"
         color="neutral"
         variant="ghost"
         :disabled="busy"
@@ -161,7 +179,7 @@ async function save() {
       <UButton
         type="submit"
         form="edit-person"
-        label="Save changes"
+        :label="t('accounts.people.save')"
         :loading="busy"
       />
     </template>

@@ -1,17 +1,19 @@
 <script setup lang="ts">
+import { useText } from '@venda/admin';
 import TrashList from './trash/TrashList.vue';
 import TrashRestoreDialog from './trash/TrashRestoreDialog.vue';
 import { ref } from 'vue';
 import { useTrash } from './trash/use-trash';
 
 const trash = useTrash();
+const { t } = useText();
 const confirming = ref(false);
 </script>
 
 <template>
-  <AdminScreenHeader title="Trash">
+  <AdminScreenHeader :title="t('content.trash.title')">
     <UButton
-      label="Refresh"
+      :label="t('content.refresh')"
       icon="i-lucide-refresh-cw"
       color="neutral"
       variant="ghost"
@@ -22,7 +24,7 @@ const confirming = ref(false);
 
     <UButton
       v-if="trash.canEmpty.value && trash.entries.data.value?.items.length"
-      label="Empty trash"
+      :label="t('content.trash.empty')"
       icon="i-lucide-trash-2"
       color="error"
       variant="ghost"
@@ -33,19 +35,19 @@ const confirming = ref(false);
 
   <UModal
     v-model:open="confirming"
-    title="Empty the trash?"
-    description="Every entry here is gone for good, and its slug free again. Entries left in the trash go by themselves after 30 days."
+    :title="t('content.trash.empty-confirm-title')"
+    :description="t('content.trash.empty-confirm-description')"
   >
     <template #footer>
       <UButton
-        label="Cancel"
+        :label="t('content.cancel')"
         color="neutral"
         variant="ghost"
         @click="confirming = false"
       />
 
       <UButton
-        label="Empty trash"
+        :label="t('content.trash.empty')"
         color="error"
         :loading="trash.emptyAction.busy.value"
         @click="trash.empty().then(() => (confirming = false))"
@@ -65,8 +67,8 @@ const confirming = ref(false);
     :busy="trash.entries.busy.value"
     :error="trash.entries.error.value"
     :empty="trash.entries.data.value?.items.length === 0"
-    title="Trash is empty"
-    description="Entries you move to trash appear here for 30 days. Restore them as drafts when you need them."
+    :title="t('content.trash.empty-title')"
+    :description="t('content.trash.empty-description')"
     @retry="trash.entries.reload"
   />
 
@@ -87,7 +89,7 @@ const confirming = ref(false);
 
   <UButton
     v-if="trash.entries.data.value?.nextCursor"
-    label="Load more"
+    :label="t('content.load-more')"
     color="neutral"
     variant="outline"
     class="mt-4"

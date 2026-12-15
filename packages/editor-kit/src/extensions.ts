@@ -2,6 +2,7 @@
 // and the kept nodes that carry anything the editor cannot hold, unchanged
 // (@venda/richtext keepUnknown and restoreKept).
 import { Mark, Node, VueNodeViewRenderer } from '@tiptap/vue-3';
+import type { AdminText } from '@venda/admin';
 import { KEPT_BLOCK, KEPT_INLINE } from '@venda/richtext';
 import { Option, Schema } from 'effect';
 import { BLOCK_NODE } from './block';
@@ -33,9 +34,9 @@ const decodeKept = Schema.decodeUnknownOption(
  * What a kept node shows: text as itself (only its formatting is kept, such as
  * a subscript), else the block tag's name, else the node's type.
  */
-const keptLabel = (attribute: KeptAttribute) =>
+const keptLabel = (attribute: KeptAttribute, t: AdminText['t']) =>
   Option.match(decodeKept(attribute), {
-    onNone: () => 'Kept content',
+    onNone: () => t('kit.kept.content'),
     onSome: kept => kept.text ?? `<${kept.attrs?.name ?? kept.type}>`
   });
 
@@ -48,38 +49,37 @@ const keptAttributes = () => ({
   node: { default: null, rendered: false }
 });
 
-const KeptBlock = Node.create({
-  name: KEPT_BLOCK,
-  group: 'block',
-  atom: true,
-  selectable: true,
-  draggable: true,
-  addAttributes: keptAttributes,
-  parseHTML: () => [],
-  renderHTML: ({ node }) => [
-    'div',
-    { class: 'venda-kept', title: 'Kept exactly as written in the file' },
-    keptLabel(node.attrs.node)
-  ]
-});
+const keptBlock = (t: AdminText['t']) =>
+  Node.create({
+    name: KEPT_BLOCK,
+    group: 'block',
+    atom: true,
+    selectable: true,
+    draggable: true,
+    addAttributes: keptAttributes,
+    parseHTML: () => [],
+    renderHTML: ({ node }) => [
+      'div',
+      { class: 'venda-kept', title: t('kit.kept.title') },
+      keptLabel(node.attrs.node, t)
+    ]
+  });
 
-const KeptInline = Node.create({
-  name: KEPT_INLINE,
-  group: 'inline',
-  inline: true,
-  atom: true,
-  selectable: true,
-  addAttributes: keptAttributes,
-  parseHTML: () => [],
-  renderHTML: ({ node }) => [
-    'span',
-    {
-      class: 'venda-kept venda-kept-inline',
-      title: 'Kept exactly as written in the file'
-    },
-    keptLabel(node.attrs.node)
-  ]
-});
+const keptInline = (t: AdminText['t']) =>
+  Node.create({
+    name: KEPT_INLINE,
+    group: 'inline',
+    inline: true,
+    atom: true,
+    selectable: true,
+    addAttributes: keptAttributes,
+    parseHTML: () => [],
+    renderHTML: ({ node }) => [
+      'span',
+      { class: 'venda-kept venda-kept-inline', title: t('kit.kept.title') },
+      keptLabel(node.attrs.node, t)
+    ]
+  });
 
 const Block = Node.create({
   name: BLOCK_NODE,
@@ -96,9 +96,10 @@ const Block = Node.create({
   addNodeView: () => VueNodeViewRenderer(BlockView)
 });
 
-export const vendaEditorExtensions = [
+/** The extensions, with kept content labelled in the admin's language. */
+export const vendaEditorExtensions = (t: AdminText['t']) => [
   Superscript,
-  KeptBlock,
-  KeptInline,
+  keptBlock(t),
+  keptInline(t),
   Block
 ];

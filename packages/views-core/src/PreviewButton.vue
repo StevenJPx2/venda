@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useAdmin, useAdminAction } from '@venda/admin';
+import { useAdmin, useAdminAction, useText } from '@venda/admin';
 import { EntryRef } from '@venda/contract';
 import { Schema } from 'effect';
 import { previewAddress } from './preview';
@@ -13,6 +13,7 @@ const props = defineProps<{
   flush: () => Promise<void>;
 }>();
 const admin = useAdmin();
+const { t } = useText();
 const action = useAdminAction();
 
 const open = () =>
@@ -44,7 +45,7 @@ const open = () =>
 
 <template>
   <UButton
-    label="Preview"
+    :label="t('content.preview')"
     color="neutral"
     variant="ghost"
     icon="i-lucide-external-link"

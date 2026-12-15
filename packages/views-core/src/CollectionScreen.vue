@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useText } from '@venda/admin';
 import { computed } from 'vue';
 import { useCollection } from './collection';
 import { collectionHeading } from './collections';
@@ -12,8 +13,9 @@ const { collections, collection, pending, notFound } = useCollection(
   props.params.collection ?? ''
 );
 const { viewFor } = useCollectionSlots();
+const { t } = useText();
 
-const heading = computed(() => collectionHeading(collection.value));
+const heading = computed(() => collectionHeading(collection.value, t));
 const view = computed(() =>
   collection.value ? viewFor(collection.value) : undefined
 );
@@ -31,8 +33,8 @@ const view = computed(() =>
     :busy="collections.busy.value"
     :error="collections.error.value"
     :empty="notFound"
-    title="Collection not found"
-    description="Its folder may have been removed or renamed."
+    :title="t('content.collections.not-found-title')"
+    :description="t('content.collections.not-found-description')"
     @retry="collections.reload"
   />
 

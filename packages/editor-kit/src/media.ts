@@ -1,5 +1,10 @@
 // The media library's reads and writes, shared by its screen and image fields.
-import { useAdmin, useAdminAction, useAdminResource } from '@venda/admin';
+import {
+  useAdmin,
+  useAdminAction,
+  useAdminResource,
+  type AdminText
+} from '@venda/admin';
 import type { MediaItem, MediaKind } from '@venda/contract';
 import { shallowRef } from 'vue';
 
@@ -11,13 +16,20 @@ export const previewOf = (item: MediaItem, width?: number) =>
     ? `${item.url}?v=${item.version}&w=${width}`
     : `${item.url}?v=${item.version}`;
 
-/** `1536` → `1.5 KB`. */
-export function sizeText(bytes: number) {
-  if (bytes < 1024) return `${bytes} B`;
+/** `1536` → `1.5 KB`, in the admin's language. */
+export function sizeText(bytes: number, text: AdminText) {
+  if (bytes < 1024) return text.t('kit.size.bytes', { size: String(bytes) });
 
   const kb = bytes / 1024;
+  const decimal = (value: number) =>
+    value.toLocaleString(text.locale(), {
+      minimumFractionDigits: 1,
+      maximumFractionDigits: 1
+    });
 
-  return kb < 1024 ? `${kb.toFixed(1)} KB` : `${(kb / 1024).toFixed(1)} MB`;
+  return kb < 1024
+    ? text.t('kit.size.kb', { size: decimal(kb) })
+    : text.t('kit.size.mb', { size: decimal(kb / 1024) });
 }
 
 // The folder filter's values besides a folder's own name.
@@ -32,13 +44,17 @@ export const folderQueryOf = (chosen: string) => {
   return chosen === NO_FOLDER ? '' : chosen;
 };
 
-export const KIND_ITEMS: { label: string; value: MediaKind | 'all' }[] = [
-  { label: 'All kinds', value: 'all' },
-  { label: 'Images', value: 'image' },
-  { label: 'Video', value: 'video' },
-  { label: 'Audio', value: 'audio' },
-  { label: 'Documents', value: 'document' }
+const KINDS: ReadonlyArray<MediaKind | 'all'> = [
+  'all',
+  'image',
+  'video',
+  'audio',
+  'document'
 ];
+
+/** The kind filter's choices, labelled in the admin's language. */
+export const kindItems = (t: AdminText['t']) =>
+  KINDS.map(value => ({ label: t(`kit.kinds.${value}`), value }));
 
 /** What a file's details sheet can change. */
 interface MediaChanges {
@@ -138,8 +154,7 @@ export function useMediaLibrary() {
       void items.reload();
     },
     byKind: (value: string) => {
-      kind.value =
-        KIND_ITEMS.find(item => item.value === value)?.value ?? 'all';
+      kind.value = KINDS.find(each => each === value) ?? 'all';
       void items.reload();
     }
   };

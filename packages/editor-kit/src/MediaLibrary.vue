@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useText } from '@venda/admin';
 import type { MediaItem } from '@venda/contract';
 import { computed, onMounted, shallowRef } from 'vue';
 import MediaBulkBar from './MediaBulkBar.vue';
@@ -13,6 +14,7 @@ import { useMediaLibrary } from './media';
 const props = defineProps<{ choosing?: boolean }>();
 const emit = defineEmits<{ choose: [item: MediaItem] }>();
 const library = useMediaLibrary();
+const { t } = useText();
 const selected = shallowRef<MediaItem>();
 const selecting = shallowRef(false);
 const marked = shallowRef(new Set<string>());
@@ -68,8 +70,8 @@ function select(on: boolean) {
     :busy="false"
     :error="library.items.error.value"
     :empty="!library.items.busy.value && list.length === 0"
-    title="No files"
-    description="Upload images, PDFs, audio or video, up to 25 MB each."
+    :title="t('kit.library.empty-title')"
+    :description="t('kit.library.empty-description')"
     @retry="library.items.reload"
   />
 

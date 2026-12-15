@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useText } from '@venda/admin';
 import { STANDARD_BLOCKS } from '@venda/content';
 import { Option, Schema } from 'effect';
 import { computed } from 'vue';
@@ -12,6 +13,8 @@ const emit = defineEmits<{
   'update:modelValue': [value: ReadonlyArray<BlockDraft>];
 }>();
 
+const { t, or } = useText();
+
 const toJson = Schema.decodeUnknownSync(Schema.Json);
 
 const labelIn = Schema.decodeUnknownOption(
@@ -19,9 +22,12 @@ const labelIn = Schema.decodeUnknownOption(
 );
 
 const labelOf = (draft: BlockDraft) =>
-  Option.getOrElse(
-    Option.map(labelIn(draft.block), block => block.label),
-    () => draft.type
+  or(
+    `blocks.${draft.type}.label`,
+    Option.getOrElse(
+      Option.map(labelIn(draft.block), block => block.label),
+      () => draft.type
+    )
   );
 
 const library = computed(() =>
@@ -30,7 +36,7 @@ const library = computed(() =>
       ? []
       : [
           {
-            label: block.label,
+            label: or(`blocks.${type}.label`, block.label),
             onSelect: () =>
               emit('update:modelValue', [
                 ...props.modelValue,
@@ -51,11 +57,13 @@ const remove = (type: string) =>
 <template>
   <div class="grid gap-2">
     <div class="flex items-center justify-between gap-2">
-      <p class="text-sm font-medium text-highlighted">Block types</p>
+      <p class="text-sm font-medium text-highlighted">
+        {{ t('settings.blocks.title') }}
+      </p>
 
       <UDropdownMenu :items="library" :disabled="library.length === 0">
         <UButton
-          label="Add"
+          :label="t('settings.common.add')"
           icon="i-lucide-plus"
           size="sm"
           color="neutral"
@@ -81,15 +89,14 @@ const remove = (type: string) =>
           color="neutral"
           variant="ghost"
           size="sm"
-          :aria-label="`Remove ${labelOf(draft)}`"
+          :aria-label="t('settings.blocks.remove', { name: labelOf(draft) })"
           @click="remove(draft.type)"
         />
       </li>
     </ul>
 
     <p class="text-sm text-muted">
-      Every blocks field also takes a section and a list of latest entries. A
-      type's own fields are changed in config.ts.
+      {{ t('settings.blocks.help') }}
     </p>
   </div>
 </template>

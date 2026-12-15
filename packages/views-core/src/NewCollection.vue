@@ -1,13 +1,15 @@
 <script setup lang="ts">
-import { slugOf, useAdmin, useAdminAction } from '@venda/admin';
-import { shallowRef, watch } from 'vue';
+import { slugOf, useAdmin, useAdminAction, useText } from '@venda/admin';
+import { computed, shallowRef, watch } from 'vue';
 import DialogFooter from './DialogFooter.vue';
-import { KIND_ITEMS, picked, type Kind } from './model';
+import { kindItems, picked, type Kind } from './model';
 
 // Adds a collection: its name suggests the folder, until the folder is typed.
 // Posts and pages start with a title and a body; it opens in the model editor.
 const admin = useAdmin();
 const action = useAdminAction();
+const { t } = useText();
+const kinds = computed(() => kindItems(t));
 const open = shallowRef(false);
 const name = shallowRef('');
 const folder = shallowRef('');
@@ -29,7 +31,7 @@ watch(open, isOpen => {
 });
 
 function chooseKind(value: string) {
-  kind.value = picked(KIND_ITEMS, value) ?? kind.value;
+  kind.value = picked(kinds.value, value) ?? kind.value;
 }
 
 const create = () =>
@@ -52,21 +54,28 @@ const create = () =>
 </script>
 
 <template>
-  <UButton label="New collection" icon="i-lucide-plus" @click="open = true" />
+  <UButton
+    :label="t('settings.new-collection.title')"
+    icon="i-lucide-plus"
+    @click="open = true"
+  />
 
   <UModal
     v-model:open="open"
-    title="New collection"
-    description="A folder in content/ with its own config.ts."
+    :title="t('settings.new-collection.title')"
+    :description="t('settings.new-collection.description')"
     :dismissible="!action.busy.value"
   >
     <template #body>
       <form class="grid gap-4" @submit.prevent="create">
-        <UFormField label="Name">
+        <UFormField :label="t('settings.collection.name')">
           <UInput v-model="name" autofocus class="w-full" />
         </UFormField>
 
-        <UFormField label="Folder" help="Lowercase letters, digits and dashes.">
+        <UFormField
+          :label="t('settings.new-collection.folder')"
+          :help="t('settings.new-collection.folder-help')"
+        >
           <UInput
             v-model="folder"
             class="w-full"
@@ -74,17 +83,17 @@ const create = () =>
           />
         </UFormField>
 
-        <UFormField label="Kind">
+        <UFormField :label="t('settings.collection.kind')">
           <USelect
             :model-value="kind"
-            :items="KIND_ITEMS"
+            :items="kinds"
             class="w-full"
             @update:model-value="value => chooseKind(String(value))"
           />
         </UFormField>
 
         <DialogFooter
-          label="Create"
+          :label="t('settings.new-collection.create')"
           :error="action.error.value"
           :busy="action.busy.value"
           :disabled="!folder || !name.trim()"

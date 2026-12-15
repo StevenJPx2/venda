@@ -6,6 +6,7 @@ export {
   fieldLabel,
   slugOf,
   listed,
+  pageWords,
   registerPlugins,
   resolvePage,
   type ActionContext,
@@ -29,6 +30,15 @@ export {
 } from './plugin';
 
 export { slotComponent, useFieldInputs } from './components';
+
+export {
+  AdminTextKey,
+  useText,
+  type AdminText,
+  type LocaleMessages,
+  type PluginMessages,
+  type TextValues
+} from './text';
 
 export { screenDescription, SETTINGS_SCREEN, windowTitle } from './site';
 

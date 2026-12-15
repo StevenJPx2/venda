@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import type { Editor } from '@tiptap/vue-3';
+import { useText } from '@venda/admin';
 import { computed, shallowRef, watch } from 'vue';
 
 // Ghost-style link editing for the current selection: paste a URL, Enter to
 // apply, or remove an existing link.
 const props = defineProps<{ editor: Editor }>();
 const open = defineModel<boolean>('open', { default: false });
+const { t } = useText();
 
 const url = shallowRef('');
 const active = computed(() => props.editor.isActive('link'));
@@ -46,7 +48,7 @@ function remove(): void {
       color="neutral"
       :variant="active ? 'soft' : 'ghost'"
       size="sm"
-      aria-label="Link"
+      :aria-label="t('kit.link.button')"
       :active="active"
     />
 
@@ -57,18 +59,18 @@ function remove(): void {
       >
         <UInput
           v-model="url"
-          placeholder="Paste or type a link…"
+          :placeholder="t('kit.link.placeholder')"
           autofocus
           size="sm"
           class="flex-1"
-          aria-label="Link URL"
+          :aria-label="t('kit.link.url')"
         />
 
         <UButton
           type="submit"
           icon="i-lucide-corner-down-left"
           size="sm"
-          aria-label="Apply link"
+          :aria-label="t('kit.link.apply')"
         />
 
         <UButton
@@ -77,7 +79,7 @@ function remove(): void {
           size="sm"
           color="neutral"
           variant="ghost"
-          aria-label="Remove link"
+          :aria-label="t('kit.link.remove')"
           @click="remove"
         />
       </form>

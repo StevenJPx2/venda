@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useAdmin } from '@venda/admin';
+import { useAdmin, useText } from '@venda/admin';
 import type { IndexedEntry, MediaItem } from '@venda/contract';
 import { Predicate } from 'effect';
 import { onMounted, shallowRef } from 'vue';
@@ -8,6 +8,7 @@ import { onMounted, shallowRef } from 'vue';
 const props = defineProps<{ item: MediaItem }>();
 const used = defineModel<ReadonlyArray<IndexedEntry>>({ required: true });
 const admin = useAdmin();
+const { t } = useText();
 const failed = shallowRef(false);
 
 onMounted(async () => {
@@ -28,13 +29,15 @@ const titleOf = (entry: IndexedEntry) => {
 </script>
 
 <template>
-  <section class="grid gap-1" aria-label="Used in">
-    <h3 class="text-sm font-medium">Used in</h3>
+  <section class="grid gap-1" :aria-label="t('kit.usage.title')">
+    <h3 class="text-sm font-medium">{{ t('kit.usage.title') }}</h3>
 
-    <p v-if="failed" class="text-sm text-muted">Could not look this up.</p>
+    <p v-if="failed" class="text-sm text-muted">
+      {{ t('kit.usage.failed') }}
+    </p>
 
     <p v-else-if="used.length === 0" class="text-sm text-muted">
-      No entry uses this file.
+      {{ t('kit.usage.none') }}
     </p>
 
     <ul v-else class="grid gap-1 text-sm">
@@ -46,7 +49,9 @@ const titleOf = (entry: IndexedEntry) => {
           {{ titleOf(entry) }}
         </ULink>
 
-        <span class="text-xs text-muted"> in {{ entry.collection }}</span>
+        <span class="text-xs text-muted">
+          {{ t('kit.usage.in', { collection: entry.collection }) }}</span
+        >
       </li>
     </ul>
   </section>

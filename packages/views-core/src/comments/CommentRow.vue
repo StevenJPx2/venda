@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useText } from '@venda/admin';
 import type { Comment, CommentStatus } from '@venda/contract';
 
 // A comment with where it was left, and the moves out of its status.
@@ -8,6 +9,7 @@ const emit = defineEmits<{
   set: [status: CommentStatus];
   remove: [];
 }>();
+const { t } = useText();
 </script>
 
 <template>
@@ -21,7 +23,7 @@ const emit = defineEmits<{
       </p>
 
       <p class="text-sm text-muted">
-        On
+        {{ t('content.comments.on') }}
         <ULink :to="`/content/${comment.collection}/${comment.slug}`">
           {{ comment.collection }}/{{ comment.slug }}
         </ULink>
@@ -34,7 +36,7 @@ const emit = defineEmits<{
     <div class="flex shrink-0 gap-1">
       <UButton
         v-if="comment.status !== 'approved'"
-        label="Approve"
+        :label="t('content.comments.approve')"
         icon="i-lucide-check"
         color="neutral"
         variant="outline"
@@ -45,7 +47,7 @@ const emit = defineEmits<{
 
       <UButton
         v-if="comment.status !== 'spam'"
-        label="Spam"
+        :label="t('content.comments.spam')"
         icon="i-lucide-shield-alert"
         color="neutral"
         variant="ghost"
@@ -55,7 +57,7 @@ const emit = defineEmits<{
       />
 
       <UButton
-        label="Delete"
+        :label="t('content.comments.delete')"
         icon="i-lucide-trash-2"
         color="error"
         variant="ghost"

@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { useAdminRegistry } from '@venda/admin';
+import { useAdminRegistry, useText } from '@venda/admin';
 import type { SiteDocument } from '@venda/contract';
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import {
   blankForm,
   generalForm,
@@ -19,6 +19,7 @@ import SocialLinks from './SocialLinks.vue';
 // what it is about, its logo, links and theme, and the words each screen
 // opens with.
 const registry = useAdminRegistry();
+const { t, or } = useText();
 const form = ref<GeneralForm>(blankForm());
 const drafts = ref<ScreenDraft[]>([]);
 
@@ -29,11 +30,11 @@ const { admin, save, document, conflict, saved, load, submit } = useSiteFile(
   }
 );
 
-const MODES = [
-  { label: 'Light or dark, as the visitor prefers', value: 'system' },
-  { label: 'Light', value: 'light' },
-  { label: 'Dark', value: 'dark' }
-];
+const MODES = computed(() => [
+  { label: t('settings.general.mode-system'), value: 'system' },
+  { label: t('settings.general.mode-light'), value: 'light' },
+  { label: t('settings.general.mode-dark'), value: 'dark' }
+]);
 
 // "Saved" appears once the whole admin uses the new settings.
 const write = () =>
@@ -50,7 +51,7 @@ const write = () =>
 
 <template>
   <SiteFileScreen
-    title="General"
+    :title="or('pages.site.general.title', 'General')"
     :document="document.data.value"
     :busy="document.busy.value"
     :error="document.error.value"
@@ -63,22 +64,22 @@ const write = () =>
   >
     <form v-if="document.data.value" class="entry-form" @submit.prevent="write">
       <UFormField
-        label="Site name"
-        help="Shown in the sidebar and window titles."
+        :label="t('settings.general.name')"
+        :help="t('settings.general.name-help')"
       >
         <UInput v-model="form.name" maxlength="60" class="w-full" />
       </UFormField>
 
       <UFormField
-        label="Address"
-        help="Where the site lives, like https://example.com."
+        :label="t('settings.general.url')"
+        :help="t('settings.general.url-help')"
       >
         <UInput v-model="form.url" type="url" class="w-full" />
       </UFormField>
 
       <UFormField
-        label="Description"
-        help="What the site is about, for its pages and search results."
+        :label="t('settings.general.description')"
+        :help="t('settings.general.description-help')"
       >
         <UTextarea
           v-model="form.description"
@@ -89,15 +90,15 @@ const write = () =>
       </UFormField>
 
       <UFormField
-        label="Logo"
-        help="An address from the media library, like /api/media/…/logo.svg."
+        :label="t('settings.general.logo')"
+        :help="t('settings.general.logo-help')"
       >
         <UInput v-model="form.logo" class="w-full" />
       </UFormField>
 
       <UFormField
-        label="Languages"
-        help="Locale codes, like en, fr. The first is the default; each entry gets a language menu. Blank for one language."
+        :label="t('settings.general.locales')"
+        :help="t('settings.general.locales-help')"
       >
         <UInput
           v-model="form.locales"
@@ -106,14 +107,21 @@ const write = () =>
         />
       </UFormField>
 
-      <h2 class="mt-6 text-sm font-medium text-highlighted">Links</h2>
+      <h2 class="mt-6 text-sm font-medium text-highlighted">
+        {{ t('settings.general.links') }}
+      </h2>
 
       <SocialLinks v-model="form.social" />
 
-      <h2 class="mt-6 text-sm font-medium text-highlighted">Theme</h2>
+      <h2 class="mt-6 text-sm font-medium text-highlighted">
+        {{ t('settings.general.theme') }}
+      </h2>
 
       <div class="grid gap-4 sm:grid-cols-2">
-        <UFormField label="Accent color" help="A hex color, like #6366f1.">
+        <UFormField
+          :label="t('settings.general.accent')"
+          :help="t('settings.general.accent-help')"
+        >
           <UInput
             v-model="form.accent"
             placeholder="#6366f1"
@@ -121,15 +129,15 @@ const write = () =>
           />
         </UFormField>
 
-        <UFormField label="Light or dark">
+        <UFormField :label="t('settings.general.mode')">
           <USelect v-model="form.mode" :items="MODES" class="w-full" />
         </UFormField>
       </div>
 
       <UFormField
         class="mt-6"
-        label="Hidden from search engines"
-        help="Paths robots.txt asks search engines not to visit, one per line, like /drafts."
+        :label="t('settings.general.robots')"
+        :help="t('settings.general.robots-help')"
       >
         <UTextarea
           v-model="form.robots"
@@ -140,7 +148,7 @@ const write = () =>
       </UFormField>
 
       <h2 class="mt-6 text-sm font-medium text-highlighted">
-        Screen descriptions
+        {{ t('settings.general.screens') }}
       </h2>
 
       <ScreenDescription

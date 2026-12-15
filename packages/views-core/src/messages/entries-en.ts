@@ -1,0 +1,145 @@
+// English words of the content screens, the source for every other language.
+export const entriesEn = {
+  'content.title': 'Content',
+  'content.cancel': 'Cancel',
+  'content.refresh': 'Refresh',
+  'content.load-more': 'Load more',
+  'content.preview': 'Preview',
+  'content.yes': 'Yes',
+  'content.no': 'No',
+  'content.save.failed': 'The entry could not be saved.',
+  'content.save.unsaved': 'Your latest edits have not been saved.',
+  'content.save.slow':
+    'Saving took too long. Retry before leaving or publishing.',
+  'content.no-file': 'This entry has no file yet.',
+  'content.collections.title': 'Collections',
+  'content.collections.fields': '{count} field | {count} fields',
+  'content.collections.empty-title': 'No collections yet',
+  'content.collections.empty-settings': 'Add one to start writing.',
+  'content.collections.empty-content':
+    'Add a collection folder with config.ts and a Markdown entry.',
+  'content.collections.not-found-title': 'Collection not found',
+  'content.collections.not-found-description':
+    'Its folder may have been removed or renamed.',
+  'content.kinds.posts': 'posts',
+  'content.kinds.pages': 'pages',
+  'content.kinds.single': 'single',
+  'content.kinds.records': 'records',
+  'content.kinds.taxonomy': 'taxonomy',
+  'content.kinds.sections': 'sections',
+  'content.status.published': 'Published',
+  'content.status.draft': 'Draft',
+  'content.status.scheduled': 'Scheduled',
+  'content.status.ended': 'Ended',
+  'content.status.new': 'New',
+  'content.status.changes': 'Changes not published',
+  'content.status.read-only': '{state} · read-only',
+  'content.status.elsewhere': 'Edited elsewhere',
+  'content.status.saving': 'Saving…',
+  'content.status.changed-outside': 'Changed outside Venda',
+  'content.status.saved': 'Saved · not published',
+  'content.status.waiting': 'Saved · waiting for an editor',
+  'content.publish.schedule': 'Schedule',
+  'content.publish.publish': 'Publish',
+  'content.publish.changes': 'Publish changes',
+  'content.actions.more': 'More actions',
+  'content.actions.discard': 'Discard',
+  'content.actions.discard-changes': 'Discard changes',
+  'content.actions.discard-new-title': 'Discard this entry?',
+  'content.actions.discard-title': 'Discard your changes?',
+  'content.actions.discard-new-description':
+    'This entry has never been published, so it is removed.',
+  'content.actions.discard-description':
+    'Your working copy returns to the file. This cannot be undone.',
+  'content.actions.unpublish': 'Unpublish',
+  'content.actions.unpublish-title': 'Unpublish this entry?',
+  'content.actions.unpublish-description':
+    'It disappears from the public API. Your saved edits stay here.',
+  'content.actions.trash': 'Move to trash',
+  'content.actions.trash-title': 'Move this entry to trash?',
+  'content.actions.trash-description':
+    'Its file is removed from the site. Saved edits and ownership are kept. You can restore it as a draft.',
+  'content.notices.conflict-title': 'The file changed outside Venda',
+  'content.notices.conflict-description':
+    'Someone changed the file after you started. Your changes are kept here; choose which version wins.',
+  'content.notices.keep-mine': 'Keep editing mine',
+  'content.notices.discard-mine': 'Discard mine',
+  'content.notices.elsewhere-title': 'Someone else saved this entry',
+  'content.notices.elsewhere-description':
+    'Your last edit was not saved. Load their version to keep editing.',
+  'content.notices.load-theirs': 'Load their version',
+  'content.notices.index-problem':
+    'The published file does not fit the collection: {problem}',
+  'content.entry.back': 'Entries',
+  'content.entry.not-found-title': 'Entry not found',
+  'content.entry.not-found-description':
+    'It may have been removed, or it is not visible to your role.',
+  'content.entry.column': 'Entry',
+  'content.find.label': 'Search entries',
+  'content.find.clear': 'Clear search',
+  'content.language.default': '{locale} (default)',
+  'content.language.translate': '{locale}: translate',
+  'content.language.label': 'Languages',
+  'content.new.description-single':
+    'This collection holds one entry. It opens as a draft until you publish it.',
+  'content.new.description':
+    'It opens as a draft, and stays out of the site until you publish it.',
+  'content.new.title': 'Title',
+  'content.new.slug': 'Slug',
+  'content.new.slug-help':
+    'The file name, and usually the address on the site.',
+  'content.new.create': 'Create',
+  'content.search.title': 'Search',
+  'content.search.empty-title': 'Nothing found',
+  'content.search.empty-description':
+    'Try other words. New entries that were never published are found in their collection.',
+  'content.slots.view-replaced':
+    'This collection asks for the view “{missing}”, which is not installed, so {label} shows it instead.',
+  'content.slots.view-missing':
+    'This collection asks for the view “{missing}”, which is not installed.',
+  'content.slots.view-none': 'No view is installed for {kind} collections.',
+  'content.slots.editor-replaced':
+    'This collection asks for the editor “{missing}”, which is not installed, so {label} shows it instead.',
+  'content.slots.editor-missing':
+    'This collection asks for the editor “{missing}”, which is not installed.',
+  'content.slots.editor-none': 'No editor is installed for {kind} collections.',
+  'content.list.empty-title': 'No entries found',
+  'content.list.empty-description': 'Try another search, or start a new entry.',
+  'content.list.new-post': 'New post',
+  'content.list.new-page': 'New page',
+  'content.table.empty-title': 'No records found',
+  'content.table.empty-description': 'Try another search, or add a record.',
+  'content.table.new-term': 'New term',
+  'content.table.new-section': 'New section',
+  'content.table.new-record': 'New record',
+  'content.single.empty-title': 'Nothing here yet',
+  'content.single.empty-description':
+    'This collection holds one entry. Create it to start writing.',
+  'content.single.create': 'Create it',
+  'content.comments.title': 'Comments',
+  'content.comments.waiting': 'Waiting',
+  'content.comments.approved': 'Approved',
+  'content.comments.spam': 'Spam',
+  'content.comments.approve': 'Approve',
+  'content.comments.delete': 'Delete',
+  'content.comments.on': 'On',
+  'content.comments.empty-title': 'No comments here',
+  'content.comments.empty-description':
+    "Readers' comments on collections that take them wait here until you approve them.",
+  'content.trash.title': 'Trash',
+  'content.trash.empty': 'Empty trash',
+  'content.trash.empty-confirm-title': 'Empty the trash?',
+  'content.trash.empty-confirm-description':
+    'Every entry here is gone for good, and its slug free again. Entries left in the trash go by themselves after 30 days.',
+  'content.trash.trashed': 'Trashed {date} UTC',
+  'content.trash.kept': 'Saved edits kept',
+  'content.trash.restore': 'Restore',
+  'content.trash.restore-title': 'Restore {name}?',
+  'content.trash.this-entry': 'this entry',
+  'content.trash.restore-description':
+    'The file returns as a draft. Its ownership and saved edits are kept. Publish it when you are ready.',
+  'content.trash.restore-as-draft': 'Restore as draft',
+  'content.trash.empty-title': 'Trash is empty',
+  'content.trash.empty-description':
+    'Entries you move to trash appear here for 30 days. Restore them as drafts when you need them.'
+} as const;

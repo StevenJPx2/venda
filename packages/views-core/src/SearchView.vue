@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useAdmin, useAdminResource } from '@venda/admin';
+import { useAdmin, useAdminResource, useText } from '@venda/admin';
 import { computed, onMounted, onUnmounted, shallowRef, watch } from 'vue';
 import { entryLink } from './entries';
 import EntryRow from './EntryRow.vue';
@@ -10,6 +10,7 @@ import { rowStatus } from './text';
 // Each hit says which collection it is in and opens its entry.
 const PAUSE_MS = 200;
 const admin = useAdmin();
+const { t } = useText();
 const search = shallowRef('');
 const collections = useAdminResource(() =>
   admin.request(admin.api.adminContent.collections())
@@ -37,7 +38,7 @@ const rows = computed(() =>
     const collection = collections.data.value?.find(
       each => each.slug === entry.collection
     );
-    const status = rowStatus(entry);
+    const status = rowStatus(entry, t);
 
     return collection
       ? [
@@ -60,7 +61,7 @@ function searchNow() {
 </script>
 
 <template>
-  <AdminScreenHeader title="Search" />
+  <AdminScreenHeader :title="t('content.search.title')" />
 
   <div class="entry-browser-bar">
     <EntrySearch
@@ -74,8 +75,8 @@ function searchNow() {
     :busy="false"
     :error="hits.error.value || collections.error.value"
     :empty="Boolean(search.trim()) && !hits.busy.value && rows.length === 0"
-    title="Nothing found"
-    description="Try other words. New entries that were never published are found in their collection."
+    :title="t('content.search.empty-title')"
+    :description="t('content.search.empty-description')"
     @retry="searchNow"
   />
 

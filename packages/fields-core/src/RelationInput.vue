@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { slugOf } from '@venda/admin';
+import { slugOf, useText } from '@venda/admin';
 import { EntryRef } from '@venda/contract';
 import { Schema } from 'effect';
 import { computed, shallowRef } from 'vue';
@@ -16,6 +16,7 @@ const emit = defineEmits<{
 }>();
 const { admin, titles, loadCollections, remember, isTaxonomy } =
   useEntryTitles();
+const { t } = useText();
 const creatable = computed(
   () => !props.readonly && isTaxonomy(props.field.to ?? undefined)
 );
@@ -52,7 +53,7 @@ async function find(q: string) {
     found.value = page.items.map(entry => entry.slug);
     failed.value = '';
   } catch {
-    failed.value = `Could not read ${collection}.`;
+    failed.value = t('fields.relation.read-failed', { collection });
   }
 }
 
@@ -95,7 +96,7 @@ async function create(title: string) {
       choose(slug);
     },
     () => {
-      failed.value = `Could not add "${title}" to ${collection}.`;
+      failed.value = t('fields.relation.add-failed', { title, collection });
     }
   );
 }
@@ -113,7 +114,7 @@ async function create(title: string) {
       ignore-filter
       :create-item="creatable ? 'always' : false"
       :disabled="readonly"
-      placeholder="Choose entries"
+      :placeholder="t('fields.relation.choose-many')"
       class="w-full"
       @update:model-value="chooseMany"
       @create="create"
@@ -128,7 +129,7 @@ async function create(title: string) {
       ignore-filter
       :create-item="creatable ? 'always' : false"
       :disabled="readonly"
-      placeholder="Choose an entry"
+      :placeholder="t('fields.relation.choose-one')"
       class="w-full"
       @update:model-value="chooseOne"
       @create="create"

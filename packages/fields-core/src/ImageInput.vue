@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useText } from '@venda/admin';
 import type { MediaItem } from '@venda/contract';
 import { MediaLibrary } from '@venda/editor-kit';
 import { computed, shallowRef } from 'vue';
@@ -7,6 +8,7 @@ import { textOf, textValue, type FieldProps } from './values';
 // An image's or a file's address: typed, or chosen from the media library
 // (where it can be uploaded first). An image shows itself, a file its name.
 const props = defineProps<FieldProps>();
+const { t } = useText();
 const image = computed(() => props.field.type === 'image');
 const name = computed(() =>
   decodeURIComponent(textOf(props.modelValue).split('/').pop() ?? '')
@@ -53,7 +55,7 @@ function choose(item: MediaItem) {
 
       <UButton
         v-if="!readonly"
-        label="Choose"
+        :label="t('fields.image.choose')"
         :icon="image ? 'i-lucide-image' : 'i-lucide-file'"
         color="neutral"
         variant="outline"
@@ -64,8 +66,8 @@ function choose(item: MediaItem) {
 
   <UModal
     v-model:open="choosing"
-    :title="image ? 'Choose an image' : 'Choose a file'"
-    description="Pick a file, or upload one first."
+    :title="t(image ? 'fields.image.choose-image' : 'fields.image.choose-file')"
+    :description="t('fields.image.choose-help')"
     :ui="{ content: 'max-w-3xl' }"
   >
     <template #body>

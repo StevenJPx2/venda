@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useText } from '@venda/admin';
 import type { TrashedEntry } from '@venda/contract';
 import { computed } from 'vue';
 
@@ -8,6 +9,7 @@ const props = defineProps<{
   error: string;
 }>();
 const emit = defineEmits<{ close: []; restore: [] }>();
+const { t } = useText();
 const open = computed({
   get: () => props.entry !== null,
   set: value => {
@@ -19,9 +21,13 @@ const open = computed({
 <template>
   <AdminConfirm
     v-model:open="open"
-    :title="`Restore ${entry?.title ?? 'this entry'}?`"
-    description="The file returns as a draft. Its ownership and saved edits are kept. Publish it when you are ready."
-    label="Restore as draft"
+    :title="
+      t('content.trash.restore-title', {
+        name: entry?.title ?? t('content.trash.this-entry')
+      })
+    "
+    :description="t('content.trash.restore-description')"
+    :label="t('content.trash.restore-as-draft')"
     :busy="busy"
     :error="error"
     @confirm="emit('restore')"

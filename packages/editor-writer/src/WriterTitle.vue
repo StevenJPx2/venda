@@ -7,6 +7,7 @@ import {
   useTemplateRef,
   watch
 } from 'vue';
+import { useText } from '@venda/admin';
 import { titleKey } from './keys';
 
 const props = defineProps<{ modelValue: string; readonly: boolean }>();
@@ -17,6 +18,7 @@ const emit = defineEmits<{
   typing: [];
 }>();
 
+const { t } = useText();
 const el = useTemplateRef<HTMLTextAreaElement>('el');
 
 function fit(): void {
@@ -62,8 +64,8 @@ function onInput(event: Event): void {
     :readonly="readonly"
     rows="1"
     class="writer-title"
-    placeholder="Title"
-    aria-label="Title"
+    :placeholder="t('writer.title')"
+    :aria-label="t('writer.title')"
     @input="onInput"
     @keydown="onKeydown"
   />

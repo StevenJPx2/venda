@@ -1,6 +1,11 @@
 // Block tags in the text (`<Callout tone="info">…</Callout>`): the node
 // @venda/content reads them into, shown through BlockView.vue.
-import type { AdminBlock, BlockProps, FieldValue } from '@venda/admin';
+import type {
+  AdminBlock,
+  AdminText,
+  BlockProps,
+  FieldValue
+} from '@venda/admin';
 import type { Editor } from '@tiptap/vue-3';
 import type { RichTextDoc, RichTextNode } from '@venda/richtext';
 import { Option, Schema } from 'effect';
@@ -53,12 +58,15 @@ export interface BlockItem {
   readonly icon: string;
 }
 
-export const blockItems = (blocks: ReadonlyArray<AdminBlock>): BlockItem[] =>
+export const blockItems = (
+  blocks: ReadonlyArray<AdminBlock>,
+  or: AdminText['or']
+): BlockItem[] =>
   blocks.map(block => ({
     kind: 'vendaBlock',
     name: block.name,
     props: block.props,
-    label: block.label,
+    label: or(`blocks.${block.id}.label`, block.label),
     icon: block.icon
   }));
 

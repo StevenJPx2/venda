@@ -4,7 +4,7 @@
 // it or opens its menu.
 import type { EditorSuggestionMenuItem, EditorToolbarItem } from '@nuxt/ui';
 import type { Editor } from '@tiptap/vue-3';
-import { useAdminRegistry } from '@venda/admin';
+import { useAdminRegistry, useText } from '@venda/admin';
 import { blockItems, LinkPopover, RichTextEditor } from '@venda/editor-kit';
 import type { RichTextDoc } from '@venda/richtext';
 import { shallowRef, useTemplateRef } from 'vue';
@@ -26,6 +26,7 @@ const richText = useTemplateRef<{ editor: () => Editor | undefined }>(
 // Not named like the template ref: in Vue 3.5 a matching binding captures the ref.
 const rootEl = useTemplateRef<HTMLElement>('bodyRoot');
 const linkOpen = shallowRef(false);
+const { t, or } = useText();
 
 const editor = () => richText.value?.editor();
 const root = () => rootEl.value;
@@ -36,17 +37,22 @@ const aim = useHandleAim({
   menuOpen: () => menu.open.value
 });
 
-const menu = useBlockMenu({ root, hold: aim.hold, letGo: aim.letGo });
+const menu = useBlockMenu({ root, hold: aim.hold, letGo: aim.letGo, t });
 const handle = useTypingHandle({ editor, root, pointer: aim.pointer });
 
 const bubbleItems = [
   [
-    { kind: 'mark', mark: 'bold', icon: 'i-lucide-bold', 'aria-label': 'Bold' },
+    {
+      kind: 'mark',
+      mark: 'bold',
+      icon: 'i-lucide-bold',
+      'aria-label': t('writer.toolbar.bold')
+    },
     {
       kind: 'mark',
       mark: 'italic',
       icon: 'i-lucide-italic',
-      'aria-label': 'Italic'
+      'aria-label': t('writer.toolbar.italic')
     }
   ],
   [
@@ -54,38 +60,63 @@ const bubbleItems = [
       kind: 'heading',
       level: 2,
       icon: 'i-lucide-heading-2',
-      'aria-label': 'Heading'
+      'aria-label': t('writer.block-types.heading2')
     },
-    { kind: 'blockquote', icon: 'i-lucide-text-quote', 'aria-label': 'Quote' }
+    {
+      kind: 'blockquote',
+      icon: 'i-lucide-text-quote',
+      'aria-label': t('writer.block-types.blockquote')
+    }
   ],
   [{ slot: 'link', icon: 'i-lucide-link' }]
 ] satisfies EditorToolbarItem[][];
 
 const cardItems = [
   [
-    { type: 'label', label: 'Text' },
-    { kind: 'paragraph', label: 'Paragraph', icon: 'i-lucide-type' },
-    { kind: 'heading', level: 2, label: 'Heading', icon: 'i-lucide-heading-2' },
+    { type: 'label', label: t('writer.cards.text') },
+    {
+      kind: 'paragraph',
+      label: t('writer.cards.paragraph'),
+      icon: 'i-lucide-type'
+    },
+    {
+      kind: 'heading',
+      level: 2,
+      label: t('writer.block-types.heading2'),
+      icon: 'i-lucide-heading-2'
+    },
     {
       kind: 'heading',
       level: 3,
-      label: 'Subheading',
+      label: t('writer.block-types.heading3'),
       icon: 'i-lucide-heading-3'
     },
-    { kind: 'bulletList', label: 'Bulleted list', icon: 'i-lucide-list' },
+    {
+      kind: 'bulletList',
+      label: t('writer.block-types.bullet-list'),
+      icon: 'i-lucide-list'
+    },
     {
       kind: 'orderedList',
-      label: 'Numbered list',
+      label: t('writer.block-types.ordered-list'),
       icon: 'i-lucide-list-ordered'
     }
   ],
   [
-    { type: 'label', label: 'Cards' },
-    { kind: 'blockquote', label: 'Quote', icon: 'i-lucide-text-quote' },
-    { kind: 'codeBlock', label: 'Code', icon: 'i-lucide-square-code' },
+    { type: 'label', label: t('writer.cards.cards') },
+    {
+      kind: 'blockquote',
+      label: t('writer.block-types.blockquote'),
+      icon: 'i-lucide-text-quote'
+    },
+    {
+      kind: 'codeBlock',
+      label: t('writer.block-types.code-block'),
+      icon: 'i-lucide-square-code'
+    },
     {
       kind: 'horizontalRule',
-      label: 'Divider',
+      label: t('writer.cards.divider'),
       icon: 'i-lucide-separator-horizontal'
     }
   ]
@@ -96,8 +127,8 @@ const registry = useAdminRegistry();
 const blockGroup = registry.blocks.length
   ? [
       [
-        { type: 'label' as const, label: 'Blocks' },
-        ...blockItems(registry.blocks)
+        { type: 'label' as const, label: t('writer.cards.blocks') },
+        ...blockItems(registry.blocks, or)
       ]
     ]
   : [];
@@ -166,7 +197,7 @@ defineExpose({ focusStart });
       v-slot="{ editor: tiptap, handlers }"
       :model-value="modelValue"
       :readonly="readonly"
-      placeholder="Begin writing…"
+      :placeholder="t('writer.placeholder')"
       @update:model-value="doc => emit('update:modelValue', doc)"
     >
       <template v-if="!readonly">
@@ -197,8 +228,8 @@ defineExpose({ focusStart });
               color="neutral"
               variant="ghost"
               size="sm"
-              aria-label="Insert a card"
-              title="Insert a card"
+              :aria-label="t('writer.handle.insert')"
+              :title="t('writer.handle.insert')"
               :class="ui.handle()"
               @click="
                 (event: MouseEvent) => {
@@ -219,8 +250,8 @@ defineExpose({ focusStart });
                 variant="ghost"
                 active-variant="soft"
                 size="sm"
-                aria-label="Block options"
-                title="Click for options, drag to move"
+                :aria-label="t('writer.handle.options')"
+                :title="t('writer.handle.options-hint')"
                 aria-haspopup="menu"
                 :aria-expanded="menu.open.value"
                 :active="menu.open.value"

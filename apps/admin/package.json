@@ -14,14 +14,15 @@
   "dependencies": {
     "@internationalized/date": "3.12.4",
     "@nuxt/ui": "4.11.2",
+    "@nuxtjs/i18n": "10.8.0",
     "@venda/admin": "workspace:*",
     "@venda/contract": "workspace:*",
     "@venda/preset-default": "workspace:*",
     "@venda/richtext": "workspace:*",
-    "venda-plugin-example": "github:StevenJPx2/venda-plugin-example#7043ef9b149c8930da4ba45849641f1e09043ead",
     "@vue/shared": "3.5.43",
     "nuxt": "4.6.0",
     "tailwindcss": "4.3.3",
+    "venda-plugin-example": "github:StevenJPx2/venda-plugin-example#7043ef9b149c8930da4ba45849641f1e09043ead",
     "vue": "latest"
   },
   "devDependencies": {

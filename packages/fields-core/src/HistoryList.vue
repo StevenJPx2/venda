@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useText } from '@venda/admin';
 import type { EntryRevision } from '@venda/contract';
 
 // An entry's versions, newest first; a removed one has nothing to show.
@@ -9,9 +10,10 @@ defineProps<{
 }>();
 
 const emit = defineEmits<{ pick: [revision: EntryRevision] }>();
+const { t, locale } = useText();
 
 const when = (iso: string) =>
-  new Date(iso).toLocaleString(undefined, {
+  new Date(iso).toLocaleString(locale(), {
     dateStyle: 'medium',
     timeStyle: 'short'
   });
@@ -31,7 +33,9 @@ const when = (iso: string) =>
 
         <span class="block text-xs text-muted">
           {{ revision.authorName }} ·
-          {{ revision.removed ? 'Removed' : revision.message }}
+          {{
+            revision.removed ? t('fields.history.removed') : revision.message
+          }}
         </span>
       </button>
     </li>

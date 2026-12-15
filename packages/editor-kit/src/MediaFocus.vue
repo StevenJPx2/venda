@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useText } from '@venda/admin';
 import type { MediaItem } from '@venda/contract';
 import { computed } from 'vue';
 import { previewOf } from './media';
@@ -6,6 +7,8 @@ import { previewOf } from './media';
 // An image's focal point: click where the subject is. Crops keep that spot in
 // view. Without one, crops keep the middle.
 defineProps<{ item: MediaItem }>();
+
+const { t } = useText();
 
 const focus = defineModel<{ readonly x: number; readonly y: number } | null>({
   required: true
@@ -39,7 +42,7 @@ const dot = computed(() =>
     <button
       type="button"
       class="relative mx-auto block w-fit cursor-crosshair"
-      aria-label="Set the focal point: click where the subject is"
+      :aria-label="t('kit.focus.button')"
       @click="place"
     >
       <img
@@ -58,12 +61,15 @@ const dot = computed(() =>
     <p class="flex items-center gap-2 text-xs text-muted">
       {{
         focus
-          ? `Focal point: ${Math.round(focus.x * 100)}% across, ${Math.round(focus.y * 100)}% down.`
-          : 'Click the image where its subject is, so crops keep it in view.'
+          ? t('kit.focus.point', {
+              x: String(Math.round(focus.x * 100)),
+              y: String(Math.round(focus.y * 100))
+            })
+          : t('kit.focus.hint')
       }}
       <UButton
         v-if="focus"
-        label="Reset"
+        :label="t('kit.focus.reset')"
         size="xs"
         color="neutral"
         variant="link"

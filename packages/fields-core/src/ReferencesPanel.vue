@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { EntryEdit } from '@venda/admin';
+import { useText, type EntryEdit } from '@venda/admin';
 import type { CollectionSummary, IndexedReference } from '@venda/contract';
 import { onMounted, shallowRef, watch } from 'vue';
 import { useEntryTitles } from './entries';
@@ -10,6 +10,7 @@ const props = defineProps<{
   edit: EntryEdit;
 }>();
 const { admin, titleOf, placeOf, loadCollections } = useEntryTitles();
+const { t } = useText();
 const references = shallowRef<ReadonlyArray<IndexedReference>>([]);
 
 async function load() {
@@ -32,7 +33,7 @@ watch(() => props.edit.slug, load);
 
 <template>
   <p v-if="references.length === 0" class="text-sm text-muted">
-    Nothing points here yet.
+    {{ t('fields.references.empty') }}
   </p>
 
   <ul v-else class="grid gap-1 text-sm">

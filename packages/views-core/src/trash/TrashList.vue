@@ -1,9 +1,11 @@
 <script setup lang="ts">
+import { useText } from '@venda/admin';
 import type { TrashedEntry } from '@venda/contract';
 
 defineProps<{ items: ReadonlyArray<TrashedEntry>; busy: boolean }>();
 
 const emit = defineEmits<{ restore: [entry: TrashedEntry] }>();
+const { t } = useText();
 </script>
 
 <template>
@@ -21,14 +23,18 @@ const emit = defineEmits<{ restore: [entry: TrashedEntry] }>();
         </p>
 
         <p class="text-xs text-muted mt-1">
-          Trashed {{ entry.trashedAt.slice(0, 16).replace('T', ' ') }} UTC
-          <span v-if="entry.hasChanges"> · Saved edits kept</span>
+          {{
+            t('content.trash.trashed', {
+              date: entry.trashedAt.slice(0, 16).replace('T', ' ')
+            })
+          }}
+          <span v-if="entry.hasChanges"> · {{ t('content.trash.kept') }}</span>
         </p>
       </div>
 
       <UButton
         v-if="entry.canRestore"
-        label="Restore"
+        :label="t('content.trash.restore')"
         icon="i-lucide-undo-2"
         color="neutral"
         variant="outline"

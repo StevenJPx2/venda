@@ -7,6 +7,7 @@ import type {
 } from '@venda/contract';
 import type { Component } from 'vue';
 import type { AdminRuntime } from './runtime';
+import type { AdminText, PluginMessages } from './text';
 
 /** A link a page lists beneath its heading in the sidebar. */
 export interface NavItem {
@@ -169,6 +170,8 @@ export interface AdminPlugin {
   readonly panels?: ReadonlyArray<AdminPanel>;
   readonly blocks?: ReadonlyArray<AdminBlock>;
   readonly mediaSources?: ReadonlyArray<AdminMediaSource>;
+  /** The plugin's words by locale; its pages, actions and panels are named in English and translated as `pages.<id>.title`, `actions.<id>.label` and so on. */
+  readonly messages?: PluginMessages;
 }
 
 /** Everything the installed plugins contribute, checked once at build time. */
@@ -181,7 +184,18 @@ export interface AdminRegistry {
   readonly panels: ReadonlyArray<AdminPanel>;
   readonly blocks: ReadonlyArray<AdminBlock>;
   readonly mediaSources: ReadonlyArray<AdminMediaSource>;
+  readonly messages: ReadonlyArray<PluginMessages>;
 }
+
+/** A page's title, link label and description in the admin's language. */
+export const pageWords = (text: AdminText, page: AdminPage) => ({
+  title: text.or(`pages.${page.id}.title`, page.title),
+  label: text.or(`pages.${page.id}.label`, page.nav?.label ?? page.title),
+  description:
+    page.description === undefined
+      ? undefined
+      : text.or(`pages.${page.id}.description`, page.description)
+});
 
 /** The actions or panels that serve a collection's kind. */
 export const forKind = <
@@ -375,6 +389,7 @@ export function registerPlugins(
       ids,
       plugins.map(each => each.mediaSources),
       'media source'
-    )
+    ),
+    messages: plugins.flatMap(each => (each.messages ? [each.messages] : []))
   };
 }

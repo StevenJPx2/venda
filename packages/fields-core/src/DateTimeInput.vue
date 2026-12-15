@@ -10,11 +10,13 @@ import {
   type DateValue,
   type ZonedDateTime
 } from '@internationalized/date';
+import { useText } from '@venda/admin';
 import { computed, shallowRef } from 'vue';
 import { textOf, type FieldProps } from './values';
 
 const props = defineProps<FieldProps>();
 const emit = defineEmits<{ 'update:modelValue': [value: string | null] }>();
+const { t } = useText();
 
 // The hour used when a day is picked before any time is set.
 const DEFAULT_HOUR = 9;
@@ -87,7 +89,7 @@ function onPickDay(emitted: Emitted) {
         variant="link"
         size="sm"
         icon="i-lucide-x"
-        aria-label="Clear"
+        :aria-label="t('fields.datetime.clear')"
         class="px-0"
         @click="save(null)"
       />
@@ -98,7 +100,7 @@ function onPickDay(emitted: Emitted) {
           variant="link"
           size="sm"
           icon="i-lucide-calendar"
-          aria-label="Pick a day"
+          :aria-label="t('fields.datetime.pick-day')"
           class="px-0"
         />
 

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { slugOf, useAdmin, useAdminAction } from '@venda/admin';
+import { slugOf, useAdmin, useAdminAction, useText } from '@venda/admin';
 import type { CollectionSummary } from '@venda/contract';
 import { computed, shallowRef, watch } from 'vue';
 import DialogFooter from './DialogFooter.vue';
@@ -10,6 +10,7 @@ import { entryPath } from './entries';
 // a new, unpublished copy. A single collection's one entry is always `index`.
 const props = defineProps<{ collection: CollectionSummary; label: string }>();
 const admin = useAdmin();
+const { t } = useText();
 const action = useAdminAction();
 const open = shallowRef(false);
 const title = shallowRef('');
@@ -57,21 +58,22 @@ const create = () =>
     v-model:open="open"
     :title="label"
     :description="
-      single
-        ? 'This collection holds one entry. It opens as a draft until you publish it.'
-        : 'It opens as a draft, and stays out of the site until you publish it.'
+      t(single ? 'content.new.description-single' : 'content.new.description')
     "
     :dismissible="!action.busy.value"
   >
     <template #body>
       <form class="grid gap-4" @submit.prevent="create">
-        <UFormField v-if="collection.titleField" label="Title">
+        <UFormField
+          v-if="collection.titleField"
+          :label="t('content.new.title')"
+        >
           <UInput v-model="title" autofocus class="w-full" />
         </UFormField>
 
         <UFormField
-          label="Slug"
-          help="The file name, and usually the address on the site."
+          :label="t('content.new.slug')"
+          :help="t('content.new.slug-help')"
         >
           <UInput
             v-model="slug"
@@ -82,7 +84,7 @@ const create = () =>
         </UFormField>
 
         <DialogFooter
-          label="Create"
+          :label="t('content.new.create')"
           :error="action.error.value"
           :busy="action.busy.value"
           :disabled="!slug"
