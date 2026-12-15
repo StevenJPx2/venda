@@ -35,6 +35,13 @@ export class Conflict extends Schema.TaggedError<Conflict>()(
   { httpApiStatus: 409 }
 ) {}
 
+/** Content kept changing under a write or a read; nothing was written, so retry. */
+export class WriteBusy extends Schema.TaggedError<WriteBusy>()(
+  'WriteBusy',
+  {},
+  { httpApiStatus: 409 }
+) {}
+
 export class EditedElsewhere extends Schema.TaggedError<EditedElsewhere>()(
   'EditedElsewhere',
   { revision: Schema.Int },
@@ -91,7 +98,8 @@ const errors = [
   EditedElsewhere,
   InvalidContent,
   Conflict,
-  SlugTaken
+  SlugTaken,
+  WriteBusy
 ] as const;
 
 /** One version of an entry's file, newest first in its history. */
@@ -183,7 +191,7 @@ export class ContentWriteApi extends HttpApiGroup.make('contentWrite')
     HttpApiEndpoint.put('saveSite', '/admin/site', {
       payload: SiteChanges,
       success: SiteDocument,
-      error: [Forbidden, Conflict, InvalidContent, ContentTooLarge]
+      error: [Forbidden, Conflict, InvalidContent, ContentTooLarge, WriteBusy]
     }),
     HttpApiEndpoint.get('copy', `${base}/copy`, {
       params: EntryRef,

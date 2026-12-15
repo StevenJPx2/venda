@@ -1,7 +1,7 @@
 // Ordinary writes cannot revive a trashed entry, including through the other
 // Markdown extension. Only the restore operation supplies a matching revision.
 import { EntryTrashed } from '@venda/contract';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 import { Effect } from 'effect';
 import { Database, type SqlWrite } from '../database';
 import type { FileChange } from './files';
@@ -20,31 +20,60 @@ const refAt = (path: string) => {
     : undefined;
 };
 
+/** D1 binds at most 100 parameters in one statement; two per slug leaves room. */
+const SLUGS_PER_QUERY = 40;
+
+/**
+ * Refuses the first changed entry that is in Trash, read in chunked queries
+ * by collection instead of one query per file: the batch then holds
+ * statements for the files, not for checking them.
+ */
 export const assertActiveFiles = (
   files: ReadonlyArray<FileChange>,
   revival: Revival | undefined
 ) =>
   Effect.gen(function* () {
     const db = yield* Database;
-
-    for (const file of files) {
+    const refs = files.flatMap(file => {
       const ref = refAt(file.path);
 
-      if (!ref || revival?.path === file.path) continue;
+      return ref && revival?.path !== file.path ? [ref] : [];
+    });
+    const byCollection = new Map<string, Set<string>>();
 
-      const [row] = yield* db
-        .select({ slug: contentWork.slug })
-        .from(contentWork)
-        .where(
-          and(
-            eq(contentWork.collection, ref.collection),
-            eq(contentWork.slug, ref.slug),
-            eq(contentWork.status, 'trashed')
-          )
-        );
+    for (const ref of refs) {
+      const slugs = byCollection.get(ref.collection) ?? new Set<string>();
 
-      if (row) return yield* new EntryTrashed(ref);
+      slugs.add(ref.slug);
+      byCollection.set(ref.collection, slugs);
     }
+
+    const trashed = new Set<string>();
+
+    for (const [collection, slugs] of byCollection) {
+      const list = [...slugs];
+
+      for (let at = 0; at < list.length; at += SLUGS_PER_QUERY) {
+        const rows = yield* db
+          .select({ slug: contentWork.slug })
+          .from(contentWork)
+          .where(
+            and(
+              eq(contentWork.collection, collection),
+              inArray(contentWork.slug, list.slice(at, at + SLUGS_PER_QUERY)),
+              eq(contentWork.status, 'trashed')
+            )
+          );
+
+        for (const row of rows) trashed.add(collection + '/' + row.slug);
+      }
+    }
+
+    const blocked = refs.find(ref =>
+      trashed.has(ref.collection + '/' + ref.slug)
+    );
+
+    if (blocked) return yield* new EntryTrashed(blocked);
   });
 
 /** A trash decision made after the pre-check still aborts the batch. */

@@ -45,6 +45,10 @@ const MESSAGES = new Map([
     'This change moves more entries than one save can. Make it with the CLI: venda pull, edit config.ts, venda push.'
   ],
   [
+    'WriteBusy',
+    'Content is changing fast right now, and nothing was saved. Try again in a moment.'
+  ],
+  [
     'CollectionNotEmpty',
     'This collection still has entries. Delete them, and empty them from Trash, first.'
   ]

@@ -1,4 +1,4 @@
-import { Conflict } from '@venda/contract';
+import { WriteBusy } from '@venda/contract';
 import { Effect, Option, Result } from 'effect';
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import { getPublished } from '../src/content';
@@ -14,7 +14,7 @@ beforeEach(async () => {
 
 afterEach(() => h.close());
 
-it('retries an index race at most twice and never partially writes the requested file', async () => {
+it('retries a collection race, answers WriteBusy, and never partially writes', async () => {
   let attempts = 0;
   const raced = await h.run(
     Effect.gen(function* () {
@@ -70,16 +70,12 @@ it('retries an index race at most twice and never partially writes the requested
     })
   );
 
-  expect(attempts).toBe(3);
-  expect(Result.isFailure(raced) && raced.failure).toEqual(
-    new Conflict({
-      path: 'blog/second.md',
-      sha: Option.getOrThrow(await h.run(fileAt('blog/second.md'))).sha
-    })
-  );
+  // One first try and three retries; the competing write lands each time.
+  expect(attempts).toBe(4);
+  expect(Result.isFailure(raced) && raced.failure).toEqual(new WriteBusy());
   expect(await h.file('blog/hello.md')).toBe(post('Hello'));
   expect((await h.run(getPublished('blog', 'hello'))).data.title).toBe('Hello');
-  expect(await h.revisions()).toHaveLength(3);
+  expect(await h.revisions()).toHaveLength(4);
 });
 
 it('allows disjoint content writes to finish without duplicate revisions', async () => {

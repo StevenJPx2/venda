@@ -332,9 +332,11 @@ async function seed() {
 
   const all = await tryContent();
 
-  for (let at = 0; at < all.length; at += 200) {
+  // 100 files a request, the API limit: a file costs about seven
+  // statements, so a request stays under D1's 1,000 per request.
+  for (let at = 0; at < all.length; at += 100) {
     const answer = await asOwner('/admin/import', {
-      files: all.slice(at, at + 200)
+      files: all.slice(at, at + 100)
     });
 
     if (!answer.ok) throw new Error(`Import answered ${answer.status}`);

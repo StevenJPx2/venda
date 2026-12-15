@@ -9,7 +9,8 @@ import {
   EntryRef,
   EntryTrashed,
   InvalidContent,
-  WorkingCopy
+  WorkingCopy,
+  WriteBusy
 } from './content-write';
 
 export class EntryNotTrashed extends Schema.TaggedError<EntryNotTrashed>()(
@@ -48,7 +49,8 @@ const errors = [
   Conflict,
   EditedElsewhere,
   InvalidContent,
-  ContentTooLarge
+  ContentTooLarge,
+  WriteBusy
 ] as const;
 const base = '/admin/collections/:collection/entries/:slug';
 
