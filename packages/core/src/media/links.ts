@@ -1,7 +1,7 @@
 // Upload links: a URL that takes one file by PUT for an hour, with no
 // sign-in, for scripts, CI and site forms. Only the secret's SHA-256 is kept.
 // The file counts as the creating person's upload, into the link's folder.
-import { name } from '@gdp-ts/core';
+import { name, type Named } from '@gdp-ts/core';
 import { UploadLink, UploadLinkNotFound, UserId } from '@venda/contract';
 import { and, eq, gt, isNull, lte } from 'drizzle-orm';
 import { DateTime, Duration, Effect } from 'effect';
@@ -14,11 +14,11 @@ import { mediaUploadLinks } from './schema';
 
 const LINK_LIFE = Duration.hours(1);
 
-export const createUploadLink = <A>(
-  user: { readonly value: string },
+export const createUploadLink = <U>(
+  user: Named<U, UserId>,
   folder: string,
   origin: string,
-  _proof: CanEditFiles<A>
+  _proof: CanEditFiles<U>
 ) =>
   Effect.gen(function* () {
     const db = yield* Database;
