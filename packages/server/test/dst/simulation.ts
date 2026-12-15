@@ -30,6 +30,8 @@ export class Simulation {
   now = Date.UTC(2026, 0, 5, 9);
   /** Called whenever time moves, to move the app's clock with it. */
   onTime: (now: number) => void = () => undefined;
+  /** While true, picking the next step does not move time, so a step may set the clock itself to an exact moment (a scheduled date, the trash's 30 days). */
+  holdClock = false;
   /** Called between steps, while nothing runs: the place for checks. */
   onStep: () => void = () => undefined;
   #waiting: Array<Waiting> = [];
@@ -122,8 +124,11 @@ export class Simulation {
 
       if (next === undefined) throw new Error('Nothing is waiting');
 
-      this.now += this.random.int(1_500);
-      this.onTime(this.now);
+      if (!this.holdClock) {
+        this.now += this.random.int(1_500);
+        this.onTime(this.now);
+      }
+
       this.trace.push(`${next.actor} ${next.label}`);
       this.#current = next.actor;
       next.resume();

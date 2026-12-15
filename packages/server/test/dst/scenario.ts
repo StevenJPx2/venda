@@ -14,6 +14,7 @@ const COLLECTION = 'journal';
 const SLUGS = ['one', 'two', 'three', 'four', 'five', 'six', 'one.fr'];
 const IMPORTED = SLUGS.slice(0, 4);
 const ACTIONS = 6;
+const DAY_MS = 24 * 60 * 60 * 1000;
 const ROLES = ['editor', 'author', 'contributor'];
 
 // A nested taxonomy: hills sits inside places.
@@ -130,7 +131,11 @@ const Copy = Schema.Struct({
   slug: Schema.String,
   data: Schema.Record(Schema.String, Schema.Json),
   revision: Schema.Number,
-  currentSha: Schema.NullOr(Schema.String)
+  baseSha: Schema.NullOr(Schema.String),
+  currentSha: Schema.NullOr(Schema.String),
+  publishedAt: Schema.NullOr(Schema.String),
+  dirty: Schema.Boolean,
+  changedOutside: Schema.Boolean
 });
 
 type Copy = typeof Copy.Type;
@@ -238,6 +243,13 @@ const History = Schema.Array(
 );
 const Version = Schema.Struct({ data: Schema.Json });
 const Shown = Schema.Array(Schema.Struct({ id: Schema.Number }));
+const Problems = Schema.Array(
+  Schema.Struct({
+    path: Schema.String,
+    message: Schema.String,
+    line: Schema.NullOr(Schema.Number)
+  })
+);
 const Moderated = Schema.Array(
   Schema.Struct({ id: Schema.Number, status: Schema.String })
 );
@@ -245,6 +257,15 @@ const Joined = Schema.Struct({ id: Schema.String });
 const Invited = Schema.Struct({ token: Schema.String });
 const Token = Schema.Struct({ secret: Schema.String });
 const FileText = Schema.Struct({ text: Schema.String, sha: Schema.String });
+const FileRevisionRow = Schema.Struct({
+  id: Schema.Number,
+  sha: Schema.NullOr(Schema.String),
+  parentSha: Schema.NullOr(Schema.String),
+  message: Schema.String,
+  authorName: Schema.String,
+  createdAt: Schema.String
+});
+const FileRevisions = Schema.Array(FileRevisionRow);
 const Written = Schema.Struct({
   files: Schema.Array(
     Schema.Struct({ path: Schema.String, sha: Schema.NullOr(Schema.String) })
@@ -373,6 +394,14 @@ interface Person {
   readonly cookie: string;
 }
 
+/** The account-lifecycle actor's person; nobody else acts as them. */
+interface ExtraAccount {
+  id: string;
+  cookie: string;
+  password: string;
+  token: string;
+}
+
 const entry = (slug: string) =>
   `/admin/collections/${COLLECTION}/entries/${slug}`;
 
@@ -423,7 +452,7 @@ class Tab {
     const { random } = this.#scenario.sim;
     const slug = random.pick(this.#scenario.slugs);
     const copy = this.#copies.get(slug);
-    const choice = random.int(16);
+    const choice = random.int(17);
 
     if (copy === undefined || choice === 0)
       this.#keep(await this.#call(`${entry(slug)}/copy`));
@@ -442,7 +471,8 @@ class Tab {
       [12, () => this.#structured(copy)],
       [13, () => this.#relations(slug)],
       [14, () => this.#languages()],
-      [15, () => this.#history(slug)]
+      [15, () => this.#history(slug)],
+      [16, () => this.#rebase(copy)]
     ]);
 
     await (actions.get(choice) ?? (() => this.#create(slug)))();
@@ -495,6 +525,73 @@ class Tab {
       sim.fail(`${slug}'s version ${id} came back as ${answer.text}`);
   }
 
+  /**
+   * A dirty copy whose file moved outside it rebases onto the exact file it
+   * chooses: it keeps its edits, and may then publish over that file. Any
+   * other SHA is refused.
+   */
+  async #rebase(copy: Copy) {
+    const { sim } = this.#scenario;
+    const opened = await this.#call(`${entry(copy.slug)}/copy`);
+
+    if (opened.status !== 200) return;
+
+    const fresh = read(Copy, this.#keep(opened));
+
+    await this.#refusedRebase(fresh);
+
+    if (!fresh.dirty || !fresh.changedOutside || fresh.currentSha === null)
+      return;
+
+    const answer = await this.#call(`${entry(copy.slug)}/copy/rebase`, 'POST', {
+      revision: fresh.revision,
+      sha: fresh.currentSha
+    });
+
+    if (answer.status !== 200) return;
+
+    const saved = read(Copy, this.#keep(answer));
+
+    this.#checkRebased(fresh, saved);
+
+    if (sim.random.chance(0.5)) await this.#publish(saved, false);
+  }
+
+  /** A rebase onto a SHA that never was is refused. */
+  async #refusedRebase(fresh: Copy) {
+    const refused = await this.#call(
+      `${entry(fresh.slug)}/copy/rebase`,
+      'POST',
+      {
+        revision: fresh.revision,
+        sha: '0'.repeat(40)
+      }
+    );
+
+    if (refused.status === 200)
+      this.#scenario.sim.fail('a rebase onto a SHA that never was succeeded');
+  }
+
+  /** What a rebase landing exactly once must have kept. */
+  #checkRebased(fresh: Copy, saved: Copy) {
+    const { sim } = this.#scenario;
+
+    if (saved.revision < fresh.revision + 1)
+      sim.fail('a rebase moved the copy revision back');
+
+    // At exactly one bump, nobody else touched the copy since.
+    if (saved.revision === fresh.revision + 1) {
+      if (saved.baseSha !== fresh.currentSha)
+        sim.fail('a rebase did not take the SHA it was given as its base');
+
+      if (JSON.stringify(saved.data) !== JSON.stringify(fresh.data))
+        sim.fail('a rebase changed the saved edits');
+
+      if (saved.publishedAt !== fresh.publishedAt)
+        sim.fail('a rebase changed the publish date');
+    }
+  }
+
   async #save(copy: Copy, action: number) {
     const { sim } = this.#scenario;
     const body = {
@@ -518,7 +615,7 @@ class Tab {
     );
   }
 
-  async #publish(copy: Copy) {
+  async #publish(copy: Copy, retry = true) {
     const published = this.#keep(
       await this.#call(`${entry(copy.slug)}/publish`, 'POST', {
         revision: copy.revision
@@ -531,6 +628,7 @@ class Tab {
         sha: read(Copy, published).currentSha,
         by: this.#scenario.sim.current
       });
+    else if (published.status === 409 && retry) await this.#rebase(copy);
   }
 
   async #lifecycle(copy: Copy, trash: boolean) {
@@ -1200,6 +1298,19 @@ class Tab {
       sim.fail('a file sent by an upload link is not in its folder');
 
     await this.#scenario.call([404], path, { method: 'PUT', bytes });
+
+    // A link nobody uses lapses at its hour, and takes nothing after.
+    const lapsing = await this.#call('/admin/media/upload-links', 'POST', {
+      folder: 'links'
+    });
+
+    if (lapsing.status !== 200) return;
+
+    const stale = read(Schema.Struct({ url: Schema.String }), lapsing);
+    const stalePath = `${new URL(stale.url).pathname.slice('/api'.length)}?name=${slug}.svg&type=image/svg%2Bxml`;
+
+    this.#scenario.advance(61 * 60_000);
+    await this.#scenario.call([404], stalePath, { method: 'PUT', bytes });
   }
 
   /** A Range header gets exactly those bytes, as a video player asks for them. */
@@ -1275,6 +1386,9 @@ export class Scenario {
   readonly #clis: number;
   readonly #modelers: number;
   #secret = '';
+  readonly #extra: ExtraAccount;
+  #finisherCookie = '';
+  #running = 0;
   readonly #disabled = new Set<string>();
   // Comments the owner set approved at some point.
   readonly #approved = new Set<number>();
@@ -1289,10 +1403,16 @@ export class Scenario {
     this.#scripts = random.int(3);
     this.#clis = random.int(3);
     this.#modelers = random.int(3);
+    this.#extra = { id: '', cookie: '', password: 'extra-password', token: '' };
   }
 
   get sim(): Simulation {
     return this.#world.sim;
+  }
+
+  /** Moves the world's clock on; a step that waits out an expiry does this. */
+  advance(by: number): void {
+    this.#world.advance(by);
   }
 
   /** A request that must answer with one of `allowed`, noted in the trace. */
@@ -1320,7 +1440,19 @@ export class Scenario {
   }
 
   start(): void {
-    this.sim.spawn('setup', () => this.#setup());
+    this.#spawn('setup', () => this.#setup());
+  }
+
+  /** Spawns an actor the finisher waits for; the finisher itself is not counted. */
+  #spawn(name: string, task: () => Promise<void>): void {
+    this.#running++;
+    this.sim.spawn(name, async () => {
+      try {
+        await task();
+      } finally {
+        this.#running--;
+      }
+    });
   }
 
   async #signIn(email: string, password: string) {
@@ -1355,7 +1487,11 @@ export class Scenario {
           ...IMPORTED.map(slug => ({
             path: `${COLLECTION}/${slug}.md`,
             text: `---\ntitle: ${slug}\n---\n\nBody.\n`
-          }))
+          })),
+          {
+            path: `${COLLECTION}/broken.md`,
+            text: '---\nsummary: No title here\n---\n\nBody.\n'
+          }
         ]
       }
     });
@@ -1365,6 +1501,16 @@ export class Scenario {
     for (const role of ROLES) await this.#join(owner, role);
 
     await this.#assign(owner);
+
+    const extra = await this.#accept(
+      owner,
+      'extra@venda.test',
+      'extra',
+      this.#extra.password
+    );
+
+    this.#extra.id = extra.id;
+    this.#extra.cookie = extra.cookie;
     this.#secret = read(
       Token,
       await this.call([200], '/tokens', {
@@ -1377,29 +1523,35 @@ export class Scenario {
   }
 
   async #join(owner: string, role: string) {
-    const email = `${role}@venda.test`;
-    const password = `${role}-password`;
+    const joined = await this.#accept(
+      owner,
+      `${role}@venda.test`,
+      role,
+      `${role}-password`
+    );
+
+    this.#people.push({ name: role, id: joined.id, cookie: joined.cookie });
+  }
+
+  /** Invites one person and signs them in, as accepting an invitation does. */
+  async #accept(owner: string, email: string, name: string, password: string) {
     const { token } = read(
       Invited,
       await this.call([200], '/invitations', {
         method: 'POST',
         cookie: owner,
-        body: { email, role }
+        body: { email, role: 'contributor' }
       })
     );
     const { id } = read(
       Joined,
       await this.call([200], `/join/${token}`, {
         method: 'POST',
-        body: { name: role, password }
+        body: { name, password }
       })
     );
 
-    this.#people.push({
-      name: role,
-      id,
-      cookie: await this.#signIn(email, password)
-    });
+    return { id, cookie: await this.#signIn(email, password) };
   }
 
   /** The author owns one entry, so authors have something of their own. */
@@ -1428,7 +1580,7 @@ export class Scenario {
         random.int(this.#world.instances.length)
       );
 
-      this.sim.spawn(`tab${tab}-${person.name}`, () =>
+      this.#spawn(`tab${tab}-${person.name}`, () =>
         this.#repeat(action => actor.act(action))
       );
     }
@@ -1436,13 +1588,13 @@ export class Scenario {
     for (let script = 0; script < this.#scripts; script++) {
       const files = new Map<string, typeof FileText.Type>();
 
-      this.sim.spawn(`script${script}`, () =>
+      this.#spawn(`script${script}`, () =>
         this.#repeat(action => this.#script(files, action))
       );
     }
 
     for (let cli = 0; cli < this.#clis; cli++)
-      this.sim.spawn(`cli${cli}`, async () => {
+      this.#spawn(`cli${cli}`, async () => {
         const script = new CliScript(
           this.sim,
           this.checks,
@@ -1454,18 +1606,24 @@ export class Scenario {
         await this.#repeat(action => script.act(action));
       });
 
-    this.sim.spawn('admin', () =>
+    this.#spawn('admin', () =>
       this.#repeat(action => this.#admin(owner, action))
     );
-    this.sim.spawn('reader', () => this.#repeat(() => this.#reader()));
-    this.sim.spawn('commenter', () =>
+    this.#spawn('reader', () => this.#repeat(() => this.#reader()));
+    this.#spawn('commenter', () =>
       this.#repeat(action => this.#comments(owner, action))
+    );
+    this.#spawn('accounts', () =>
+      this.#repeat(action => this.#accounts(owner, action))
     );
 
     for (let modeler = 0; modeler < this.#modelers; modeler++)
-      this.sim.spawn(`modeler${modeler}`, () =>
+      this.#spawn(`modeler${modeler}`, () =>
         this.#repeat(action => this.#model(owner, action))
       );
+
+    // Not counted: it runs only once every counted actor has finished.
+    this.sim.spawn('finisher', () => this.#finish(owner));
   }
 
   async #repeat(action: (index: number) => Promise<void>) {
@@ -1515,17 +1673,154 @@ export class Scenario {
       });
       known.set(path, { text, sha: file.sha ?? '' });
     }
+
+    const current = known.get(path);
+
+    if (current !== undefined && this.sim.random.chance(0.5))
+      await this.#fileHistory(path, current, known);
+  }
+
+  /** A request on the script's token, for the files the script works on. */
+  #tokenCall(url: string, body?: Schema.Json) {
+    return this.call(
+      [200, 404, 409],
+      url,
+      body === undefined
+        ? { bearer: this.#secret }
+        : { method: 'POST', bearer: this.#secret, body }
+    );
+  }
+
+  /**
+   * A file's revisions come newest first, each written from the one after
+   * it; the just-written version reads back by its SHA, an unknown SHA is a
+   * 404, and an older version may be restored as a new write.
+   */
+  async #fileHistory(
+    path: string,
+    written: typeof FileText.Type,
+    known: Map<string, typeof FileText.Type>
+  ) {
+    const { sim } = this;
+    const listed = await this.#tokenCall(
+      `/admin/files/revisions?path=${encodeURIComponent(path)}`
+    );
+
+    if (listed.status !== 200) return;
+
+    const rows = read(FileRevisions, listed);
+
+    this.#checkRevisionChain(path, rows, listed.text);
+
+    const shown = await this.#tokenCall(
+      `/admin/files/revision?path=${encodeURIComponent(path)}&sha=${written.sha}`
+    );
+
+    if (shown.status === 200 && read(FileText, shown).text !== written.text)
+      sim.fail(`${path} at ${written.sha} read back as other text`);
+
+    const bogus = await this.#tokenCall(
+      `/admin/files/revision?path=${encodeURIComponent(path)}&sha=${'0'.repeat(40)}`
+    );
+
+    if (bogus.status === 200)
+      sim.fail('a file revision that never was answered 200');
+
+    await this.#fileRestore(path, rows, written, known);
+  }
+
+  /** Revisions come newest first, each written from the one after it. */
+  #checkRevisionChain(
+    path: string,
+    rows: ReadonlyArray<typeof FileRevisionRow.Type>,
+    listed: string
+  ) {
+    const { sim } = this;
+
+    for (const [index, row] of rows.entries()) {
+      if (index > 0 && row.id >= rows[index - 1]!.id)
+        sim.fail(`${path}'s revisions are out of order: ${listed}`);
+
+      const older = rows[index + 1];
+
+      if (older !== undefined && row.parentSha !== older.sha)
+        sim.fail(
+          `${path}'s revision ${row.id} was not written from the one before it`
+        );
+    }
+  }
+
+  /** Writes an older version's text back over the file, from the SHA it is at now. */
+  async #fileRestore(
+    path: string,
+    rows: ReadonlyArray<typeof FileRevisionRow.Type>,
+    written: typeof FileText.Type,
+    known: Map<string, typeof FileText.Type>
+  ) {
+    const current = known.get(path);
+    const oldText = await this.#olderText(path, rows, written.sha);
+
+    if (current === undefined || oldText === null || oldText === current.text)
+      return;
+
+    const restored = await this.#tokenCall('/admin/files', {
+      message: 'Restore an earlier version',
+      changes: [{ path, text: oldText, baseSha: current.sha }]
+    });
+
+    if (restored.status !== 200) {
+      await this.#refreshKnown(path, known);
+
+      return;
+    }
+
+    for (const file of read(Written, restored).files) {
+      this.checks.confirmed.push({
+        path,
+        sha: file.sha,
+        parentSha: current.sha,
+        by: this.sim.current
+      });
+      known.set(path, { text: oldText, sha: file.sha ?? '' });
+    }
+  }
+
+  /** The text of the newest version before the one just written, if any. */
+  async #olderText(
+    path: string,
+    rows: ReadonlyArray<typeof FileRevisionRow.Type>,
+    writtenSha: string
+  ) {
+    const older = rows.find(row => row.sha !== null && row.sha !== writtenSha);
+
+    if (older === undefined || older.sha === null) return null;
+
+    const at = await this.#tokenCall(
+      `/admin/files/revision?path=${encodeURIComponent(path)}&sha=${older.sha}`
+    );
+
+    return at.status === 200 ? read(FileText, at).text : null;
+  }
+
+  /** Re-reads a file whose write was refused, as the script settles conflicts. */
+  async #refreshKnown(path: string, known: Map<string, typeof FileText.Type>) {
+    const fresh = await this.#tokenCall(
+      `/admin/files/read?path=${encodeURIComponent(path)}`
+    );
+
+    if (fresh.status === 200) known.set(path, read(FileText, fresh));
   }
 
   /** The owner in Settings: the site's name, people, and imports. */
   async #admin(owner: string, action: number) {
-    const choice = this.sim.random.int(11);
+    const choice = this.sim.random.int(12);
 
     if (choice < 4) await this.#saveSite(owner, action);
     else if (choice < 6) await this.#changeRole(owner);
     else if (choice < 8) await this.#toggleSomeone(owner);
     else if (choice < 10) await this.#import(owner, action);
-    else await this.#emptyTrash(owner);
+    else if (choice < 11) await this.#emptyTrash(owner);
+    else await this.#problems(owner);
   }
 
   /**
@@ -1618,6 +1913,94 @@ export class Scenario {
       this.sim.fail(
         `/redirects/match?path=${path} gave ${match.text}, not ${JSON.stringify(expected)}`
       );
+  }
+
+  /** One person nobody else touches, walked through the account lifecycle. */
+  async #accounts(owner: string, action: number) {
+    if (action === 0) await this.#signOut();
+    else if (action === 1) await this.#changeOwnPassword();
+    else if (action === 2) await this.#disableExtra(owner);
+    else await this.#extraStillWorks();
+  }
+
+  /** Signing out ends that session, on its own isolate at once and everywhere once kept reads expire. */
+  async #signOut() {
+    const extra = this.#extra;
+
+    await this.call(
+      [204],
+      '/auth/sign-out',
+      { method: 'POST', cookie: extra.cookie },
+      0
+    );
+    await this.call([401], '/auth/me', { cookie: extra.cookie }, 0);
+
+    // Another isolate may keep serving the session for up to a minute.
+    this.advance(61_000);
+    await this.call([401], '/auth/me', { cookie: extra.cookie }, 1);
+    extra.cookie = await this.#signIn('extra@venda.test', extra.password);
+  }
+
+  /** A password change rotates the session: old cookies and the old password die, tokens carry on. */
+  async #changeOwnPassword() {
+    const extra = this.#extra;
+    const created = await this.call([200], '/tokens', {
+      method: 'POST',
+      cookie: extra.cookie,
+      body: { name: 'extra script' }
+    });
+
+    extra.token = read(Token, created).secret;
+    await this.call([401], '/auth/password', {
+      method: 'POST',
+      cookie: extra.cookie,
+      body: { current: 'not the password', next: 'extra-password-2' }
+    });
+
+    const changed = await this.call([204], '/auth/password', {
+      method: 'POST',
+      cookie: extra.cookie,
+      body: { current: extra.password, next: 'extra-password-2' }
+    });
+    const rotated = changed.cookie ?? '';
+
+    await this.call([401], '/auth/me', { cookie: extra.cookie });
+    await this.call([200], '/auth/me', { cookie: rotated });
+    await this.call([200], '/auth/me', { bearer: extra.token });
+    await this.call([401], '/auth/sign-in', {
+      method: 'POST',
+      body: { email: 'extra@venda.test', password: extra.password }
+    });
+    extra.password = 'extra-password-2';
+    extra.cookie = await this.#signIn('extra@venda.test', extra.password);
+  }
+
+  /** A disabled person cannot sign in, and their sessions and tokens stop; enabling lets them back in. */
+  async #disableExtra(owner: string) {
+    const extra = this.#extra;
+    const set = (status: string) =>
+      this.call([200], `/users/${extra.id}`, {
+        method: 'PATCH',
+        cookie: owner,
+        body: { status }
+      });
+
+    await set('disabled');
+    await this.call([401], '/auth/me', { cookie: extra.cookie });
+    await this.call([401], '/auth/me', { bearer: extra.token });
+    await this.call([401], '/auth/sign-in', {
+      method: 'POST',
+      body: { email: 'extra@venda.test', password: extra.password }
+    });
+    await set('active');
+    extra.cookie = await this.#signIn('extra@venda.test', extra.password);
+    await this.call([200], '/auth/me', { bearer: extra.token });
+  }
+
+  /** After the lifecycle above, the person's session and token still work. */
+  async #extraStillWorks() {
+    await this.call([200], '/auth/me', { cookie: this.#extra.cookie });
+    await this.call([200], '/auth/me', { bearer: this.#extra.token });
   }
 
   async #changeRole(owner: string) {
@@ -1766,6 +2149,36 @@ export class Scenario {
         );
   }
 
+  /**
+   * The problems list holds every unreadable file in path order, the broken
+   * import among them; only administrators may read it.
+   */
+  async #problems(owner: string) {
+    const { sim } = this;
+    const answer = await this.call([200], '/admin/content-problems', {
+      cookie: owner
+    });
+    const rows = read(Problems, answer);
+
+    for (const [index, row] of rows.entries()) {
+      if (index > 0 && row.path <= rows[index - 1]!.path)
+        sim.fail(
+          `content problems are out of order or repeated: ${answer.text}`
+        );
+
+      if (!row.message) sim.fail(`problem ${row.path} has no message`);
+    }
+
+    if (!rows.some(row => row.path === `${COLLECTION}/broken.md`))
+      sim.fail(`the broken import is not listed as a problem: ${answer.text}`);
+
+    const person = sim.random.pick(this.#people.slice(1));
+
+    await this.call([401, 403], '/admin/content-problems', {
+      cookie: person.cookie
+    });
+  }
+
   /** Imports a folder holding new versions of a few entries. */
   async #import(owner: string, action: number) {
     const slugs = new Set(
@@ -1850,6 +2263,271 @@ export class Scenario {
         ? { method: 'DELETE', cookie: owner }
         : { method: 'POST', cookie: owner, body: { status: next } }
     );
+  }
+
+  /**
+   * Runs alone at the end, so it may move the clock by days and freeze it:
+   * a future publish date is crossed exactly, and trash aged past 30 days
+   * is emptied by the scheduled task itself.
+   */
+  async #finish(owner: string) {
+    while (this.#running > 0) await this.sim.turn('waiting for the swarm');
+
+    this.#finisherCookie = owner;
+    this.sim.holdClock = true;
+    await this.#futureBoundary();
+    await this.#rebaseScenario();
+    await this.#makePublished('keeper', null);
+    const kept = await this.call([200], `/content/${COLLECTION}/keeper`, {}, 0);
+    const old = await this.#makePublished('purge-old', null);
+    const trashedAt = await this.#trashEntry('purge-old', old);
+    const at = Date.parse(trashedAt);
+
+    // Exactly 30 days in the trash is not yet purged; a millisecond on, it is.
+    this.#world.setNow(at + 30 * DAY_MS);
+    await this.#world.purgeTrash();
+    // The owner's session from setup has lapsed by now; sign in afresh.
+    this.#finisherCookie = await this.#signIn(OWNER.email, OWNER.password);
+    await this.#inTrash('purge-old', true);
+    await this.#keeperUnchanged(kept);
+    this.#world.setNow(at + 30 * DAY_MS + 1);
+    await this.#world.purgeTrash();
+    await this.#inTrash('purge-old', false);
+
+    // Newer trash is kept, and published reads are as they were.
+    const newer = await this.#makePublished('purge-new', null);
+
+    await this.#trashEntry('purge-new', newer);
+    await this.#world.purgeTrash();
+    await this.#inTrash('purge-new', true);
+    await this.#keeperUnchanged(kept);
+  }
+
+  /**
+   * A dirty copy whose file moved outside it: publishing conflicts, a rebase
+   * onto any other SHA is refused, and a rebase onto that file keeps the
+   * edits and lets the publish through.
+   */
+  async #rebaseScenario() {
+    const cookie = this.#finisherCookie;
+    const fresh = await this.#rebasedCopy();
+
+    await this.#publishRebased(fresh, cookie);
+  }
+
+  /** A published entry, saved over, then rewritten outside the copy. */
+  async #rebasedCopy() {
+    const { sim } = this;
+    const cookie = this.#finisherCookie;
+    const published = await this.#makePublished('rebased', null);
+    const saved = await this.call([200], `${entry('rebased')}/copy`, {
+      method: 'PUT',
+      cookie,
+      body: {
+        revision: published.revision,
+        data: { title: 'Mine' },
+        publishedAt: null
+      }
+    });
+    const mine = read(Copy, saved);
+
+    await this.call([200], '/admin/files', {
+      method: 'POST',
+      cookie,
+      body: {
+        message: 'An outside edit',
+        changes: [
+          {
+            path: `${COLLECTION}/rebased.md`,
+            text: '---\ntitle: Outside\n---\n\nOutside.\n',
+            baseSha: mine.baseSha
+          }
+        ]
+      }
+    });
+
+    const opened = await this.call([200], `${entry('rebased')}/copy`, {
+      cookie
+    });
+    const fresh = read(Copy, opened);
+
+    if (!fresh.dirty || !fresh.changedOutside || fresh.data.title !== 'Mine')
+      sim.fail(
+        `the outside edit did not leave a dirty, changed copy: ${opened.text}`
+      );
+
+    return fresh;
+  }
+
+  /** Publishing the rebuilt copy conflicts first; after a rebase it goes through. */
+  async #publishRebased(fresh: Copy, cookie: string) {
+    const { sim } = this;
+
+    await this.call([409], `${entry('rebased')}/publish`, {
+      method: 'POST',
+      cookie,
+      body: { revision: fresh.revision }
+    });
+    await this.call([409], `${entry('rebased')}/copy/rebase`, {
+      method: 'POST',
+      cookie,
+      body: { revision: fresh.revision, sha: '0'.repeat(40) }
+    });
+
+    const rebased = await this.call([200], `${entry('rebased')}/copy/rebase`, {
+      method: 'POST',
+      cookie,
+      body: { revision: fresh.revision, sha: fresh.currentSha }
+    });
+    const kept = read(Copy, rebased);
+
+    if (
+      kept.baseSha !== fresh.currentSha ||
+      kept.revision !== fresh.revision + 1 ||
+      kept.data.title !== 'Mine' ||
+      !kept.dirty
+    )
+      sim.fail(
+        `the rebase did not keep the edits on the new base: ${rebased.text}`
+      );
+
+    await this.call([200], `${entry('rebased')}/publish`, {
+      method: 'POST',
+      cookie,
+      body: { revision: kept.revision }
+    });
+
+    const shown = await this.call(
+      [200],
+      `/content/${COLLECTION}/rebased`,
+      {},
+      0
+    );
+
+    if (read(Placed, shown).data.title !== 'Mine')
+      sim.fail('the rebased publish did not put the kept edits live');
+  }
+
+  /** A future publish date: absent before it on every isolate, present exactly at it, cache included. */
+  async #futureBoundary() {
+    const at = this.sim.now + 300_000;
+
+    await this.#makePublished('future', new Date(at).toISOString());
+
+    for (const step of [at - 60_000, at - 1]) {
+      this.#world.setNow(step);
+
+      for (const instance of [0, 1]) {
+        await this.call([404], `/content/${COLLECTION}/future`, {}, instance);
+        await this.#listed('future', false, instance);
+      }
+    }
+
+    this.#world.setNow(at);
+
+    for (const instance of [0, 1]) {
+      const shown = await this.call(
+        [200],
+        `/content/${COLLECTION}/future`,
+        {},
+        instance
+      );
+
+      if (read(PublicEntry, shown).slug !== 'future')
+        this.sim.fail('the future entry showed as another entry at its date');
+
+      await this.#listed('future', true, instance);
+    }
+  }
+
+  /** Whether a list read on one isolate holds the slug. */
+  async #listed(slug: string, present: boolean, instance: number) {
+    const listed = await this.call(
+      [200],
+      `/content/${COLLECTION}`,
+      {},
+      instance
+    );
+    const found = read(Schema.Array(PublicEntry), listed).some(
+      each => each.slug === slug
+    );
+
+    if (found !== present)
+      this.sim.fail(`a list ${present ? 'misses' : 'shows early'} ${slug}`);
+  }
+
+  /** Creates, saves and publishes one entry of the finisher's own. */
+  async #makePublished(slug: string, publishedAt: string | null) {
+    const cookie = this.#finisherCookie;
+    const created = await this.call(
+      [200],
+      `/admin/collections/${COLLECTION}/entries`,
+      { method: 'POST', cookie, body: { slug, data: { title: slug } } }
+    );
+    const saved = await this.call([200], `${entry(slug)}/copy`, {
+      method: 'PUT',
+      cookie,
+      body: {
+        revision: read(Copy, created).revision,
+        data: { title: slug },
+        publishedAt
+      }
+    });
+    const published = await this.call([200], `${entry(slug)}/publish`, {
+      method: 'POST',
+      cookie,
+      body: { revision: read(Copy, saved).revision }
+    });
+
+    return read(Copy, published);
+  }
+
+  /** Trashes a published entry of the finisher's own; when it was trashed. */
+  async #trashEntry(slug: string, copy: Copy) {
+    await this.call([200], `${entry(slug)}/trash`, {
+      method: 'POST',
+      cookie: this.#finisherCookie,
+      body: { revision: copy.revision, sha: copy.currentSha ?? '' }
+    });
+    const found = (await this.#trashList()).find(item => item.slug === slug);
+
+    if (found === undefined) {
+      this.sim.fail(`${slug} is not in the trash after trashing it`);
+
+      return new Date(this.sim.now).toISOString();
+    }
+
+    return found.trashedAt;
+  }
+
+  /** The trash as the owner sees it. */
+  async #trashList() {
+    const listed = await this.call([200], '/admin/trash', {
+      cookie: this.#finisherCookie
+    });
+
+    return read(Trash, listed).items;
+  }
+
+  /** Whether the trash holds the slug. */
+  async #inTrash(slug: string, present: boolean) {
+    const held = (await this.#trashList()).some(item => item.slug === slug);
+
+    if (held !== present)
+      this.sim.fail(`the trash ${present ? 'lost' : 'still holds'} ${slug}`);
+  }
+
+  /** A published read is byte-identical before and after a purge. */
+  async #keeperUnchanged(before: Answer) {
+    const after = await this.call(
+      [200],
+      `/content/${COLLECTION}/keeper`,
+      {},
+      1
+    );
+
+    if (after.text !== before.text)
+      this.sim.fail('purging the trash changed a published read');
   }
 
   /** A site reading published content: only what was published, ever. */
