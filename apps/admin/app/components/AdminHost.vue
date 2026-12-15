@@ -3,6 +3,7 @@ import {
   AdminRegistryKey,
   AdminRuntimeKey,
   AdminTextKey,
+  adminMessages,
   createAdminRuntime,
   resolvePage
 } from '@venda/admin';
@@ -22,7 +23,7 @@ const removeGuard = router.beforeEach(
 onBeforeUnmount(removeGuard);
 provide(AdminRuntimeKey, admin);
 provide(AdminRegistryKey, registry);
-const text = adminText(registry.messages);
+const text = adminText([adminMessages, ...registry.messages]);
 
 provide(AdminTextKey, text);
 const route = useRoute();

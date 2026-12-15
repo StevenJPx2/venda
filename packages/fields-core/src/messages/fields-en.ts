@@ -1,5 +1,5 @@
 // English words of @venda/fields-core, the source for every other language.
-export const en = {
+export const fieldsEn = {
   'fields.blocks.name': 'block {number}',
   'fields.blocks.gone': 'This field no longer takes {type} blocks.',
   'fields.blocks.add': 'Add block',

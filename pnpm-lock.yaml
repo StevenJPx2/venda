@@ -479,6 +479,9 @@ importers:
       '@venda/editor-form':
         specifier: workspace:*
         version: link:../editor-form
+      '@venda/editor-kit':
+        specifier: workspace:*
+        version: link:../editor-kit
       '@venda/editor-writer':
         specifier: workspace:*
         version: link:../editor-writer

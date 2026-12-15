@@ -15,7 +15,7 @@ const tabs = computed(() => [
 </script>
 
 <template>
-  <AdminScreenHeader :title="t('content.comments.title')">
+  <AdminScreenHeader>
     <UButton
       :label="t('content.refresh')"
       icon="i-lucide-refresh-cw"

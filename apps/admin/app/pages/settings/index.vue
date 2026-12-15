@@ -19,6 +19,7 @@ provide(
   ScreenKey,
   computed(() => ({
     id: SETTINGS_SCREEN.id,
+    title: SETTINGS_SCREEN.title,
     description: text.t('settings.description')
   }))
 );
@@ -42,7 +43,7 @@ useHead({ title: () => windowTitle(admin.site.value, title.value) });
 
 <template>
   <div>
-    <AdminScreenHeader :title="title" />
+    <AdminScreenHeader />
 
     <AdminFeedback
       :empty="sections.length === 0"

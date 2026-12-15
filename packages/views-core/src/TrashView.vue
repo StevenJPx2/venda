@@ -11,7 +11,7 @@ const confirming = ref(false);
 </script>
 
 <template>
-  <AdminScreenHeader :title="t('content.trash.title')">
+  <AdminScreenHeader>
     <UButton
       :label="t('content.refresh')"
       icon="i-lucide-refresh-cw"

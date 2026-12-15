@@ -73,7 +73,7 @@ async function save() {
 </script>
 
 <template>
-  <AdminScreenHeader :title="t('accounts.people.title')">
+  <AdminScreenHeader>
     <UButton
       to="/settings/invitations"
       :label="t('accounts.invite-someone')"

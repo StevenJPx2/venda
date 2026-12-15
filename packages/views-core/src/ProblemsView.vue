@@ -3,7 +3,7 @@ import { useAdmin, useAdminResource, useText } from '@venda/admin';
 import { onMounted } from 'vue';
 
 const admin = useAdmin();
-const { t, or } = useText();
+const { t } = useText();
 
 const problems = useAdminResource(() =>
   admin.request(admin.api.adminContent.problems())
@@ -13,9 +13,7 @@ onMounted(problems.reload);
 </script>
 
 <template>
-  <AdminScreenHeader
-    :title="or('pages.content.problems.title', 'Content problems')"
-  >
+  <AdminScreenHeader>
     <UButton
       :label="t('settings.problems.refresh')"
       icon="i-lucide-refresh-cw"

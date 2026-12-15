@@ -20,7 +20,19 @@ const TAGS = [
   'TooManyAttempts',
   'EditedElsewhere',
   'Conflict',
-  'ContentTooLarge'
+  'ContentTooLarge',
+  'SlugTaken',
+  'MediaNotFound',
+  'FileNotFound',
+  'UploadLinkNotFound',
+  'RedirectNotFound',
+  'CommentNotFound',
+  'CommentsClosed',
+  'TooManyComments',
+  'UnknownLocale',
+  'PreviewNotFound',
+  'CannotExpand',
+  'CannotFilter'
 ] as const;
 
 /** What a failed call throws. */

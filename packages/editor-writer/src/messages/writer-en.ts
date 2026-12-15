@@ -1,5 +1,5 @@
 // English words of @venda/editor-writer, the source for every other language.
-export const en = {
+export const writerEn = {
   'writer.title': 'Title',
   'writer.placeholder': 'Begin writing…',
   'writer.cancel': 'Cancel',

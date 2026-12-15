@@ -13,6 +13,9 @@ import { ScreenKey } from '~/utils/screen';
 const admin = useAdmin();
 const text = useText();
 const route = useRoute();
+// Words a screen froze at setup (the editor's labels, kept content) are rebuilt
+// with it, so changing language remounts the screen in the new language.
+const { locale } = useI18n();
 const resolved = computed(() => resolvePage(registry.pages, route.path));
 
 provide(
@@ -41,7 +44,7 @@ useHead({
   <component
     :is="component"
     v-if="allowed"
-    :key="route.path"
+    :key="route.path + ':' + locale"
     :params="resolved?.params"
   />
 

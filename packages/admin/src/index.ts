@@ -42,6 +42,8 @@ export {
 
 export { screenDescription, SETTINGS_SCREEN, windowTitle } from './site';
 
+export { adminMessages } from './messages';
+
 export {
   AdminRegistryKey,
   AdminRequestError,

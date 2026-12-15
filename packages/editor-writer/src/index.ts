@@ -1,15 +1,14 @@
 import type { AdminPlugin } from '@venda/admin';
-import { kitEn, kitFr } from '@venda/editor-kit/messages';
-import { en } from './messages/writer-en';
-import { fr } from './messages/writer-fr';
-import { metaFr } from './messages/writer-meta-fr';
+import { writerEn } from './messages/writer-en';
+import { writerFr } from './messages/writer-fr';
+import { writerMetaFr } from './messages/writer-meta-fr';
 
 // The writer: what posts and pages open their entries in.
 export default {
   id: 'venda.editor-writer',
   messages: {
-    en: { ...kitEn, ...en },
-    fr: { ...kitFr, ...fr, ...metaFr }
+    en: writerEn,
+    fr: { ...writerFr, ...writerMetaFr }
   },
   editors: [
     {

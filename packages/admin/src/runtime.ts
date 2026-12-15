@@ -6,52 +6,18 @@ import { inject, ref, type InjectionKey, type Ref } from 'vue';
 import type { AdminRegistry } from './plugin';
 import { navigationChecks } from './navigation';
 import { useText, type AdminText } from './text';
+import { errorsEn } from './messages/errors-en';
 
-const MESSAGES = new Map([
-  ['InvalidCredentials', 'The email or password is incorrect.'],
-  ['Unauthenticated', 'Your session has ended. Please sign in again.'],
-  ['Forbidden', 'You do not have permission to do this.'],
-  ['LastAdministrator', 'Keep at least one active administrator.'],
-  ['EmailTaken', 'This email already has an account.'],
-  [
-    'InvitationNotFound',
-    'This invitation has expired, was revoked, or has already been used.'
-  ],
-  ['TokenNotFound', 'This token no longer exists.'],
-  ['CollectionNotFound', 'This collection no longer exists.'],
-  ['EntryNotFound', 'This entry is missing or is not visible to your role.'],
-  ['EntryTrashed', 'This entry is in Trash. Restore it there to keep editing.'],
-  ['EntryNotTrashed', 'This entry is no longer in Trash. Refresh the list.'],
-  ['UserNotFound', 'This person no longer has an account.'],
-  ['TooManyAttempts', 'Too many attempts. Try again in fifteen minutes.'],
-  [
-    'EditedElsewhere',
-    'Someone else saved this entry meanwhile. Load their version to continue.'
-  ],
-  [
-    'Conflict',
-    'The file changed outside Venda since you started. Nothing was overwritten.'
-  ],
-  [
-    'ContentTooLarge',
-    'This entry is larger than 1 MB, the most a file can hold.'
-  ],
-  [
-    'EntriesDoNotFit',
-    'Some entries do not fit the new model. Save again to see which.'
-  ],
-  [
-    'ModelChangeTooLarge',
-    'This change moves more entries than one save can. Make it with the CLI: venda pull, edit config.ts, venda push.'
-  ],
-  [
-    'CollectionNotEmpty',
-    'This collection still has entries. Delete them, and empty them from Trash, first.'
-  ]
-]);
+// English error words, by tag: errors.<tag> with the prefix dropped.
+const MESSAGES = new Map(
+  Object.entries(errorsEn).map(([key, message]) => [
+    key.slice('errors.'.length),
+    message
+  ])
+);
 
 // Errors whose own text says what is wrong with the content.
-const OWN_MESSAGE = new Set(['InvalidContent']);
+const OWN_MESSAGE = new Set(['InvalidContent', 'InvalidMedia']);
 
 export class AdminRequestError extends Error {
   constructor(

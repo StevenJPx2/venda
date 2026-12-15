@@ -5,7 +5,7 @@ import { ScreenKey } from '~/utils/screen';
 // `pending` holds the title's space blank until the real one arrives, instead of swapping a placeholder for it.
 // Without a description of its own, the header describes the screen it opens, in the site's words.
 const props = defineProps<{
-  title: string;
+  title?: string | undefined;
   description?: string | undefined;
   back?: { to: string; label: string } | undefined;
   pending?: boolean;
@@ -14,6 +14,19 @@ const route = useRoute();
 const admin = useAdmin();
 const text = useText();
 const screen = inject(ScreenKey, undefined);
+
+// Without a title of its own, the header takes the screen's page title in
+// the admin's language, as its window title does (pageWords in @venda/admin).
+const shownTitle = computed(
+  () =>
+    props.title ??
+    (screen?.value
+      ? text.or(
+          'pages.' + screen.value.id + '.title',
+          screen.value.title ?? screen.value.id
+        )
+      : '')
+);
 
 const shownDescription = computed(
   () =>
@@ -55,7 +68,9 @@ const way = computed(
         }}
       </NuxtLink>
 
-      <h1 class="screen-title" :class="{ invisible: pending }">{{ title }}</h1>
+      <h1 class="screen-title" :class="{ invisible: pending }">
+        {{ shownTitle }}
+      </h1>
 
       <p v-if="shownDescription" class="mt-2 text-muted text-sm max-w-xl">
         {{ shownDescription }}

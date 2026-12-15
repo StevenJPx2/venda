@@ -63,28 +63,5 @@
       "author": "Auteur",
       "contributor": "Contributeur"
     }
-  },
-  "errors": {
-    "InvalidCredentials": "L’e-mail ou le mot de passe est incorrect.",
-    "Unauthenticated": "Votre session a expiré. Reconnectez-vous.",
-    "Forbidden": "Vous n’avez pas l’autorisation de faire cela.",
-    "LastAdministrator": "Gardez au moins un administrateur actif.",
-    "EmailTaken": "Cet e-mail a déjà un compte.",
-    "InvitationNotFound": "Cette invitation a expiré, a été révoquée ou a déjà été utilisée.",
-    "TokenNotFound": "Ce jeton n’existe plus.",
-    "CollectionNotFound": "Cette collection n’existe plus.",
-    "EntryNotFound": "Cette entrée est introuvable ou n’est pas visible pour votre rôle.",
-    "EntryTrashed": "Cette entrée est dans la corbeille. Restaurez-la pour continuer à la modifier.",
-    "EntryNotTrashed": "Cette entrée n’est plus dans la corbeille. Actualisez la liste.",
-    "UserNotFound": "Cette personne n’a plus de compte.",
-    "TooManyAttempts": "Trop de tentatives. Réessayez dans quinze minutes.",
-    "EditedElsewhere": "Quelqu’un d’autre a enregistré cette entrée entre-temps. Chargez sa version pour continuer.",
-    "Conflict": "Le fichier a changé en dehors de Venda depuis que vous avez commencé. Rien n’a été écrasé.",
-    "ContentTooLarge": "Cette entrée dépasse 1 Mo, le maximum qu’un fichier peut contenir.",
-    "EntriesDoNotFit": "Certaines entrées ne correspondent pas au nouveau modèle. Enregistrez à nouveau pour voir lesquelles.",
-    "ModelChangeTooLarge": "Ce changement déplace plus d’entrées qu’un seul enregistrement ne le permet. Faites-le avec la CLI : venda pull, modifiez config.ts, venda push.",
-    "CollectionNotEmpty": "Cette collection contient encore des entrées. Supprimez-les, puis videz-les de la corbeille, d’abord.",
-    "Unavailable": "La requête n’a pas abouti. Vérifiez votre connexion et réessayez.",
-    "failed": "La requête a échoué. Réessayez."
   }
 }

@@ -131,7 +131,7 @@ export const entriesEn = {
   'content.trash.empty-confirm-title': 'Empty the trash?',
   'content.trash.empty-confirm-description':
     'Every entry here is gone for good, and its slug free again. Entries left in the trash go by themselves after 30 days.',
-  'content.trash.trashed': 'Trashed {date} UTC',
+  'content.trash.trashed': 'Trashed {date}',
   'content.trash.kept': 'Saved edits kept',
   'content.trash.restore': 'Restore',
   'content.trash.restore-title': 'Restore {name}?',

@@ -21,7 +21,7 @@ interface Row {
   status: Status;
 }
 
-const { t, or } = useText();
+const { t } = useText();
 const rows = ref<Row[]>([]);
 const probe = shallowRef('');
 
@@ -83,7 +83,6 @@ const write = () =>
 
 <template>
   <SiteFileScreen
-    :title="or('pages.site.redirects.title', 'Redirects')"
     :document="document.data.value"
     :busy="document.busy.value"
     :error="document.error.value"

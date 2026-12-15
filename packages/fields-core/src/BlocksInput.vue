@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useText, type FieldValue } from '@venda/admin';
+import { fieldLabel, useText, type FieldValue } from '@venda/admin';
 import { CollectionField } from '@venda/contract';
 import { Predicate } from 'effect';
 import { computed, shallowRef, watch } from 'vue';
@@ -10,7 +10,7 @@ import { groupOf, itemsOf, moved, type FieldProps } from './values';
 // Blocks: each of a type the field takes, with that type's fields, added from
 // a menu and moved or removed. Each block is kept as { type, ...values }.
 const props = defineProps<FieldProps>();
-const { t } = useText();
+const { t, or } = useText();
 const emit = defineEmits<{
   'update:modelValue': [value: FieldValue[] | null];
 }>();
@@ -49,7 +49,40 @@ function send(next: ReadonlyArray<Row>) {
   emit('update:modelValue', next.length ? valueOf(next) : null);
 }
 
-const kinds = computed(() => props.field.blocks ?? []);
+// A block type's and its fields' words in the admin's language, when the
+// plugin that shows them has translations for the model's English words.
+const inAdminLanguage = (
+  type: string,
+  field: CollectionField
+): CollectionField =>
+  new CollectionField({
+    key: field.key,
+    type: field.type,
+    label: or(
+      'blocks.' + type + '.fields.' + field.key + '.label',
+      fieldLabel(field)
+    ),
+    help: field.help
+      ? or('blocks.' + type + '.fields.' + field.key + '.help', field.help)
+      : null,
+    required: field.required,
+    options: field.options,
+    min: field.min,
+    max: field.max,
+    to: field.to,
+    many: field.many,
+    items: field.items,
+    fields: field.fields,
+    blocks: field.blocks
+  });
+
+const kinds = computed(() =>
+  (props.field.blocks ?? []).map(kind => ({
+    type: kind.type,
+    label: or('blocks.' + kind.type + '.label', kind.label),
+    fields: kind.fields.map(field => inAdminLanguage(kind.type, field))
+  }))
+);
 
 const typeOf = (row: Row) =>
   Predicate.isString(row.value.type) ? row.value.type : '';

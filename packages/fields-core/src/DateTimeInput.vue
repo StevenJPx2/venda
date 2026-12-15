@@ -16,7 +16,7 @@ import { textOf, type FieldProps } from './values';
 
 const props = defineProps<FieldProps>();
 const emit = defineEmits<{ 'update:modelValue': [value: string | null] }>();
-const { t } = useText();
+const { t, locale } = useText();
 
 // The hour used when a day is picked before any time is set.
 const DEFAULT_HOUR = 9;
@@ -73,6 +73,7 @@ function onPickDay(emitted: Emitted) {
 
 <template>
   <UInputDate
+    :locale="locale()"
     :model-value="value"
     granularity="minute"
     hide-time-zone
@@ -106,6 +107,7 @@ function onPickDay(emitted: Emitted) {
 
         <template #content>
           <UCalendar
+            :locale="locale()"
             :model-value="day"
             class="p-2"
             @update:model-value="onPickDay"

@@ -2,7 +2,7 @@ import type { LocaleMessages } from '@venda/admin';
 
 // French for the words index.ts declares in English: the media page, the
 // editor's panels, the media source and the field inputs.
-export const metaFr: LocaleMessages = {
+export const fieldsMetaFr: LocaleMessages = {
   'pages.content.media.title': 'Médias',
   'pages.content.media.label': 'Médias',
   'pages.content.media.description':
@@ -28,5 +28,39 @@ export const metaFr: LocaleMessages = {
   'fields.venda.field.seo.label': 'SEO',
   'fields.venda.field.menu.label': 'Menu',
   'fields.venda.field.json.label': 'JSON',
-  'fields.venda.field.richtext.label': 'Texte enrichi'
+  'fields.venda.field.richtext.label': 'Texte enrichi',
+  'blocks.hero.label': 'Bandeau principal',
+  'blocks.text.label': 'Texte',
+  'blocks.image.label': 'Image',
+  'blocks.gallery.label': 'Galerie',
+  'blocks.cta.label': 'Appel à l’action',
+  'blocks.quote.label': 'Citation',
+  'blocks.section.label': 'Section',
+  'blocks.entries.label': 'Dernières entrées',
+  'blocks.hero.fields.heading.label': 'Titre',
+  'blocks.hero.fields.text.label': 'Texte',
+  'blocks.hero.fields.image.label': 'Image',
+  'blocks.hero.fields.actionLabel.label': 'Libellé du bouton',
+  'blocks.hero.fields.actionUrl.label': 'Lien du bouton',
+  'blocks.text.fields.heading.label': 'Titre',
+  'blocks.text.fields.text.label': 'Texte',
+  'blocks.image.fields.image.label': 'Image',
+  'blocks.image.fields.caption.label': 'Légende',
+  'blocks.gallery.fields.images.label': 'Images',
+  'blocks.cta.fields.heading.label': 'Titre',
+  'blocks.cta.fields.text.label': 'Texte',
+  'blocks.cta.fields.actionLabel.label': 'Libellé du bouton',
+  'blocks.cta.fields.actionUrl.label': 'Lien du bouton',
+  'blocks.quote.fields.quote.label': 'Citation',
+  'blocks.quote.fields.by.label': 'Attribution',
+  'blocks.section.fields.section.label': 'Section',
+  'blocks.section.fields.section.help':
+    'La section à afficher ici, comme sections/footer-cta',
+  'blocks.entries.fields.collection.label': 'Collection',
+  'blocks.entries.fields.collection.help':
+    'La collection à lister, comme journal',
+  'blocks.entries.fields.count.label': 'Nombre',
+  'blocks.entries.fields.where.label': 'Filtre',
+  'blocks.entries.fields.where.help':
+    'Seules les entrées avec un terme, comme topics:design'
 };

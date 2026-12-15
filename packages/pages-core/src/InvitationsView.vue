@@ -65,7 +65,7 @@ async function remove() {
 </script>
 
 <template>
-  <AdminScreenHeader :title="t('accounts.invitations.title')">
+  <AdminScreenHeader>
     <UButton
       :label="t('accounts.invite-someone')"
       icon="i-lucide-plus"

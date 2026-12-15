@@ -8,7 +8,12 @@
     "settings": "Settings",
     "showSidebar": "Show sidebar",
     "hideSidebar": "Hide sidebar",
-    "keepSidebar": "Keep sidebar open"
+    "keepSidebar": "Keep sidebar open",
+    "groups": {
+      "writing": "Writing",
+      "site": "Site",
+      "data": "Data"
+    }
   },
   "signIn": {
     "title": "Welcome back",

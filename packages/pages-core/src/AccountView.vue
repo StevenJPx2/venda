@@ -38,7 +38,7 @@ async function save() {
 </script>
 
 <template>
-  <AdminScreenHeader :title="t('accounts.account.title')" />
+  <AdminScreenHeader />
 
   <div class="max-w-md">
     <dl class="grid grid-cols-[5rem_1fr] gap-x-4 gap-y-3 text-sm mb-10">

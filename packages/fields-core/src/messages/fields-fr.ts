@@ -1,6 +1,6 @@
-import type { en } from './fields-en';
+import type { fieldsEn } from './fields-en';
 
-export const fr: Record<keyof typeof en, string> = {
+export const fieldsFr: Record<keyof typeof fieldsEn, string> = {
   'fields.blocks.name': 'bloc {number}',
   'fields.blocks.gone': 'Ce champ n’accepte plus les blocs {type}.',
   'fields.blocks.add': 'Ajouter un bloc',

@@ -52,7 +52,7 @@ async function remove() {
 </script>
 
 <template>
-  <AdminScreenHeader :title="t('accounts.tokens.title')">
+  <AdminScreenHeader>
     <UButton
       :label="t('accounts.tokens.create')"
       icon="i-lucide-plus"

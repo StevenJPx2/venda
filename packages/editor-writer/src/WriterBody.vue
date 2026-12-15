@@ -7,7 +7,7 @@ import type { Editor } from '@tiptap/vue-3';
 import { useAdminRegistry, useText } from '@venda/admin';
 import { blockItems, LinkPopover, RichTextEditor } from '@venda/editor-kit';
 import type { RichTextDoc } from '@venda/richtext';
-import { shallowRef, useTemplateRef } from 'vue';
+import { computed, shallowRef, useTemplateRef } from 'vue';
 import { bodyKey } from './keys';
 import { useBlockMenu } from './useBlockMenu';
 import { useHandleAim } from './useHandleAim';
@@ -40,7 +40,8 @@ const aim = useHandleAim({
 const menu = useBlockMenu({ root, hold: aim.hold, letGo: aim.letGo, t });
 const handle = useTypingHandle({ editor, root, pointer: aim.pointer });
 
-const bubbleItems = [
+// Labels are computed, so they follow the admin's language while this body stays open.
+const bubbleItems = computed<EditorToolbarItem[][]>(() => [
   [
     {
       kind: 'mark',
@@ -69,9 +70,9 @@ const bubbleItems = [
     }
   ],
   [{ slot: 'link', icon: 'i-lucide-link' }]
-] satisfies EditorToolbarItem[][];
+]);
 
-const cardItems = [
+const cardItems = computed<EditorSuggestionMenuItem[][]>(() => [
   [
     { type: 'label', label: t('writer.cards.text') },
     {
@@ -120,19 +121,21 @@ const cardItems = [
       icon: 'i-lucide-separator-horizontal'
     }
   ]
-] satisfies EditorSuggestionMenuItem[][];
+]);
 
 // Blocks the installed plugins write, after Venda's own.
 const registry = useAdminRegistry();
-const blockGroup = registry.blocks.length
-  ? [
-      [
-        { type: 'label' as const, label: t('writer.cards.blocks') },
-        ...blockItems(registry.blocks, or)
+const menuItems = computed<EditorSuggestionMenuItem[][]>(() => [
+  ...cardItems.value,
+  ...(registry.blocks.length
+    ? [
+        [
+          { type: 'label' as const, label: t('writer.cards.blocks') },
+          ...blockItems(registry.blocks, or)
+        ]
       ]
-    ]
-  : [];
-const menuItems = [...cardItems, ...blockGroup];
+    : [])
+]);
 
 interface BubbleContext {
   readonly editor: {

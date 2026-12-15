@@ -1,11 +1,11 @@
 import type { AdminPlugin } from '@venda/admin';
-import { en } from './messages/accounts-en';
-import { fr } from './messages/accounts-fr';
-import { metaFr } from './messages/accounts-meta-fr';
+import { accountsEn } from './messages/accounts-en';
+import { accountsFr } from './messages/accounts-fr';
+import { accountsMetaFr } from './messages/accounts-meta-fr';
 
 export default {
   id: 'venda.accounts',
-  messages: { en: { ...en }, fr: { ...fr, ...metaFr } },
+  messages: { en: accountsEn, fr: { ...accountsFr, ...accountsMetaFr } },
   pages: [
     {
       id: 'accounts.people',

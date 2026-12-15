@@ -1,15 +1,14 @@
 import type { AdminPlugin } from '@venda/admin';
-import { kitEn, kitFr } from '@venda/editor-kit/messages';
-import { en } from './messages/fields-en';
-import { fr } from './messages/fields-fr';
-import { metaFr } from './messages/fields-meta-fr';
+import { fieldsEn } from './messages/fields-en';
+import { fieldsFr } from './messages/fields-fr';
+import { fieldsMetaFr } from './messages/fields-meta-fr';
 
 // The default input for every field type a model can declare. Another plugin
 // listed after this one replaces the input for the types it serves. Image
 // fields choose from the media library, which has its own screen here.
 export default {
   id: 'venda.fields',
-  messages: { en: { ...kitEn, ...en }, fr: { ...kitFr, ...fr, ...metaFr } },
+  messages: { en: fieldsEn, fr: { ...fieldsFr, ...fieldsMetaFr } },
   pages: [
     {
       id: 'content.media',

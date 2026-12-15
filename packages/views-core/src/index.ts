@@ -4,7 +4,7 @@ import { duplicate } from './duplicate';
 import { entriesEn } from './messages/entries-en';
 import { entriesFr } from './messages/entries-fr';
 import { entriesMetaFr } from './messages/entries-meta-fr';
-import { settingsMetaFr } from './messages/meta-fr';
+import { settingsMetaFr } from './messages/settings-meta-fr';
 import { settingsEn } from './messages/settings-en';
 import { settingsFr } from './messages/settings-fr';
 

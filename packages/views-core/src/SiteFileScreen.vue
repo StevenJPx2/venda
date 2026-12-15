@@ -5,7 +5,7 @@ import type { SiteDocument } from '@venda/contract';
 // The frame of a screen that edits site.ts: its header with Save, loading and
 // its errors, and what to do when the file changed elsewhere.
 defineProps<{
-  title: string;
+  title?: string;
   document: SiteDocument | undefined;
   busy: boolean;
   error: string;

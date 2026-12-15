@@ -5,7 +5,7 @@ import type { LocaleMessages } from '@venda/admin';
 export const entriesMetaFr: LocaleMessages = {
   'pages.content.index.title': 'Contenu',
   'pages.content.index.label': 'Contenu',
-  'pages.content.index.description': 'Textes, pages et contenu structuré.',
+  'pages.content.index.description': 'Articles, pages et contenu structuré.',
   'pages.content.collection.title': 'Contenu',
   'pages.content.entry.title': 'Entrée',
   'pages.content.search.title': 'Recherche',

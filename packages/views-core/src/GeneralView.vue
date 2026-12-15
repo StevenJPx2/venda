@@ -19,7 +19,7 @@ import SocialLinks from './SocialLinks.vue';
 // what it is about, its logo, links and theme, and the words each screen
 // opens with.
 const registry = useAdminRegistry();
-const { t, or } = useText();
+const { t } = useText();
 const form = ref<GeneralForm>(blankForm());
 const drafts = ref<ScreenDraft[]>([]);
 
@@ -51,7 +51,6 @@ const write = () =>
 
 <template>
   <SiteFileScreen
-    :title="or('pages.site.general.title', 'General')"
     :document="document.data.value"
     :busy="document.busy.value"
     :error="document.error.value"

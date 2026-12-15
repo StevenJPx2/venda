@@ -1,5 +1,5 @@
 // English words of @venda/editor-kit, the source for every other language.
-export const en = {
+export const kitEn = {
   'kit.cancel': 'Cancel',
   'kit.delete': 'Delete',
   'kit.folder': 'Folder',

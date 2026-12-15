@@ -1,6 +1,6 @@
-import type { en } from './accounts-en';
+import type { accountsEn } from './accounts-en';
 
-export const fr: Record<keyof typeof en, string> = {
+export const accountsFr: Record<keyof typeof accountsEn, string> = {
   'accounts.cancel': 'Annuler',
   'accounts.name': 'Nom',
   'accounts.email': 'E-mail',
@@ -8,10 +8,10 @@ export const fr: Record<keyof typeof en, string> = {
   'accounts.actions-for': 'Actions pour {name}',
   'accounts.invite-someone': 'Inviter quelqu’un',
   'accounts.password-help': 'Au moins 10 caractères.',
-  'accounts.roles.administrator': 'administrateur',
-  'accounts.roles.editor': 'éditeur',
-  'accounts.roles.author': 'auteur',
-  'accounts.roles.contributor': 'contributeur',
+  'accounts.roles.administrator': 'Administrateur',
+  'accounts.roles.editor': 'Éditeur',
+  'accounts.roles.author': 'Auteur',
+  'accounts.roles.contributor': 'Contributeur',
   'accounts.statuses.active': 'actif',
   'accounts.statuses.disabled': 'désactivé',
   'accounts.account.title': 'Votre compte',
@@ -47,7 +47,8 @@ export const fr: Record<keyof typeof en, string> = {
   'accounts.join.joined-title': 'C’est fait',
   'accounts.join.ready': 'Votre compte est prêt. Bienvenue dans l’équipe.',
   'accounts.join.open-content': 'Ouvrir le contenu',
-  'accounts.join.invited': 'Vous êtes invité comme {role} avec {email}.',
+  'accounts.join.invited':
+    'Vous recevez une invitation au rôle {role} pour {email}.',
   'accounts.join.your-name': 'Votre nom',
   'accounts.join.choose-password': 'Choisissez un mot de passe',
   'accounts.join.submit': 'Rejoindre l’équipe',

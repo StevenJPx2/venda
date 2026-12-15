@@ -9,7 +9,13 @@ const emit = defineEmits<{
   set: [status: CommentStatus];
   remove: [];
 }>();
-const { t } = useText();
+const { t, locale } = useText();
+
+const when = (iso: string) =>
+  new Date(iso).toLocaleString(locale(), {
+    dateStyle: 'medium',
+    timeStyle: 'short'
+  });
 </script>
 
 <template>
@@ -27,7 +33,7 @@ const { t } = useText();
         <ULink :to="`/content/${comment.collection}/${comment.slug}`">
           {{ comment.collection }}/{{ comment.slug }}
         </ULink>
-        · {{ comment.createdAt.slice(0, 16).replace('T', ' ') }} UTC
+        · {{ when(comment.createdAt) }}
       </p>
 
       <p class="mt-2 whitespace-pre-line break-words">{{ comment.body }}</p>

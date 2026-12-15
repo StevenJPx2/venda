@@ -104,11 +104,11 @@ export const entriesFr: Record<keyof typeof entriesEn, string> = {
   'content.slots.view-none':
     'Aucune vue n’est installée pour les collections de type {kind}.',
   'content.slots.editor-replaced':
-    'Cette collection demande l’éditeur « {missing} », qui n’est pas installé ; {label} l’affiche à la place.',
+    'Cette collection demande l’éditeur de saisie « {missing} », qui n’est pas installé ; {label} l’affiche à la place.',
   'content.slots.editor-missing':
-    'Cette collection demande l’éditeur « {missing} », qui n’est pas installé.',
+    'Cette collection demande l’éditeur de saisie « {missing} », qui n’est pas installé.',
   'content.slots.editor-none':
-    'Aucun éditeur n’est installé pour les collections de type {kind}.',
+    'Aucun éditeur de saisie n’est installé pour les collections de type {kind}.',
   'content.list.empty-title': 'Aucune entrée trouvée',
   'content.list.empty-description':
     'Essayez une autre recherche, ou commencez une nouvelle entrée.',
@@ -139,13 +139,13 @@ export const entriesFr: Record<keyof typeof entriesEn, string> = {
   'content.trash.empty-confirm-title': 'Vider la corbeille ?',
   'content.trash.empty-confirm-description':
     'Chaque entrée ici disparaît définitivement, et son slug redevient libre. Les entrées laissées dans la corbeille partent d’elles-mêmes après 30 jours.',
-  'content.trash.trashed': 'Mise à la corbeille le {date} UTC',
+  'content.trash.trashed': 'Mise à la corbeille le {date}',
   'content.trash.kept': 'Modifications enregistrées conservées',
   'content.trash.restore': 'Restaurer',
   'content.trash.restore-title': 'Restaurer {name} ?',
   'content.trash.this-entry': 'cette entrée',
   'content.trash.restore-description':
-    'Le fichier revient comme brouillon. Sa propriété et ses modifications enregistrées sont conservées. Publiez-le quand vous êtes prêt.',
+    'Le fichier revient comme brouillon. Sa propriété et ses modifications enregistrées sont conservées. Publiez-le dès que vous le souhaitez.',
   'content.trash.restore-as-draft': 'Restaurer comme brouillon',
   'content.trash.empty-title': 'La corbeille est vide',
   'content.trash.empty-description':

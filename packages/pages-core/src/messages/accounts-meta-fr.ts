@@ -1,7 +1,7 @@
 import type { LocaleMessages } from '@venda/admin';
 
 // French for the words index.ts declares in English: page titles, links and descriptions.
-export const metaFr: LocaleMessages = {
+export const accountsMetaFr: LocaleMessages = {
   'pages.accounts.people.title': 'Personnes',
   'pages.accounts.people.label': 'Personnes',
   'pages.accounts.people.description':

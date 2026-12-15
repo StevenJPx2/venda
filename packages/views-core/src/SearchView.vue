@@ -61,7 +61,7 @@ function searchNow() {
 </script>
 
 <template>
-  <AdminScreenHeader :title="t('content.search.title')" />
+  <AdminScreenHeader />
 
   <div class="entry-browser-bar">
     <EntrySearch

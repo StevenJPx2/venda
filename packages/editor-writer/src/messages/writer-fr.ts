@@ -1,6 +1,6 @@
-import type { en } from './writer-en';
+import type { writerEn } from './writer-en';
 
-export const fr: Record<keyof typeof en, string> = {
+export const writerFr: Record<keyof typeof writerEn, string> = {
   'writer.title': 'Titre',
   'writer.placeholder': 'Commencez à écrire…',
   'writer.cancel': 'Annuler',

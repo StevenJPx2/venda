@@ -130,7 +130,7 @@ export const settingsFr: Record<keyof typeof settingsEn, string> = {
   'settings.collection.default-slot': 'Par défaut pour son genre',
   'settings.collection.view': 'Vue',
   'settings.collection.view-help': 'La façon dont ses entrées sont listées.',
-  'settings.collection.editor': 'Éditeur',
+  'settings.collection.editor': 'Éditeur de saisie',
   'settings.collection.editor-help': 'Où une entrée s’ouvre.',
   'settings.new-collection.title': 'Nouvelle collection',
   'settings.new-collection.description':

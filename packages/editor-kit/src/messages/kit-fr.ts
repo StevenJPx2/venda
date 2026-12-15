@@ -1,6 +1,6 @@
-import type { en } from './kit-en';
+import type { kitEn } from './kit-en';
 
-export const fr: Record<keyof typeof en, string> = {
+export const kitFr: Record<keyof typeof kitEn, string> = {
   'kit.cancel': 'Annuler',
   'kit.delete': 'Supprimer',
   'kit.folder': 'Dossier',
@@ -9,7 +9,7 @@ export const fr: Record<keyof typeof en, string> = {
   'kit.fields.no-input':
     'Aucune saisie n’est installée pour les champs {type}.',
   'kit.editor.unfaithful':
-    'Ce texte contient une mise en forme que l’éditeur ne peut pas conserver exactement : il est donc en lecture seule. Modifiez le fichier pour le changer.',
+    'Ce texte contient une mise en forme que l’éditeur de saisie ne peut pas conserver exactement : il est donc en lecture seule. Modifiez le fichier pour le changer.',
   'kit.link.button': 'Lien',
   'kit.link.placeholder': 'Collez ou saisissez un lien…',
   'kit.link.url': 'Adresse du lien',

@@ -1,5 +1,5 @@
 // English words of @venda/pages-core, the source for every other language.
-export const en = {
+export const accountsEn = {
   'accounts.cancel': 'Cancel',
   'accounts.name': 'Name',
   'accounts.email': 'Email',
@@ -7,10 +7,10 @@ export const en = {
   'accounts.actions-for': 'Actions for {name}',
   'accounts.invite-someone': 'Invite someone',
   'accounts.password-help': 'At least 10 characters.',
-  'accounts.roles.administrator': 'administrator',
-  'accounts.roles.editor': 'editor',
-  'accounts.roles.author': 'author',
-  'accounts.roles.contributor': 'contributor',
+  'accounts.roles.administrator': 'Administrator',
+  'accounts.roles.editor': 'Editor',
+  'accounts.roles.author': 'Author',
+  'accounts.roles.contributor': 'Contributor',
   'accounts.statuses.active': 'active',
   'accounts.statuses.disabled': 'disabled',
   'accounts.account.title': 'Your account',

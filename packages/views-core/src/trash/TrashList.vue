@@ -5,7 +5,13 @@ import type { TrashedEntry } from '@venda/contract';
 defineProps<{ items: ReadonlyArray<TrashedEntry>; busy: boolean }>();
 
 const emit = defineEmits<{ restore: [entry: TrashedEntry] }>();
-const { t } = useText();
+const { t, locale } = useText();
+
+const when = (iso: string) =>
+  new Date(iso).toLocaleString(locale(), {
+    dateStyle: 'medium',
+    timeStyle: 'short'
+  });
 </script>
 
 <template>
@@ -25,7 +31,7 @@ const { t } = useText();
         <p class="text-xs text-muted mt-1">
           {{
             t('content.trash.trashed', {
-              date: entry.trashedAt.slice(0, 16).replace('T', ' ')
+              date: when(entry.trashedAt)
             })
           }}
           <span v-if="entry.hasChanges"> · {{ t('content.trash.kept') }}</span>
