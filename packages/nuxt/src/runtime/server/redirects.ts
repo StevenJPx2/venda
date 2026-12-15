@@ -32,6 +32,11 @@ export default defineEventHandler(async event => {
     ? matchRedirect(await redirects(apiBase), url.pathname)
     : undefined;
 
-  if (found)
-    return sendRedirect(event, `${found.to}${url.search}`, found.status);
+  // Never a protocol-relative target (`//evil.com` or `/\evil.com`):
+  // the contract drops carried-over slashes, and this keeps the promise
+  // even for a rule written that way.
+  const to = found?.to.replace(/^[\\/]{2,}/, '/');
+
+  if (found && to)
+    return sendRedirect(event, `${to}${url.search}`, found.status);
 });

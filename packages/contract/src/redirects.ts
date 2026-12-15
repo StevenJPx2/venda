@@ -21,13 +21,22 @@ export class RedirectNotFound extends Schema.TaggedError<RedirectNotFound>()(
 const prefixOf = (from: string) =>
   from.endsWith('/*') ? from.slice(0, -2) : undefined;
 
-/** Where `to` sends a path whose part under the prefix is `rest`. */
+/**
+ * Where `to` sends a path whose part under the prefix is `rest`. The carried
+ * over part never starts the target: `/blog//evil.com` under `/blog/*` to
+ * `/*` would otherwise become `//evil.com`, a protocol-relative address
+ * that leaves the site (and browsers treat `/\evil.com` the same way), so
+ * leading slashes and backslashes of `rest` are dropped.
+ */
 function target(to: string, rest: string) {
   if (!to.endsWith('/*')) return to;
 
   const base = to.slice(0, -2);
+  const carried = rest.replace(/^[/\\]+/, '');
+  const joined = carried ? `${base}/${carried}` : base || '/';
 
-  return rest ? `${base}/${rest}` : base || '/';
+  // A target that is a path on this site starts with one slash, never two.
+  return joined.replace(/^[\\/]{2,}/, '/');
 }
 
 /** The part of `path` under `prefix`, or undefined when it is not under it. */
