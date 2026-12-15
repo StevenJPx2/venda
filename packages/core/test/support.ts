@@ -79,6 +79,21 @@ export const memoryKeyValue = Layer.sync(KeyValue, () => {
         now =>
           void store.set(key, { value, expiresAt: now + ttlSeconds * 1000 })
       ),
+    increment: (key, ttlSeconds) =>
+      Effect.map(Clock.currentTimeMillis, now => {
+        const entry = store.get(key);
+        const count =
+          entry !== undefined && entry.expiresAt > now
+            ? Number(entry.value) + 1
+            : 1;
+
+        store.set(key, {
+          value: String(count),
+          expiresAt: now + ttlSeconds * 1000
+        });
+
+        return count;
+      }),
     remove: key => Effect.sync(() => void store.delete(key))
   };
 });
