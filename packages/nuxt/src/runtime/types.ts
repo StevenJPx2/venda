@@ -85,11 +85,25 @@ export interface VendaEntryOptions {
   where?: Record<string, string>;
 }
 
-export interface VendaCollectionOptions<TData> extends VendaEntryOptions {
+export interface VendaListOptions extends VendaEntryOptions {
+  /**
+   * Keep at most this many entries (1 to 500). Sent to the API, so a list
+   * reads only what it shows. Without it the API returns at most 100.
+   */
+  limit?: number;
+  /**
+   * Entries after this cursor in the API order (newest first):
+   * `<publishedAt>|<slug>` of the last entry already received, with an
+   * empty date for an undated entry.
+   */
+  cursor?: string;
+}
+
+export interface VendaCollectionOptions<TData> extends VendaListOptions {
   /** Sort by a field inside `data` (e.g. `'order'`). Defaults to the API order: most recently updated first. */
   sortBy?: Extract<keyof TData, string>;
   /** Sort direction for `sortBy`. Defaults to `'asc'`. */
   order?: 'asc' | 'desc';
-  /** Keep at most this many entries (applied after sorting). */
+  /** Keep at most this many after sorting; see `limit` in VendaListOptions. */
   limit?: number;
 }

@@ -13,11 +13,12 @@ import {
   type MediaKind,
   type UserId
 } from '@venda/contract';
-import { and, desc, eq, like, lt, or, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, like, lt, or, sql } from 'drizzle-orm';
 import { DateTime, Effect, Option } from 'effect';
 import { randomSecret } from '../auth/crypto';
 import type { CanEditFiles } from '../auth/proofs/can-edit-files';
 import { Database } from '../database';
+import { ftsParts, orderedBy, searchRows, searchRun } from '../search-text';
 import { folderOf } from './folder';
 import { ImageTransformer, TRANSFORMABLE } from './images';
 import { media } from './schema';
@@ -161,31 +162,88 @@ export interface MediaQuery {
   readonly kind?: MediaKind | undefined;
 }
 
+interface IdRow {
+  readonly id: string;
+}
+
+/**
+ * Files matching `search` through the media search index, newest first.
+ * The index answers by the search's longest run and the full term is
+ * checked on its candidates (search-text.ts).
+ */
+const searchedMediaRows = (query: MediaQuery, search: string) =>
+  Effect.gen(function* () {
+    const db = yield* Database;
+    const after = decodeCursor(query.cursor);
+    const parts = ftsParts(
+      'media_search',
+      search,
+      sql`(instr(lower(media.name), ${search}) > 0 OR instr(lower(media.alt), ${search}) > 0 OR instr(lower(media.caption), ${search}) > 0)`
+    );
+    const folder = inFolder(query.folder);
+    const kind = query.kind
+      ? like(media.type, KIND_TYPES[query.kind])
+      : undefined;
+    const past = after
+      ? or(
+          lt(media.uploadedAt, after.at),
+          and(eq(media.uploadedAt, after.at), lt(media.id, after.id))
+        )
+      : undefined;
+
+    if (folder) parts.push(folder);
+    if (kind) parts.push(kind);
+    if (past) parts.push(past);
+
+    const idRows = yield* searchRows<IdRow>(
+      sql`media.id AS id`,
+      sql`media_search JOIN media ON media.rowid = media_search.rowid`,
+      parts,
+      sql`media.uploaded_at DESC, media.id DESC`,
+      PAGE + 1
+    );
+    const ids = idRows.map(row => row.id);
+
+    if (ids.length === 0) return [];
+
+    const rows = yield* db.select().from(media).where(inArray(media.id, ids));
+
+    return orderedBy(rows, ids, row => row.id);
+  });
+
 export const listMedia = (query: MediaQuery, origin: string) =>
   Effect.gen(function* () {
     const db = yield* Database;
     const search = query.q?.trim().toLowerCase();
     const after = decodeCursor(query.cursor);
-    const rows = yield* db
-      .select()
-      .from(media)
-      .where(
-        and(
-          search
-            ? sql`(instr(lower(${media.name}), ${search}) > 0 OR instr(lower(${media.alt}), ${search}) > 0 OR instr(lower(${media.caption}), ${search}) > 0)`
-            : undefined,
-          inFolder(query.folder),
-          query.kind ? like(media.type, KIND_TYPES[query.kind]) : undefined,
-          after
-            ? or(
-                lt(media.uploadedAt, after.at),
-                and(eq(media.uploadedAt, after.at), lt(media.id, after.id))
+    const rows =
+      search && searchRun(search)
+        ? yield* searchedMediaRows(query, search)
+        : yield* db
+            .select()
+            .from(media)
+            .where(
+              and(
+                search
+                  ? sql`(instr(lower(${media.name}), ${search}) > 0 OR instr(lower(${media.alt}), ${search}) > 0 OR instr(lower(${media.caption}), ${search}) > 0)`
+                  : undefined,
+                inFolder(query.folder),
+                query.kind
+                  ? like(media.type, KIND_TYPES[query.kind])
+                  : undefined,
+                after
+                  ? or(
+                      lt(media.uploadedAt, after.at),
+                      and(
+                        eq(media.uploadedAt, after.at),
+                        lt(media.id, after.id)
+                      )
+                    )
+                  : undefined
               )
-            : undefined
-        )
-      )
-      .orderBy(desc(media.uploadedAt), desc(media.id))
-      .limit(PAGE + 1);
+            )
+            .orderBy(desc(media.uploadedAt), desc(media.id))
+            .limit(PAGE + 1);
     const page = rows.slice(0, PAGE);
     const last = page.at(-1);
 

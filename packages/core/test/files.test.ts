@@ -63,8 +63,11 @@ const problems = () =>
     )
   );
 
+// The widest page: these reads count every entry, past the list's default cap.
 const titles = async () =>
-  (await h.run(listPublished('blog'))).map(entry => entry.data.title).sort();
+  (await h.run(listPublished('blog', { limit: 500 })))
+    .map(entry => entry.data.title)
+    .sort();
 
 describe('a write', () => {
   it('changes several files at once, each from the SHA it was read at', async () => {

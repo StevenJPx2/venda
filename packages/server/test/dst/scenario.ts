@@ -206,6 +206,12 @@ const Expanded = Schema.Struct({
 const Listed = Schema.Array(
   Schema.Struct({ slug: Schema.String, locale: Schema.optional(Schema.String) })
 );
+const Dated = Schema.Array(
+  Schema.Struct({
+    slug: Schema.String,
+    publishedAt: Schema.NullOr(Schema.String)
+  })
+);
 
 const References = Schema.Array(
   Schema.Struct({ field: Schema.String, entry: Linked })
@@ -873,6 +879,40 @@ class Tab {
       read(Listed, french).some(each => !each.locale)
     )
       sim.fail(`?locale left an entry without its language: ${french.text}`);
+
+    await this.#paged();
+  }
+
+  /**
+   * A limited list holds at most the limit, and the page after its last
+   * entry (cursor built from that entry) repeats none of it.
+   */
+  async #paged() {
+    const { sim } = this.#scenario;
+    const page = await this.#scenario.call(
+      [200],
+      `/content/${COLLECTION}?limit=2`
+    );
+    const entries = read(Dated, page);
+    const last = entries.at(-1);
+
+    if (entries.length > 2)
+      sim.fail(`?limit=2 listed ${entries.length} entries: ${page.text}`);
+
+    if (entries.length === 2 && last) {
+      const cursor = encodeURIComponent(
+        `${last.publishedAt ?? ''}|${last.slug}`
+      );
+      const next = await this.#scenario.call(
+        [200],
+        `/content/${COLLECTION}?limit=2&cursor=${cursor}`
+      );
+      const seen = new Set(entries.map(each => each.slug));
+
+      for (const each of read(Dated, next))
+        if (seen.has(each.slug))
+          sim.fail(`the page after ${last.slug} repeats ${each.slug}`);
+    }
   }
 
   /** A preview shows the copy's saved edits, to anyone holding its token. */

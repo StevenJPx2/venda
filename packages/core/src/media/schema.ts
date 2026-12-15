@@ -1,6 +1,7 @@
 import {
   index,
   integer,
+  primaryKey,
   real,
   sqliteTable,
   text
@@ -31,6 +32,26 @@ export const media = sqliteTable(
   table => [
     index('media_newest').on(table.uploadedAt, table.id),
     index('media_folder').on(table.folder, table.uploadedAt, table.id)
+  ]
+);
+
+// Where a file is used, one row per entry or working copy that holds its
+// address. Database triggers keep it current, in the same write as the entry
+// or copy (see the migration that creates the search tables).
+export const mediaUsage = sqliteTable(
+  'media_usage',
+  {
+    mediaId: text('media_id').notNull(),
+    collection: text().notNull(),
+    slug: text().notNull(),
+    // 'entry': the indexed file's fields; 'work': a saved copy's edits.
+    source: text({ enum: ['entry', 'work'] }).notNull()
+  },
+  table => [
+    primaryKey({
+      columns: [table.mediaId, table.collection, table.slug, table.source]
+    }),
+    index('media_usage_media').on(table.mediaId, table.collection, table.slug)
   ]
 );
 

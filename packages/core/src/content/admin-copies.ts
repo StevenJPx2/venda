@@ -14,13 +14,15 @@ import {
   inArray,
   isNotNull,
   isNull,
-  sql
+  sql,
+  type SQL
 } from 'drizzle-orm';
 import { unpublishAtOf } from '@venda/content';
 import { Effect, Schema } from 'effect';
 import type { CanBrowseContent } from '../auth/proofs/can-browse-content';
 import { Database } from '../database';
 import { contentWork } from './schema';
+import { ftsParts, orderedBy, searchRows, searchRun } from '../search-text';
 import { encodeCursor, PAGE_SIZE, type EntryCursor } from './page-cursor';
 
 const decodeData = Schema.decodeUnknownSync(
@@ -80,6 +82,68 @@ const afterNew = (cursor: EntryCursor | undefined) =>
     )
   );
 
+interface SlugRow {
+  readonly slug: string;
+}
+
+/**
+ * New entries matching `search` through the working copies' search index,
+ * newest first. The index answers by the search's longest run and the
+ * full term is checked on its candidates (search-text.ts).
+ */
+const searchedNewRows = (
+  collection: string,
+  search: string,
+  owner: SQL | undefined,
+  cursor: EntryCursor | undefined
+) =>
+  Effect.gen(function* () {
+    const db = yield* Database;
+    const parts = ftsParts(
+      'content_work_search',
+      search,
+      sql`(instr(lower(content_work.slug), ${search}) > 0 OR instr(lower(content_work.data_json), ${search}) > 0)`
+    );
+
+    parts.push(
+      sql`content_work.collection = ${collection}`,
+      sql`content_work.base_sha IS NULL`,
+      sql`content_work.dirty = 1`,
+      sql`instr(content_work.slug, '.') = 0`
+    );
+
+    if (owner) parts.push(owner);
+    if (cursor)
+      parts.push(
+        sql`(content_work.updated_at < ${cursor.key} OR (content_work.updated_at = ${cursor.key} AND content_work.slug > ${cursor.slug}))`
+      );
+
+    const slugRows = yield* searchRows<SlugRow>(
+      sql`content_work.slug AS slug`,
+      sql`content_work_search JOIN content_work ON content_work.rowid = content_work_search.rowid`,
+      parts,
+      sql`content_work.updated_at DESC, content_work.slug ASC`,
+      PAGE_SIZE + 1
+    );
+    const slugs = slugRows.map(row => row.slug);
+
+    if (slugs.length === 0) return [];
+
+    const rows = yield* db
+      .select()
+      .from(contentWork)
+      .where(
+        and(
+          eq(contentWork.collection, collection),
+          inArray(contentWork.slug, slugs),
+          isNull(contentWork.baseSha),
+          eq(contentWork.dirty, true)
+        )
+      );
+
+    return orderedBy(rows, slugs, row => row.slug);
+  });
+
 /** New entries without a file, newest first, matching the search if there is one. */
 export const newEntries = <U>(
   user: Named<U, UserId>,
@@ -91,25 +155,33 @@ export const newEntries = <U>(
 ) =>
   Effect.gen(function* () {
     const db = yield* Database;
-    const rows = yield* db
-      .select()
-      .from(contentWork)
-      .where(
-        and(
-          eq(contentWork.collection, collection),
-          isNull(contentWork.baseSha),
-          eq(contentWork.dirty, true),
-          // A translation is listed under its entry's language menu.
-          sql`instr(${contentWork.slug}, '.') = 0`,
-          visibleCopies(user, access),
-          afterNew(cursor),
-          search
-            ? sql`(instr(lower(${contentWork.slug}), ${search}) > 0 OR instr(lower(${contentWork.dataJson}), ${search}) > 0)`
-            : undefined
-        )
-      )
-      .orderBy(desc(contentWork.updatedAt), asc(contentWork.slug))
-      .limit(PAGE_SIZE + 1);
+    const rows =
+      search && searchRun(search)
+        ? yield* searchedNewRows(
+            collection,
+            search,
+            visibleCopies(user, access),
+            cursor
+          )
+        : yield* db
+            .select()
+            .from(contentWork)
+            .where(
+              and(
+                eq(contentWork.collection, collection),
+                isNull(contentWork.baseSha),
+                eq(contentWork.dirty, true),
+                // A translation is listed under its entry's language menu.
+                sql`instr(${contentWork.slug}, '.') = 0`,
+                visibleCopies(user, access),
+                afterNew(cursor),
+                search
+                  ? sql`(instr(lower(${contentWork.slug}), ${search}) > 0 OR instr(lower(${contentWork.dataJson}), ${search}) > 0)`
+                  : undefined
+              )
+            )
+            .orderBy(desc(contentWork.updatedAt), asc(contentWork.slug))
+            .limit(PAGE_SIZE + 1);
     const page = rows.slice(0, PAGE_SIZE);
     const last = page.at(-1);
 

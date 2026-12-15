@@ -219,6 +219,20 @@ const query = {
   where: Schema.optional(Schema.String)
 };
 
+const listQuery = {
+  ...query,
+  // At most this many entries (1 to 500); without it, at most 100.
+  limit: Schema.optional(
+    Schema.NumberFromString.check(
+      Schema.isInt(),
+      Schema.isBetween({ minimum: 1, maximum: 500 })
+    )
+  ),
+  // "<publishedAt>|<slug>" of the last entry already received: the next
+  // entries after it in the list's order. Empty date for an undated entry.
+  cursor: Schema.optional(Schema.String)
+};
+
 export class ContentApi extends HttpApiGroup.make('content').add(
   HttpApiEndpoint.get('site', '/site', { success: SiteSettings }),
   HttpApiEndpoint.get('redirects', '/redirects', {
@@ -230,10 +244,10 @@ export class ContentApi extends HttpApiGroup.make('content').add(
     success: Redirect,
     error: RedirectNotFound
   }),
-  // Published entries, newest first.
+  // Published entries, newest first, at most `limit` (100 by default).
   HttpApiEndpoint.get('list', '/content/:collection', {
     params: { collection },
-    query,
+    query: listQuery,
     success: Schema.Array(PublicEntry),
     error: [CollectionNotFound, CannotExpand, CannotFilter, UnknownLocale]
   }),

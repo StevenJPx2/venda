@@ -3,6 +3,7 @@ import type { VendaEntry } from '../src/runtime/types';
 import {
   collectionKey,
   contentUrl,
+  entryQuery,
   isNotFound,
   sortAndLimit
 } from '../src/runtime/utils';
@@ -73,9 +74,24 @@ describe('sortAndLimit', () => {
   });
 });
 
+describe('entryQuery', () => {
+  it('sends limit and cursor to the API, and nothing when unset', () => {
+    expect(
+      entryQuery({ limit: 2, cursor: '2026-01-01T00:00:00.000Z|one' })
+    ).toEqual({
+      limit: '2',
+      cursor: '2026-01-01T00:00:00.000Z|one'
+    });
+    expect(entryQuery({})).toEqual({});
+  });
+});
+
 describe('collectionKey', () => {
   it('differs when options differ so cached results never collide', () => {
     expect(collectionKey('blog')).not.toBe(collectionKey('blog', { limit: 3 }));
+    expect(collectionKey('blog', { cursor: 'a|b' })).not.toBe(
+      collectionKey('blog')
+    );
     expect(collectionKey('blog', { sortBy: 'order' })).toBe(
       collectionKey('blog', { sortBy: 'order' })
     );

@@ -12,7 +12,7 @@ import {
   type UserId
 } from '@venda/contract';
 import { modelFrom } from '@venda/content';
-import { and, asc, eq, gt, or, sql } from 'drizzle-orm';
+import { and, asc, eq, gt, inArray, or, sql, type SQL } from 'drizzle-orm';
 import { DateTime, Effect, Result, Schema } from 'effect';
 import type { CanBrowseContent } from '../auth/proofs/can-browse-content';
 import type { IsAdministrator } from '../auth/proofs/is-administrator';
@@ -31,6 +31,7 @@ import {
   PAGE_SIZE,
   type EntryCursor
 } from './page-cursor';
+import { ftsParts, orderedBy, searchRows, searchRun } from '../search-text';
 import { live, untranslated } from './read';
 import { hasCollection } from './tables';
 
@@ -128,7 +129,7 @@ const collectionScope = <U>(
       visibleEntries(user, access, now)
     );
 
-    return { db, now, filter };
+    return { db, now, filter, visible: visibleEntries(user, access, now) };
   });
 
 // Entries after the cursor in (sort key, slug) order. A cursor that does not
@@ -152,6 +153,170 @@ const searchFiles = (search: string | undefined) =>
       )
     : undefined;
 
+interface PairRow {
+  readonly collection: string;
+  readonly slug: string;
+}
+
+type EntryRow = typeof contentEntries.$inferSelect;
+
+/**
+ * Entries matching `search` through the entries search index, in the
+ * order `orderBy` asks: one collection's list order, or every
+ * collection's when `collection` is undefined. The index answers by the
+ * search's longest run and the full term is checked on its candidates
+ * (search-text.ts); translations appear only in the every-collection read,
+ * as the plain scan finds them.
+ */
+const ftsEntryPairs = (
+  collection: string | undefined,
+  search: string,
+  visible: SQL | undefined,
+  cursor: EntryCursor | undefined,
+  orderBy: SQL,
+  limit: number
+) =>
+  Effect.gen(function* () {
+    const verify = searchFiles(search);
+
+    if (!verify) return [];
+
+    const parts = ftsParts('content_entries_search', search, verify);
+
+    if (collection) {
+      parts.push(sql`content_entries.collection = ${collection}`);
+      parts.push(sql`instr(content_entries.slug, '.') = 0`);
+    }
+
+    if (visible) parts.push(visible);
+    if (cursor?.phase === 'files')
+      parts.push(
+        sql`(content_entries.sort_key > ${cursor.key} OR (content_entries.sort_key = ${cursor.key} AND content_entries.slug > ${cursor.slug}))`
+      );
+
+    return yield* searchRows<PairRow>(
+      sql`content_entries.collection AS collection, content_entries.slug AS slug`,
+      sql`content_entries_search JOIN content_entries ON content_entries.rowid = content_entries_search.rowid`,
+      parts,
+      orderBy,
+      limit
+    );
+  });
+
+const LIST_ORDER = sql`content_entries.sort_key ASC, content_entries.slug ASC`;
+const EVERY_ORDER = sql`content_entries.collection ASC, content_entries.sort_key ASC, content_entries.slug ASC`;
+
+/** Whether any indexed file matches the scoped search, index or scan. */
+const anyFileMatch = (
+  collection: string,
+  indexed: string | undefined,
+  visible: SQL | undefined,
+  scoped: SQL | undefined
+) =>
+  Effect.gen(function* () {
+    if (indexed)
+      return (
+        (yield* ftsEntryPairs(
+          collection,
+          indexed,
+          visible,
+          undefined,
+          LIST_ORDER,
+          1
+        )).length > 0
+      );
+
+    const [file] = yield* (yield* Database)
+      .select({ slug: contentEntries.slug })
+      .from(contentEntries)
+      .where(scoped)
+      .limit(1);
+
+    return Boolean(file);
+  });
+
+/** One page of indexed files: through the search index when asked. */
+const filePageRows = (
+  collection: string,
+  indexed: string | undefined,
+  visible: SQL | undefined,
+  scoped: SQL | undefined,
+  cursor: EntryCursor | undefined
+) =>
+  Effect.gen(function* () {
+    if (indexed) {
+      const pairs = yield* ftsEntryPairs(
+        collection,
+        indexed,
+        visible,
+        cursor,
+        LIST_ORDER,
+        PAGE_SIZE + 1
+      );
+      const rows = yield* entriesBySlugs(
+        collection,
+        pairs.map(pair => pair.slug)
+      );
+
+      return rows;
+    }
+
+    return yield* (yield* Database)
+      .select()
+      .from(contentEntries)
+      .where(and(scoped, after(cursor)))
+      .orderBy(asc(contentEntries.sortKey), asc(contentEntries.slug))
+      .limit(PAGE_SIZE + 1);
+  });
+
+/** Indexed entries by slug within their collection, in the slugs' order. */
+const entriesBySlugs = (collection: string, slugs: ReadonlyArray<string>) =>
+  Effect.gen(function* () {
+    if (slugs.length === 0) return [];
+
+    const rows = yield* (yield* Database)
+      .select()
+      .from(contentEntries)
+      .where(
+        and(
+          eq(contentEntries.collection, collection),
+          inArray(contentEntries.slug, [...slugs])
+        )
+      );
+
+    return orderedBy(rows, slugs, row => row.slug);
+  });
+
+/** Indexed entries for these pairs, in the pairs' order. */
+const entriesByPairs = (pairs: ReadonlyArray<PairRow>) =>
+  Effect.gen(function* () {
+    if (pairs.length === 0) return [];
+
+    const db = yield* Database;
+    const found = new Map<string, EntryRow>();
+
+    for (const collection of new Set(pairs.map(pair => pair.collection))) {
+      const slugs = pairs.flatMap(pair =>
+        pair.collection === collection ? [pair.slug] : []
+      );
+      const rows = yield* db
+        .select()
+        .from(contentEntries)
+        .where(
+          and(
+            eq(contentEntries.collection, collection),
+            inArray(contentEntries.slug, slugs)
+          )
+        );
+
+      for (const row of rows) found.set(`${row.collection}/${row.slug}`, row);
+    }
+
+    return pairs.flatMap(
+      pair => found.get(`${pair.collection}/${pair.slug}`) ?? []
+    );
+  });
+
 /**
  * Bounded, cursor-paged reads in the order the collection's kind reads best
  * (order.ts). The proof's kind selects what is visible.
@@ -163,7 +328,7 @@ export const listIndexedEntries = <U>(
   access: CanBrowseContent<U>
 ) =>
   Effect.gen(function* () {
-    const { db, now, filter } = yield* collectionScope(
+    const { now, filter, visible } = yield* collectionScope(
       user,
       collection,
       access
@@ -173,33 +338,36 @@ export const listIndexedEntries = <U>(
     const cursor = pageCursor(query.cursor);
     // Translations open from their entry's language menu, not the list.
     const scoped = and(filter, searchFiles(search), untranslated);
+    // A search with a usable run reads candidates from the search index;
+    // shorter ones keep the substring scan over this collection only.
+    const indexed = search && searchRun(search) ? search : undefined;
 
     if (cursor?.phase !== 'files') {
-      const [file] = yield* db
-        .select({ slug: contentEntries.slug })
-        .from(contentEntries)
-        .where(scoped)
-        .limit(1);
+      const hasFiles = yield* anyFileMatch(
+        collection,
+        indexed,
+        visible,
+        scoped
+      );
       const fresh = yield* newEntries(
         user,
         collection,
         search,
         access,
         cursor,
-        Boolean(file)
+        hasFiles
       );
 
       if (fresh.items.length) return fresh;
     }
 
-    const conditions = and(scoped, after(cursor));
-
-    const rows = yield* db
-      .select()
-      .from(contentEntries)
-      .where(conditions)
-      .orderBy(asc(contentEntries.sortKey), asc(contentEntries.slug))
-      .limit(PAGE_SIZE + 1);
+    const rows = yield* filePageRows(
+      collection,
+      indexed,
+      visible,
+      scoped,
+      cursor
+    );
     const page = rows.slice(0, PAGE_SIZE);
     const last = page.at(-1);
     const changed = yield* changedSlugs(
@@ -232,16 +400,28 @@ export const searchIndexedEntries = <U>(
 
     const db = yield* Database;
     const now = DateTime.formatIso(yield* DateTime.now);
-    const rows = yield* db
-      .select()
-      .from(contentEntries)
-      .where(and(visibleEntries(user, access, now), searchFiles(search)))
-      .orderBy(
-        asc(contentEntries.collection),
-        asc(contentEntries.sortKey),
-        asc(contentEntries.slug)
-      )
-      .limit(SEARCH_LIMIT);
+    const visible = visibleEntries(user, access, now);
+    const rows = searchRun(search)
+      ? yield* entriesByPairs(
+          yield* ftsEntryPairs(
+            undefined,
+            search,
+            visible,
+            undefined,
+            EVERY_ORDER,
+            SEARCH_LIMIT
+          )
+        )
+      : yield* db
+          .select()
+          .from(contentEntries)
+          .where(and(visible, searchFiles(search)))
+          .orderBy(
+            asc(contentEntries.collection),
+            asc(contentEntries.sortKey),
+            asc(contentEntries.slug)
+          )
+          .limit(SEARCH_LIMIT);
     const changed = new Set<string>();
 
     for (const collection of new Set(rows.map(row => row.collection))) {
