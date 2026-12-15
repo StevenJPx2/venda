@@ -28,7 +28,7 @@ Status: `[ ]` not started · `[~]` partial · `[x]` done.
 
 ### 1. Core and runtime
 - [x] Server on Cloudflare Workers, run locally on workerd with hot reload of content edits (a Node target existed until slice 2b and was dropped)
-- [x] Databases: D1, or a Durable Object's own SQLite through Drizzle's driver when the site binds `VENDA_SITE` ([databases](databases.md))
+- [x] Databases: D1, one per site, with read replication; Durable Object SQLite dropped (no gain over D1, and every request would pass through one object)
 - [~] Storage and cache through Nitro storage mounts: sessions, media and kept reads each in a mount, and `VENDA_STORAGE` picks Workers KV, R2, KV over HTTP or memory for any of them ([storage](storage.md)); S3-compatible and Redis wait for their libraries, filesystem for a Node target
 - [x] Versioned migrations from drizzle-kit, applied atomically at startup on every database
 - [x] Object cache with invalidation on writes: public reads (entries, lists, menus, sections, settings, redirects) are kept in the `reads` Nitro storage mount until a file is written or a scheduled date passes

@@ -3,8 +3,8 @@
 // (src/cloudflare.ts); an in-memory SQLite target in tests.
 import type { Database } from '@venda/core/database';
 import type { ImageTools, RemoteFiles } from '@venda/core/media';
-import { type Config, Effect, type Layer, type Schema } from 'effect';
-import { SqlClient, type SqlError, type Statement } from 'effect/sql';
+import type { Config, Effect, Layer, Schema } from 'effect';
+import type { SqlClient, SqlError, Statement } from 'effect/sql';
 
 export interface DatabaseDriver {
   /** The SQL client and the Drizzle index over it; fails when the database cannot be opened or its binding is missing. */
@@ -17,14 +17,6 @@ export interface DatabaseDriver {
     statements: ReadonlyArray<Statement.Statement<object>>
   ) => Effect.Effect<void, SqlError.SqlError, SqlClient.SqlClient>;
 }
-
-/** `atomically` for SQLite with real transactions: one transaction around them all. */
-export const inOneTransaction: DatabaseDriver['atomically'] = statements =>
-  Effect.flatMap(SqlClient.SqlClient, sql =>
-    sql.withTransaction(
-      Effect.forEach(statements, each => each, { discard: true })
-    )
-  );
 
 export interface Target {
   readonly database: DatabaseDriver;

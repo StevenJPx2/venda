@@ -22,7 +22,7 @@ The roadmap's partly done and not started items before step 8, built on Nitro v3
 
 - **Object cache**: `nitro/cache` functions keep site settings, menus and taxonomy reads; every content write clears them.
 - **Storage mounts**: the `kv` and `media` mounts take any unstorage driver from the install's settings (filesystem, S3, Redis), with KV and R2 as the Cloudflare defaults.
-- **Durable Object SQLite**: a second database target through Drizzle's Durable Object driver, for installs that want one database per site in a Durable Object.
+- **Durable Object SQLite**: built, then dropped. D1 already gives one database per site with read replication; a Durable Object would send every request through one object and cost more per request.
 - **Secrets**: a guide to the secrets an install holds and how to rotate each.
 - **Schema evolution**: a model change that would leave entries invalid shows which entries and why before it is saved; renaming a field moves its values.
 

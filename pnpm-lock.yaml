@@ -294,7 +294,7 @@ importers:
         version: link:../richtext
       drizzle-orm:
         specifier: 1.0.0-rc.5-5935859
-        version: 1.0.0-rc.5-5935859(@cloudflare/workers-types@5.20261005.1)(@effect/sql-d1@4.0.1(effect@4.0.1))(@effect/sql-sqlite-do@4.0.1(effect@4.0.1))(@effect/sql-sqlite-node@4.0.1(effect@4.0.1))(effect@4.0.1)(zod@4.6.5)
+        version: 1.0.0-rc.5-5935859(@cloudflare/workers-types@5.20261005.1)(@effect/sql-d1@4.0.1(effect@4.0.1))(@effect/sql-sqlite-node@4.0.1(effect@4.0.1))(effect@4.0.1)(zod@4.6.5)
       effect:
         specifier: 4.0.1
         version: 4.0.1
@@ -302,9 +302,6 @@ importers:
       '@cloudflare/workers-types':
         specifier: 5.20261005.1
         version: 5.20261005.1
-      '@effect/sql-sqlite-do':
-        specifier: 4.0.1
-        version: 4.0.1(effect@4.0.1)
       '@effect/sql-sqlite-node':
         specifier: 4.0.1
         version: 4.0.1(effect@4.0.1)
@@ -509,9 +506,6 @@ importers:
       '@effect/sql-d1':
         specifier: 4.0.1
         version: 4.0.1(effect@4.0.1)
-      '@effect/sql-sqlite-do':
-        specifier: 4.0.1
-        version: 4.0.1(effect@4.0.1)
       '@gdp-ts/core':
         specifier: 0.1.0
         version: 0.1.0(eslint@10.11.0(jiti@2.7.0))(oxlint@1.86.0)(typescript@5.9.3)
@@ -523,7 +517,7 @@ importers:
         version: link:../core
       drizzle-orm:
         specifier: 1.0.0-rc.5-5935859
-        version: 1.0.0-rc.5-5935859(@cloudflare/workers-types@5.20261005.1)(@effect/sql-d1@4.0.1(effect@4.0.1))(@effect/sql-sqlite-do@4.0.1(effect@4.0.1))(@effect/sql-sqlite-node@4.0.1(effect@4.0.1))(effect@4.0.1)(zod@4.6.5)
+        version: 1.0.0-rc.5-5935859(@cloudflare/workers-types@5.20261005.1)(@effect/sql-d1@4.0.1(effect@4.0.1))(@effect/sql-sqlite-node@4.0.1(effect@4.0.1))(effect@4.0.1)(zod@4.6.5)
       effect:
         specifier: 4.0.1
         version: 4.0.1
@@ -1096,11 +1090,6 @@ packages:
 
   '@effect/sql-d1@4.0.1':
     resolution: {integrity: sha512-//VXATQFso9/y9JFDIfxxctMEwDlZq6RdlKA+q8nXE1N3q24FdBM9NF8BaBHT1G2NY+CB0U0PjqUASgsmcOvXw==}
-    peerDependencies:
-      effect: ^4.0.1
-
-  '@effect/sql-sqlite-do@4.0.1':
-    resolution: {integrity: sha512-tS+qQok3xKsycnnhvIDX+6nvlM4Y2ouvru3voOzxtDQqX96NSOMX2xReLf4Feb6GN3jnzgEEtVGDDWk3YLrpsg==}
     peerDependencies:
       effect: ^4.0.1
 
@@ -9735,10 +9724,6 @@ snapshots:
       '@cloudflare/workers-types': 5.20261005.1
       effect: 4.0.1
 
-  '@effect/sql-sqlite-do@4.0.1(effect@4.0.1)':
-    dependencies:
-      effect: 4.0.1
-
   '@effect/sql-sqlite-node@4.0.1(effect@4.0.1)':
     dependencies:
       effect: 4.0.1
@@ -14958,11 +14943,10 @@ snapshots:
       get-tsconfig: 4.14.3
       jiti: 2.7.0
 
-  drizzle-orm@1.0.0-rc.5-5935859(@cloudflare/workers-types@5.20261005.1)(@effect/sql-d1@4.0.1(effect@4.0.1))(@effect/sql-sqlite-do@4.0.1(effect@4.0.1))(@effect/sql-sqlite-node@4.0.1(effect@4.0.1))(effect@4.0.1)(zod@4.6.5):
+  drizzle-orm@1.0.0-rc.5-5935859(@cloudflare/workers-types@5.20261005.1)(@effect/sql-d1@4.0.1(effect@4.0.1))(@effect/sql-sqlite-node@4.0.1(effect@4.0.1))(effect@4.0.1)(zod@4.6.5):
     optionalDependencies:
       '@cloudflare/workers-types': 5.20261005.1
       '@effect/sql-d1': 4.0.1(effect@4.0.1)
-      '@effect/sql-sqlite-do': 4.0.1(effect@4.0.1)
       '@effect/sql-sqlite-node': 4.0.1(effect@4.0.1)
       effect: 4.0.1
       zod: 4.6.5
