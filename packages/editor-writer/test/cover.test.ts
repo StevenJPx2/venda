@@ -10,7 +10,12 @@ const field = (key: string, type: string): CollectionField => ({
   required: false,
   options: null,
   min: null,
-  max: null
+  max: null,
+  to: null,
+  many: false,
+  items: null,
+  fields: null,
+  blocks: null
 });
 
 const journal = (fields: CollectionField[]) =>
@@ -24,6 +29,7 @@ const journal = (fields: CollectionField[]) =>
     titleField: 'title',
     bodyField: 'body',
     previewUrl: null,
+    path: null,
     fields
   });
 

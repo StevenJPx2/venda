@@ -220,7 +220,7 @@ defineExpose({ focusStart });
           :editor="tiptap"
           class="writer-handle"
           :ui="{ root: 'transition-none' }"
-          @hover="({ pos }) => (menu.hoveredPos.value = pos)"
+          @hover="({ pos }: { pos: number }) => (menu.hoveredPos.value = pos)"
         >
           <div data-block-handle class="flex items-center gap-px">
             <UButton
@@ -271,7 +271,7 @@ defineExpose({ focusStart });
                   onCloseAutoFocus: (event: Event) => event.preventDefault()
                 }"
                 :ui="{ content: 'w-52' }"
-                @update:open="open => open || menu.close(tiptap)"
+                @update:open="(open: boolean) => open || menu.close(tiptap)"
               >
                 <span
                   aria-hidden="true"

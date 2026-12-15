@@ -19,7 +19,7 @@ const listOf = (value: string) =>
  * `name=…`, `url=…`, `locales=en,fr` and `screen.<id>=…` applied to
  * `settings`; an empty name or url removes it, empty locales remove them all.
  */
-export function withChanges(settings: Settings, pairs: ReadonlyArray<string>) {
+function withChanges(settings: Settings, pairs: ReadonlyArray<string>) {
   let { name, url, locales } = settings;
   const screens = { ...settings.screens };
 

@@ -75,6 +75,21 @@ const goodDescription = (description: string | undefined) =>
 const titleOf = ({ titleField, fields }: Input) =>
   titleField ?? (fields.title?.type === 'text' ? 'title' : undefined);
 
+const taxonomyAllowed = (model: Input, title: string | undefined) => {
+  if (model.kind !== 'taxonomy') return true;
+
+  const parent = model.fields.parent;
+
+  return (
+    title !== undefined &&
+    (parent === undefined ||
+      (parent.type === 'relation' && parent.many !== true))
+  );
+};
+
+const sectionsAllowed = (model: Input) =>
+  model.kind !== 'sections' || model.fields.blocks?.type === 'blocks';
+
 /** The model's own rules, as the format documents them. */
 function allowed(model: Input): boolean {
   const { fields } = model;
@@ -89,7 +104,9 @@ function allowed(model: Input): boolean {
     keys.every(goodKey),
     bodies <= 1,
     title === undefined || fields[title]?.type === 'text',
-    !writing || (title !== undefined && bodies === 1)
+    !writing || (title !== undefined && bodies === 1),
+    taxonomyAllowed(model, title),
+    sectionsAllowed(model)
   ].every(Boolean);
 }
 
@@ -106,6 +123,23 @@ it('accepts exactly the models that follow its rules', () => {
     }
   });
 });
+
+const fieldsFor = (
+  kind: Input['kind'],
+  others: Readonly<Record<string, Field>>,
+  title: boolean,
+  body: boolean
+): Map<string, Field> => {
+  const fields = new Map<string, Field>(Object.entries(others));
+  const needs = kind === 'posts' || kind === 'pages';
+
+  if (title || needs || kind === 'taxonomy')
+    fields.set('title', { type: 'text' });
+  if (body || needs) fields.set('body', { type: 'richtext' });
+  if (kind === 'sections') fields.set('blocks', { type: 'blocks', blocks: {} });
+
+  return fields;
+};
 
 /** Models built to follow the rules: posts and pages get a title and a body. */
 const valid: Arbitrary.Arbitrary<Input> = Arbitrary.map(
@@ -124,11 +158,7 @@ const valid: Arbitrary.Arbitrary<Input> = Arbitrary.map(
     named: Arbitrary.schema(Schema.Boolean)
   }),
   ({ others, title, body, named, ...rest }) => {
-    const needs = rest.kind === 'posts' || rest.kind === 'pages';
-    const fields = new Map<string, Field>(Object.entries(others));
-
-    if (title || needs) fields.set('title', { type: 'text' });
-    if (body || needs) fields.set('body', { type: 'richtext' });
+    const fields = fieldsFor(rest.kind, others, title, body);
 
     return {
       ...rest,

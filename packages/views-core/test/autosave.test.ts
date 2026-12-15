@@ -1,12 +1,16 @@
 import { AdminRequestError } from '@venda/admin';
 import { WorkingCopy } from '@venda/contract';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import {
-  autosave,
-  copyState,
-  SAVE_PAUSE_MS,
-  type SavePayload
-} from '../src/autosave';
+import { autosave, copyState, type SavePayload } from '../src/autosave';
+import { fakeText } from './fake-text';
+
+const saverOf = (
+  state: Parameters<typeof autosave>[0],
+  request: Parameters<typeof autosave>[1]
+) => autosave(state, request, fakeText.t);
+
+// The pause before an autosave, as autosave.ts keeps it.
+const SAVE_PAUSE_MS = 800;
 
 const copyAt = (revision: number) =>
   new WorkingCopy({
@@ -16,6 +20,7 @@ const copyAt = (revision: number) =>
     baseSha: 'abc',
     data: {},
     publishedAt: null,
+    unpublishAt: null,
     dirty: true,
     changedOutside: false,
     currentSha: 'abc',
@@ -43,7 +48,7 @@ function edited(revision = 1) {
 it('saves once after a pause, from the revision the copy is at', async () => {
   const state = edited(4);
   const sent: SavePayload[] = [];
-  const saver = autosave(state, async payload => {
+  const saver = saverOf(state, async payload => {
     sent.push(payload);
 
     return copyAt(payload.revision + 1);
@@ -54,7 +59,12 @@ it('saves once after a pause, from the revision the copy is at', async () => {
   await vi.advanceTimersByTimeAsync(SAVE_PAUSE_MS);
 
   expect(sent).toEqual([
-    { revision: 4, data: { title: 'Typed' }, publishedAt: null }
+    {
+      revision: 4,
+      data: { title: 'Typed' },
+      publishedAt: null,
+      unpublishAt: null
+    }
   ]);
   expect(state.copy.value?.revision).toBe(5);
   expect(state.pending.value).toBe(false);
@@ -64,7 +74,7 @@ it('saves an edit made while a save was in flight, from the newer revision', asy
   const state = edited(1);
   const revisions: number[] = [];
   let release = () => {};
-  const saver = autosave(state, payload => {
+  const saver = saverOf(state, payload => {
     revisions.push(payload.revision);
 
     return revisions.length === 1
@@ -86,7 +96,7 @@ it('saves an edit made while a save was in flight, from the newer revision', asy
 
 it('stops after someone else saved, and keeps other failures to show', async () => {
   const state = edited();
-  const saver = autosave(state, () =>
+  const saver = saverOf(state, () =>
     Promise.reject(new AdminRequestError('EditedElsewhere', 'Someone else'))
   );
 
@@ -99,7 +109,7 @@ it('stops after someone else saved, and keeps other failures to show', async () 
   const offline = edited();
 
   await expect(
-    autosave(offline, () =>
+    saverOf(offline, () =>
       Promise.reject(
         new AdminRequestError('Unavailable', 'Check your connection')
       )
@@ -115,12 +125,12 @@ it('saves nothing without a change or a loaded copy', async () => {
   const clean = edited();
 
   clean.pending.value = false;
-  await autosave(clean, request).flush();
+  await saverOf(clean, request).flush();
 
   const unloaded = copyState();
 
   unloaded.pending.value = true;
-  await expect(autosave(unloaded, request).flush()).rejects.toThrow(Error);
+  await expect(saverOf(unloaded, request).flush()).rejects.toThrow(Error);
 
   expect(request).not.toHaveBeenCalled();
 });
@@ -129,7 +139,7 @@ it('flush drains edits typed during the request before authorizing publication',
   const state = edited();
   const sent: number[] = [];
   let release = () => {};
-  const saver = autosave(state, payload => {
+  const saver = saverOf(state, payload => {
     sent.push(payload.revision);
 
     return sent.length === 1
@@ -151,7 +161,7 @@ it('flush drains edits typed during the request before authorizing publication',
 
 it('times out a stuck save and stops scheduling after disposal', async () => {
   const state = edited();
-  const saver = autosave(state, () => new Promise(() => {}));
+  const saver = saverOf(state, () => new Promise(() => {}));
   const blocked = expect(saver.flush()).rejects.toThrow(Error);
 
   await vi.advanceTimersByTimeAsync(10_000);
@@ -159,7 +169,7 @@ it('times out a stuck save and stops scheduling after disposal', async () => {
   expect(state.error.value).not.toBe('');
 
   const request = vi.fn(async () => copyAt(2));
-  const stopped = autosave(edited(), request);
+  const stopped = saverOf(edited(), request);
 
   stopped.schedule();
   stopped.dispose();

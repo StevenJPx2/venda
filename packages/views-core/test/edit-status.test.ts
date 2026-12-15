@@ -9,6 +9,7 @@ import {
   type EditState
 } from '../src/edit-status';
 import { stateLabel } from '../src/text';
+import { fakeText } from './fake-text';
 
 const bool = Arbitrary.schema(Schema.Boolean);
 
@@ -62,7 +63,7 @@ it('says the one thing that matters most, the same words for the same situation'
   for (const edit of everyState) {
     const words = said.get(situation(edit)) ?? new Set();
 
-    words.add(editStatus(edit));
+    words.add(editStatus(edit, fakeText.t));
     said.set(situation(edit), words);
   }
 
@@ -74,9 +75,11 @@ it('says the one thing that matters most, the same words for the same situation'
   expect([...(said.get('nothing yet') ?? [])]).toEqual(['']);
 
   for (const state of ['published', 'draft', 'future'] as const) {
-    expect([...(said.get(`file ${state}`) ?? [])]).toEqual([stateLabel(state)]);
+    expect([...(said.get(`file ${state}`) ?? [])]).toEqual([
+      stateLabel(state, fakeText.t)
+    ]);
     expect([...(said.get(`read-only ${state}`) ?? [])][0]).toContain(
-      stateLabel(state)
+      stateLabel(state, fakeText.t)
     );
   }
 });
@@ -92,6 +95,7 @@ it('reads the state from a loaded copy, and from none', () => {
         baseSha: 'abc',
         data: {},
         publishedAt: null,
+        unpublishAt: null,
         currentSha: 'def',
         ownerId: null,
         updatedBy: null,

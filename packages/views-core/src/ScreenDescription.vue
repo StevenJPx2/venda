@@ -47,7 +47,7 @@ function choose(value: string) {
         :items="MODES"
         :aria-label="t('settings.screens.select', { title })"
         class="w-40"
-        @update:model-value="value => choose(String(value))"
+        @update:model-value="(value: string) => choose(String(value))"
       />
 
       <UTextarea
@@ -57,7 +57,9 @@ function choose(value: string) {
         maxlength="300"
         autoresize
         class="w-full"
-        @update:model-value="text => (draft = { ...draft, text: String(text) })"
+        @update:model-value="
+          (text: string) => (draft = { ...draft, text: String(text) })
+        "
       />
 
       <p v-else-if="draft.mode === 'default'" class="text-sm text-muted">

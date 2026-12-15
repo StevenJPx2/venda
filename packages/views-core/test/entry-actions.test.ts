@@ -5,6 +5,7 @@ import {
   republishesFile,
   type EntryActionState
 } from '../src/entry-actions';
+import { fakeText } from './fake-text';
 
 const published: EntryActionState = {
   changed: false,
@@ -48,10 +49,16 @@ it('says Schedule for a publish date in the future', () => {
   const later = new Date(Date.now() + 86_400_000).toISOString();
   const earlier = new Date(Date.now() - 86_400_000).toISOString();
 
-  expect(publishLabel({ ...published, changed: true }, later)).toBe('Schedule');
-  expect(publishLabel({ ...published, changed: true }, earlier)).toBe(
-    'Publish changes'
+  expect(publishLabel({ ...published, changed: true }, later, fakeText.t)).toBe(
+    'Schedule'
   );
-  expect(publishLabel({ ...published, isNew: true }, null)).toBe('Publish');
-  expect(publishLabel({ ...published, state: 'draft' }, null)).toBe('Publish');
+  expect(
+    publishLabel({ ...published, changed: true }, earlier, fakeText.t)
+  ).toBe('Publish changes');
+  expect(publishLabel({ ...published, isNew: true }, null, fakeText.t)).toBe(
+    'Publish'
+  );
+  expect(publishLabel({ ...published, state: 'draft' }, null, fakeText.t)).toBe(
+    'Publish'
+  );
 });

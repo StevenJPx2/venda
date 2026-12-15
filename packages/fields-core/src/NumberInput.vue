@@ -15,6 +15,8 @@ const emit = defineEmits<{ 'update:modelValue': [value: number | null] }>();
     :max="field.max ?? undefined"
     :readonly="readonly"
     class="w-full"
-    @update:model-value="value => emit('update:modelValue', numberValue(value))"
+    @update:model-value="
+      (value: string | number) => emit('update:modelValue', numberValue(value))
+    "
   />
 </template>

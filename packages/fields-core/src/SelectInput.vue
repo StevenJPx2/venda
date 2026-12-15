@@ -18,7 +18,8 @@ const emit = defineEmits<{ 'update:modelValue': [value: string | null] }>();
     :placeholder="t('fields.select.placeholder')"
     class="w-full"
     @update:model-value="
-      value => emit('update:modelValue', value ? String(value) : null)
+      (value: string | null) =>
+        emit('update:modelValue', value ? String(value) : null)
     "
   />
 </template>

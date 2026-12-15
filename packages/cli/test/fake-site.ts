@@ -28,8 +28,31 @@ const decodeImport = Schema.decodeUnknownSync(
 const Settings = Schema.Struct({
   name: Schema.NullOr(Schema.String),
   url: Schema.NullOr(Schema.String),
-  screens: Schema.Record(Schema.String, Schema.String)
+  screens: Schema.Record(Schema.String, Schema.String),
+  locales: Schema.Array(Schema.String),
+  description: Schema.optionalKey(Schema.NullOr(Schema.String)),
+  logo: Schema.optionalKey(Schema.NullOr(Schema.String)),
+  social: Schema.optionalKey(
+    Schema.Array(Schema.Struct({ label: Schema.String, url: Schema.String }))
+  ),
+  theme: Schema.optionalKey(
+    Schema.Struct({
+      accent: Schema.NullOr(Schema.String),
+      mode: Schema.Literals(['light', 'dark', 'system'])
+    })
+  )
 });
+
+type FakeSettings = {
+  name: string | null;
+  url: string | null;
+  screens: Readonly<Record<string, string>>;
+  locales: ReadonlyArray<string>;
+  description: string | null;
+  logo: string | null;
+  social: ReadonlyArray<{ readonly label: string; readonly url: string }>;
+  theme: { accent: string | null; mode: 'light' | 'dark' | 'system' };
+};
 
 const decodeSite = Schema.decodeUnknownSync(
   Schema.Struct({ ...Settings.fields, baseSha: Schema.NullOr(Schema.String) })
@@ -64,10 +87,15 @@ interface Version extends Change {
 class FakeSite {
   readonly files = new Map<string, { text: string; sha: string }>();
   readonly versions: Version[] = [];
-  private settings: typeof Settings.Type = {
+  private settings: FakeSettings = {
     name: null,
     url: null,
-    screens: {}
+    screens: {},
+    locales: [],
+    description: null,
+    logo: null,
+    social: [],
+    theme: { accent: null, mode: 'system' }
   };
   private settingsSha: string | null = null;
 
@@ -115,7 +143,13 @@ class FakeSite {
     ['POST /api/admin/import', request => this.import(request)],
     [
       'GET /api/admin/site',
-      () => answer(200, { settings: this.settings, sha: this.settingsSha })
+      () =>
+        answer(200, {
+          settings: this.settings,
+          redirects: [],
+          robots: [],
+          sha: this.settingsSha
+        })
     ],
     ['PUT /api/admin/site', request => this.saveSite(request)]
   ]);
@@ -213,10 +247,15 @@ class FakeSite {
     if (baseSha !== this.settingsSha)
       return conflict('site.ts', this.settingsSha);
 
-    this.settings = settings;
+    this.settings = { ...this.settings, ...settings };
     this.settingsSha = await textSha(JSON.stringify(settings));
 
-    return answer(200, { settings, sha: this.settingsSha });
+    return answer(200, {
+      settings: this.settings,
+      redirects: [],
+      robots: [],
+      sha: this.settingsSha
+    });
   }
 }
 

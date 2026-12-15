@@ -145,7 +145,14 @@ const code = Arbitrary.map(
 
 const image = Arbitrary.map(
   Arbitrary.all({ src: url, alt: maybe(words), title: maybe(words) }),
-  (attrs): RichTextNode => ({ type: 'image', attrs })
+  ({ src, alt, title }): RichTextNode => {
+    const attrs: NonNullable<RichTextNode['attrs']> = { src };
+
+    if (alt !== undefined) attrs.alt = alt;
+    if (title !== undefined) attrs.title = title;
+
+    return { type: 'image', attrs };
+  }
 );
 
 const table = Arbitrary.flatMap(int(1, 3), columns =>
@@ -288,7 +295,7 @@ function texts(nodes: ReadonlyArray<RichTextNode>): Array<RichTextNode> {
  * The document as ProseMirror holds it. Shrinking a failure can reach values
  * the generators never make, so properties apply this to what they are given.
  */
-export function normalized<T extends { content?: Array<RichTextNode> }>(
+export function normalized<T extends { content?: ReadonlyArray<RichTextNode> }>(
   node: T
 ): T {
   if (node.content === undefined) return node;
@@ -319,7 +326,7 @@ const canonicalMark = (mark: RichTextMark): RichTextMark => {
 };
 
 /** A line's content without the breaks that end it, which show as nothing. */
-const trimmed = (node: RichTextNode, content: Array<RichTextNode>) =>
+const trimmed = (node: RichTextNode, content: ReadonlyArray<RichTextNode>) =>
   node.type === 'paragraph' || node.type === 'heading'
     ? content.slice(
         0,

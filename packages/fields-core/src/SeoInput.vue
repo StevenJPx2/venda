@@ -91,7 +91,7 @@ const cut = (text: string, length: number) =>
         :disabled="readonly"
         maxlength="200"
         class="w-full"
-        @update:model-value="value => set('title', String(value))"
+        @update:model-value="(value: string) => set('title', String(value))"
       />
     </UFormField>
 
@@ -105,7 +105,9 @@ const cut = (text: string, length: number) =>
         maxlength="500"
         autoresize
         class="w-full"
-        @update:model-value="value => set('description', String(value))"
+        @update:model-value="
+          (value: string) => set('description', String(value))
+        "
       />
     </UFormField>
 
@@ -132,7 +134,7 @@ const cut = (text: string, length: number) =>
         :disabled="readonly"
         type="url"
         class="w-full"
-        @update:model-value="value => set('canonical', String(value))"
+        @update:model-value="(value: string) => set('canonical', String(value))"
       />
     </UFormField>
 
@@ -141,7 +143,7 @@ const cut = (text: string, length: number) =>
       :disabled="readonly"
       :label="t('fields.seo.noindex')"
       :description="t('fields.seo.noindex-help')"
-      @update:model-value="value => set('noindex', value === true)"
+      @update:model-value="(value: boolean) => set('noindex', value === true)"
     />
   </div>
 </template>

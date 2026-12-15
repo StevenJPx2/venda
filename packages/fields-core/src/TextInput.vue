@@ -28,7 +28,7 @@ const typed = (text: string) =>
     :readonly="readonly"
     class="w-full"
     @update:model-value="
-      value => emit('update:modelValue', typed(String(value)))
+      (value: string) => emit('update:modelValue', typed(String(value)))
     "
   />
 </template>

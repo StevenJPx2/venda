@@ -1,12 +1,12 @@
 // Mutation tests: Stryker changes the code a little at a time, and the
 // package's unit tests must notice each change.
-//   pnpm mutate                  every package; only changed code runs again
-//   pnpm mutate content core     some packages
-//   pnpm mutate --force          run every mutant again (and time each package)
-//   pnpm mutate --raise          lift each floor in mutation.json to today's score
-//   pnpm mutate --shard 2/4 --counts out.json
+//   pnpm mutate:paused                  every package; only changed code runs again
+//   pnpm mutate:paused content core     some packages
+//   pnpm mutate:paused --force          run every mutant again (and time each package)
+//   pnpm mutate:paused --raise          lift each floor in mutation.json to today's score
+//   pnpm mutate:paused --shard 2/4 --counts out.json
 //                                only this shard's files; write its counts, check nothing
-//   pnpm mutate --merge a.json b.json ...
+//   pnpm mutate:paused --merge a.json b.json ...
 //                                add up every shard's counts and check the floors
 // A package fails when its score falls below its floor in mutation.json.
 import { spawnSync } from 'node:child_process';

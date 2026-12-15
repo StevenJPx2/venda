@@ -46,9 +46,10 @@ function load(editor: Editor) {
   const doc = props.modelValue ?? emptyDoc();
 
   emitted = JSON.stringify(props.modelValue);
-  editor.commands.setContent(keepUnknown(toEditor(doc), schemaOf(editor)), {
-    emitUpdate: false
-  });
+  editor.commands.setContent(
+    JSON.stringify(keepUnknown(toEditor(doc), schemaOf(editor))),
+    { emitUpdate: false }
+  );
 
   const held = editor.getJSON();
 

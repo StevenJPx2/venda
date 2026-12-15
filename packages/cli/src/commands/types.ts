@@ -79,7 +79,7 @@ function typeOf(field: Field): string {
 }
 
 /** `journal` → `JournalData`, `case-studies` → `CaseStudiesData`. */
-export const typeName = (collection: string) =>
+const typeName = (collection: string) =>
   `${collection
     .split('-')
     .map(part => part.charAt(0).toUpperCase() + part.slice(1))
@@ -114,7 +114,7 @@ function relationsOf(model: CollectionModel) {
 }
 
 /** The types file's text for the collections' models, by folder, and the site's locales. */
-export function typesText(
+function typesText(
   models: ReadonlyMap<string, CollectionModel>,
   locales: ReadonlyArray<string> = []
 ) {

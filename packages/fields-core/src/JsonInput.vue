@@ -38,7 +38,7 @@ function onInput(next: string) {
     :color="invalid ? 'error' : 'primary'"
     autoresize
     class="w-full font-mono"
-    @update:model-value="value => onInput(String(value))"
+    @update:model-value="(value: string) => onInput(String(value))"
   />
 
   <p v-if="invalid" role="alert" class="mt-1 text-xs text-error">

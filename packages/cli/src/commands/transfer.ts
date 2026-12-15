@@ -6,7 +6,7 @@ import { inBatches, plural, report, type Context } from '../context';
 import { CliFailure } from '../failure';
 import { readFolder, writeInto } from '../folder';
 
-export interface FolderFile {
+interface FolderFile {
   readonly path: string;
   readonly text: string;
 }
@@ -17,7 +17,7 @@ const encoder = new TextEncoder();
 const BATCH_BYTES = Math.floor(MAX_WRITE_BYTES * 0.8);
 
 /** Files grouped into requests the API takes: at most 200 files and 20 MB each. */
-export function batchesOf(files: ReadonlyArray<FolderFile>) {
+function batchesOf(files: ReadonlyArray<FolderFile>) {
   const batches: FolderFile[][] = [];
   let current: FolderFile[] = [];
   let bytes = 0;

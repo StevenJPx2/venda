@@ -1,6 +1,6 @@
 // The CLI end to end against a site in memory: real command lines, the real
 // contract client, and a folder on disk.
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
@@ -245,6 +245,20 @@ describe('settings and entries', () => {
     expect(await failed('site', 'set')).toBe('BadArgument');
   });
 
+  it('applies site changes in order and refuses other keys', async () => {
+    // The last change for a key wins, and a blank name removes it.
+    expect(
+      (await venda('site', 'set', 'name=First', 'name=Second')).answer
+    ).toMatchObject({ name: 'Second' });
+    expect((await venda('site', 'set', 'name=')).answer).toMatchObject({
+      name: null
+    });
+    expect(await failed('site', 'set', 'title=X')).toBe('BadArgument');
+    expect(await failed('site', 'set', 'screen.=x')).toBe('BadArgument');
+  });
+});
+
+describe('creating entries', () => {
   it('creates and updates an entry against its model, refusing what does not fit', async () => {
     const body = join(home, 'body.md');
 
@@ -273,6 +287,61 @@ describe('settings and entries', () => {
         .answer
     ).toEqual({ path: 'blog/autumn.md', created: false });
     expect(site.files.get('blog/autumn.md')?.text).toContain('title: Later');
+  });
+});
+
+describe('entry values', () => {
+  it('reads entry values from --set, --set-json and --markdown', async () => {
+    const body = join(home, 'body.md');
+
+    await writeFile(body, 'Leaves **fall**.\n');
+    await venda(
+      'entry',
+      'set',
+      'blog',
+      'autumn',
+      '--set',
+      'title=Autumn',
+      '--markdown',
+      `body=${body}`
+    );
+
+    // A value may hold =, JSON assignments parse, and malformed ones refuse.
+    expect(
+      (
+        await venda(
+          'entry',
+          'set',
+          'blog',
+          'autumn',
+          '--set',
+          'title=First = light'
+        )
+      ).answer
+    ).toEqual({ path: 'blog/autumn.md', created: false });
+    expect(site.files.get('blog/autumn.md')?.text).toContain(
+      'title: First = light'
+    );
+    expect(await failed('entry', 'set', 'blog', 'autumn', '--set', '=x')).toBe(
+      'BadArgument'
+    );
+    expect(
+      await failed('entry', 'set', 'blog', 'autumn', '--set-json', 'title={')
+    ).toBe('BadArgument');
+
+    const badBody = join(home, 'bad-body.md');
+
+    await writeFile(badBody, '<Chart data={load()} />\n');
+    expect(
+      await failed(
+        'entry',
+        'set',
+        'blog',
+        'autumn',
+        '--markdown',
+        `body=${badBody}`
+      )
+    ).toBe('BadArgument');
 
     const before = site.files.get('blog/autumn.md')?.text;
 
@@ -307,6 +376,52 @@ describe('the command line', () => {
     expect((await venda('export', dir)).answer).toEqual({ exported: 3 });
     expect(await local('site.ts')).toBe(site_ts);
     expect(await failed('import', join(home, 'nothing'))).toBe('NoContent');
+  });
+
+  it('imports more files than one request takes, keeping every file', async () => {
+    const many = join(home, 'many');
+
+    await mkdir(join(many, 'blog'), { recursive: true });
+
+    for (let index = 0; index < 205; index++)
+      await writeFile(
+        join(many, 'blog', `post-${index}.md`),
+        post(`Post ${index}`)
+      );
+
+    expect((await venda('import', many)).answer).toEqual({
+      imported: 205,
+      unchanged: 0
+    });
+    expect(site.files.get('blog/post-204.md')?.text).toBe(post('Post 204'));
+  });
+
+  it('writes types for a folder of collections', async () => {
+    const typesDir = join(home, 'types-src');
+
+    await mkdir(join(typesDir, 'notes'), { recursive: true });
+    await mkdir(join(typesDir, 'case-studies'), { recursive: true });
+    await writeFile(
+      join(typesDir, 'notes', 'config.ts'),
+      `export default defineCollection({ name: 'Notes', kind: 'posts', titleField: 'title', bodyField: 'body', fields: { title: { type: 'text', required: true }, mood: { type: 'select', options: ['calm', 'busy'], label: 'Mood' }, body: { type: 'richtext' } } });\n`
+    );
+    await writeFile(
+      join(typesDir, 'case-studies', 'config.ts'),
+      `export default defineCollection({ name: 'Case Studies', kind: 'posts', fields: { title: { type: 'text', required: true }, body: { type: 'richtext' } } });\n`
+    );
+
+    const out = join(home, 'venda.d.ts');
+
+    expect((await venda('types', typesDir, '-o', out)).code).toBe(0);
+
+    const text = await readFile(out, 'utf8');
+
+    expect(text).toContain('export interface NotesData {');
+    expect(text).toContain('  title: string;');
+    expect(text).toContain('  /** Mood */\n  mood?: "calm" | "busy";');
+    expect(text).toContain('  body?: RichTextDoc;');
+    expect(text).toContain('  "notes": NotesData;');
+    expect(text).toContain('export interface CaseStudiesData {');
   });
 
   it('logs in, and says what to do when it cannot', async () => {

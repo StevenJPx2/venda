@@ -36,14 +36,18 @@ const add = () => {
         :model-value="each.label"
         placeholder="GitHub"
         class="w-40 shrink-0"
-        @update:model-value="value => setAt(index, { label: String(value) })"
+        @update:model-value="
+          (value: string) => setAt(index, { label: String(value) })
+        "
       />
 
       <UInput
         :model-value="each.url"
         :placeholder="t('settings.links.url')"
         class="min-w-0 flex-1"
-        @update:model-value="value => setAt(index, { url: String(value) })"
+        @update:model-value="
+          (value: string) => setAt(index, { url: String(value) })
+        "
       />
 
       <UButton
