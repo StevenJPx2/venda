@@ -1,77 +1,79 @@
 /**
  * Venda's rich-text document: a ProseMirror/TipTap node tree. Node and mark
  * names follow TipTap's StarterKit, plus `superscript` and `image`.
+ * Attribute values are JSON, as entry data is.
  */
-export interface RichTextMark {
-  type: string;
-  attrs?: Record<string, unknown>;
-}
+import { Predicate, Schema } from 'effect';
 
-export interface RichTextNode {
+export type Json = typeof Schema.Json.Type;
+
+export type RichTextMark = {
   type: string;
-  attrs?: Record<string, unknown>;
-  content?: RichTextNode[];
+  attrs?: Record<string, Json>;
+};
+
+export type RichTextNode = {
+  type: string;
+  attrs?: Record<string, Json>;
+  content?: ReadonlyArray<RichTextNode>;
   /** Only on `text` nodes. */
   text?: string;
-  marks?: RichTextMark[];
-}
+  marks?: ReadonlyArray<RichTextMark>;
+};
 
-export interface RichTextDoc {
+export type RichTextDoc = {
   type: 'doc';
-  content: RichTextNode[];
-}
+  content: ReadonlyArray<RichTextNode>;
+};
 
 // Bounds that keep validation and rendering linear and stack-safe.
 export const MAX_DEPTH = 48;
+
 export const MAX_NODES = 50_000;
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
+const MarkSchema: Schema.Codec<RichTextMark> = Schema.Struct({
+  type: Schema.String,
+  attrs: Schema.optionalKey(Schema.Record(Schema.String, Schema.Json))
+});
 
-function validMarks(marks: unknown): boolean {
-  return (
-    marks === undefined ||
-    (Array.isArray(marks) &&
-      marks.every(
-        mark =>
-          isRecord(mark) &&
-          typeof mark.type === 'string' &&
-          (mark.attrs === undefined || isRecord(mark.attrs))
-      ))
-  );
-}
+const depthOf = (node: RichTextNode): number =>
+  1 + Math.max(0, ...(node.content ?? []).map(depthOf));
+
+const countOf = (node: RichTextNode): number =>
+  1 + (node.content ?? []).reduce((sum, child) => sum + countOf(child), 0);
+
+/** A node or mark tree as data; a `text` node carries its string, and no node is the document itself. */
+export const NodeSchema: Schema.Codec<RichTextNode> = Schema.Struct({
+  type: Schema.String,
+  attrs: Schema.optionalKey(Schema.Record(Schema.String, Schema.Json)),
+  content: Schema.optionalKey(
+    Schema.Array(Schema.suspend((): Schema.Codec<RichTextNode> => NodeSchema))
+  ),
+  text: Schema.optionalKey(Schema.String),
+  marks: Schema.optionalKey(Schema.Array(MarkSchema))
+}).check(
+  Schema.makeFilter(
+    node =>
+      node.type !== 'doc' &&
+      (node.type !== 'text' || Predicate.isString(node.text)),
+    { expected: 'a node that is not the document, with text on text nodes' }
+  )
+);
+
+const DocSchema: Schema.Codec<RichTextDoc> = Schema.Struct({
+  type: Schema.Literal('doc'),
+  content: Schema.Array(NodeSchema)
+}).check(
+  Schema.makeFilter(
+    doc =>
+      doc.content.every(node => depthOf(node) <= MAX_DEPTH) &&
+      doc.content.reduce((sum, node) => sum + countOf(node), 0) <= MAX_NODES,
+    { expected: 'at most 48 deep and 50000 nodes' }
+  )
+);
 
 /** Structural check of an untrusted value; unknown node types are allowed and rendered as their children. */
-export function isRichTextDoc(value: unknown): value is RichTextDoc {
-  if (!isRecord(value) || value.type !== 'doc' || !Array.isArray(value.content))
-    return false;
-
-  let count = 0;
-  const stack: { node: unknown; depth: number }[] = value.content.map(node => ({
-    node,
-    depth: 1
-  }));
-
-  while (stack.length) {
-    const { node, depth } = stack.pop()!;
-
-    if (++count > MAX_NODES || depth > MAX_DEPTH) return false;
-    if (!isRecord(node) || typeof node.type !== 'string' || node.type === 'doc')
-      return false;
-    if (node.attrs !== undefined && !isRecord(node.attrs)) return false;
-    if (!validMarks(node.marks)) return false;
-    if (node.type === 'text' && typeof node.text !== 'string') return false;
-
-    if (node.content !== undefined) {
-      if (!Array.isArray(node.content)) return false;
-
-      for (const child of node.content)
-        stack.push({ node: child, depth: depth + 1 });
-    }
-  }
-
-  return true;
-}
+export const isRichTextDoc: (value: unknown) => value is RichTextDoc =
+  Schema.is(DocSchema);
 
 export const emptyDoc = (): RichTextDoc => ({ type: 'doc', content: [] });

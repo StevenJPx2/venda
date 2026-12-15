@@ -100,7 +100,9 @@ describe('keeping what an editor cannot hold', () => {
     ]);
     expect(restoreKept(kept)).toEqual(doc);
   });
+});
 
+describe('keeping what an editor drops or adds', () => {
   it('drops the empty paragraph an editor appends after a final block', () => {
     const held = keepUnknown(doc, schema);
     const appended = {

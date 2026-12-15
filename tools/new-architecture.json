@@ -1,6 +1,7 @@
 {
   "description": "Packages on the architecture in docs/architecture.md. Oxlint with anti-slop and the Fallow gate cover exactly these; a package joins when its slice rewrites it.",
   "packages": [
+    "packages/richtext",
     "packages/contract",
     "packages/content",
     "packages/core",

@@ -97,7 +97,7 @@ describe('document helpers', () => {
     ).toBe(false);
     expect(isRichTextDoc('<p>html</p>')).toBe(false);
 
-    let node: unknown = text('x');
+    let node: RichTextNode = text('x');
 
     for (let i = 0; i <= MAX_DEPTH; i++)
       node = { type: 'blockquote', content: [node] };

@@ -3,10 +3,18 @@
 // cannot hold is wrapped whole in a kept node; after editing it is unwrapped,
 // unchanged. A document the editor would still alter is reported, so the
 // caller opens it read-only instead of saving a changed copy.
+import { Option, Schema } from 'effect';
 import { trimTrailingEmpty } from './text';
-import type { RichTextDoc, RichTextMark, RichTextNode } from './types';
+import {
+  NodeSchema,
+  type Json,
+  type RichTextDoc,
+  type RichTextMark,
+  type RichTextNode
+} from './types';
 
 export const KEPT_BLOCK = 'vendaKeptBlock';
+
 export const KEPT_INLINE = 'vendaKeptInline';
 
 /** What an editor's schema can hold. */
@@ -16,9 +24,6 @@ export interface EditorSchema {
   /** Whether a node of this type holds inline content (a paragraph, a heading). */
   readonly holdsInline: (type: string) => boolean;
 }
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 const fits = (node: RichTextNode, schema: EditorSchema) =>
   schema.hasNode(node.type) &&
@@ -50,13 +55,10 @@ export const keepUnknown = (
   content: keepNodes(doc.content, 'doc', schema)
 });
 
-const keptNode = (node: RichTextNode): RichTextNode | undefined => {
-  const inner = node.attrs?.node;
+const decodeNode = Schema.decodeUnknownOption(NodeSchema);
 
-  return isRecord(inner) && typeof inner.type === 'string'
-    ? (inner as unknown as RichTextNode)
-    : undefined;
-};
+const keptNode = (node: RichTextNode): RichTextNode | undefined =>
+  Option.getOrUndefined(decodeNode(node.attrs?.node));
 
 function restoreNodes(nodes: ReadonlyArray<RichTextNode>): RichTextNode[] {
   return nodes.map(node => {
@@ -75,17 +77,16 @@ function restoreNodes(nodes: ReadonlyArray<RichTextNode>): RichTextNode[] {
 export const restoreKept = (doc: RichTextDoc): RichTextDoc =>
   trimTrailingEmpty({ type: 'doc', content: restoreNodes(doc.content) });
 
-const sameJson = (a: unknown, b: unknown) =>
+const sameJson = (a: Json, b: Json | undefined) =>
   JSON.stringify(a) === JSON.stringify(b);
 
 /** Every attribute the original sets is still set to the same value. */
 const keepsAttrs = (
-  original: Record<string, unknown> | undefined,
-  edited: Record<string, unknown> | undefined
+  original: Readonly<Record<string, Json>> | undefined,
+  edited: Readonly<Record<string, Json>> | undefined
 ) =>
   Object.entries(original ?? {}).every(
-    ([key, value]) =>
-      value === null || value === undefined || sameJson(value, edited?.[key])
+    ([key, value]) => value === null || sameJson(value, edited?.[key])
   );
 
 const keepsMarks = (
@@ -104,6 +105,12 @@ const markKey = (node: RichTextNode) =>
     [...(node.marks ?? [])].sort((a, b) => a.type.localeCompare(b.type))
   );
 
+/** Adjacent text with the same marks merges into the run before it. */
+const mergesWith = (last: RichTextNode, node: RichTextNode): boolean =>
+  last.type === 'text' &&
+  node.type === 'text' &&
+  markKey(last) === markKey(node);
+
 /** Adjacent text with the same marks reads as one run; empty text is nothing. */
 function runs(nodes: ReadonlyArray<RichTextNode>): RichTextNode[] {
   const out: RichTextNode[] = [];
@@ -113,11 +120,7 @@ function runs(nodes: ReadonlyArray<RichTextNode>): RichTextNode[] {
 
     if (node.type === 'text' && !node.text) continue;
 
-    if (
-      last?.type === 'text' &&
-      node.type === 'text' &&
-      markKey(last) === markKey(node)
-    )
+    if (last !== undefined && mergesWith(last, node))
       out[out.length - 1] = {
         ...last,
         text: `${last.text ?? ''}${node.text ?? ''}`

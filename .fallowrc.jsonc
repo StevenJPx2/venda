@@ -4,10 +4,8 @@
     // Nitro entry points: the server entry, runtime plugins, tasks, the config, and
     // the per-preset target modules chosen through the `#venda/target` alias.
     "packages/server/server/server.ts",
-    "packages/server/server/plugins/*.ts",
     "packages/server/server/tasks/**/*.ts",
     "packages/server/nitro.config.ts",
-    "packages/server/src/targets/*.ts",
     "packages/core/drizzle.config.ts",
     // The `venda` command and its bundler config.
     "packages/cli/src/main.ts",
@@ -38,28 +36,57 @@
   "boundaries": {
     "zones": [
       { "name": "contract", "patterns": ["packages/contract/**"] },
+      { "name": "richtext", "patterns": ["packages/richtext/**"] },
       { "name": "content", "patterns": ["packages/content/**"] },
       { "name": "core", "patterns": ["packages/core/**"] },
       { "name": "server", "patterns": ["packages/server/**"] },
       { "name": "admin-sdk", "patterns": ["packages/admin/**"] },
       { "name": "views", "patterns": ["packages/views-core/**"] },
       { "name": "pages", "patterns": ["packages/pages-core/**"] },
+      { "name": "fields", "patterns": ["packages/fields-core/**"] },
+      { "name": "editor-kit", "patterns": ["packages/editor-kit/**"] },
+      { "name": "editor-form", "patterns": ["packages/editor-form/**"] },
+      { "name": "editor-writer", "patterns": ["packages/editor-writer/**"] },
       { "name": "preset", "patterns": ["packages/preset-default/**"] },
+      { "name": "nuxt", "patterns": ["packages/nuxt/**"] },
+      { "name": "testing", "patterns": ["packages/testing/**"] },
       { "name": "admin-app", "patterns": ["apps/admin/app/**"] },
+      { "name": "landing", "patterns": ["apps/landing/**"] },
       { "name": "cli", "patterns": ["packages/cli/**"] }
     ],
-    // Dependencies only point down: the server hosts the core, both speak the
-    // contract and read files through content.
+    // Dependencies only point down. Content is the pure file-format library
+    // (it only reads richtext), so the admin plugins may read it directly for
+    // model checks and slug helpers; the server and core sit above it.
     "rules": [
       { "from": "contract", "allow": [] },
-      { "from": "content", "allow": [] },
-      { "from": "core", "allow": ["contract", "content"] },
+      { "from": "richtext", "allow": [] },
+      { "from": "content", "allow": ["richtext"] },
+      { "from": "core", "allow": ["contract", "content", "richtext"] },
       { "from": "server", "allow": ["core", "contract", "content"] },
       { "from": "admin-sdk", "allow": ["contract"] },
-      { "from": "views", "allow": ["admin-sdk", "contract"] },
+      { "from": "views", "allow": ["admin-sdk", "contract", "content"] },
       { "from": "pages", "allow": ["admin-sdk", "contract"] },
-      { "from": "preset", "allow": ["views", "pages"] },
+      {
+        "from": "fields",
+        "allow": ["admin-sdk", "contract", "editor-kit", "richtext"]
+      },
+      { "from": "editor-kit", "allow": ["admin-sdk", "contract", "richtext"] },
+      {
+        "from": "editor-form",
+        "allow": ["admin-sdk", "contract", "editor-kit"]
+      },
+      {
+        "from": "editor-writer",
+        "allow": ["admin-sdk", "contract", "editor-kit", "richtext"]
+      },
+      {
+        "from": "preset",
+        "allow": ["views", "pages", "fields", "editor-form", "editor-writer"]
+      },
+      { "from": "nuxt", "allow": ["contract", "richtext"] },
+      { "from": "testing", "allow": [] },
       { "from": "admin-app", "allow": ["admin-sdk", "preset", "contract"] },
+      { "from": "landing", "allow": ["nuxt", "richtext", "contract"] },
       { "from": "cli", "allow": ["contract", "content"] }
     ]
   }
