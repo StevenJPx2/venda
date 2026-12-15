@@ -29,6 +29,8 @@ export const errorsFr: Record<keyof typeof errorsEn, string> = {
     'Certaines entrées ne correspondent pas au nouveau modèle. Enregistrez à nouveau pour voir lesquelles.',
   'errors.ModelChangeTooLarge':
     'Ce changement déplace plus d’entrées qu’un enregistrement ne le permet. Faites-le avec la CLI : venda pull, modifiez config.ts, venda push.',
+  'errors.WriteBusy':
+    'Le contenu change beaucoup en ce moment, et rien n’a été enregistré. Réessayez dans un instant.',
   'errors.CollectionNotEmpty':
     'Cette collection contient encore des entrées. Supprimez-les, puis videz-les de la corbeille, d’abord.',
   'errors.SlugTaken': 'Ce slug est déjà utilisé dans cette collection.',

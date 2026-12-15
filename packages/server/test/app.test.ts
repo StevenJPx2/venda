@@ -133,4 +133,33 @@ describe('migrate', () => {
     expect(outcome.failed).toBe(true);
     expect(outcome.leftovers).toEqual([]);
   });
+
+  it('carries on when another isolate applies a migration first', async () => {
+    const target = memoryTarget();
+    const all = await readMigrations(migrations);
+    const original = target.database.atomically;
+    // The racer wins every batch: it applies and records, then our own
+    // batch fails on the record. migrate must re-read and carry on.
+    const raced = {
+      layer: target.database.layer,
+      atomically: (statements: Parameters<typeof original>[0]) =>
+        Effect.gen(function* () {
+          yield* original(statements);
+          const again = yield* Effect.result(original(statements));
+
+          if (Result.isFailure(again)) return yield* again.failure;
+        })
+    };
+    const outcome = await Effect.runPromise(
+      Effect.gen(function* () {
+        const applied = yield* migrate(raced, all);
+        const again = yield* migrate(target.database, all);
+
+        return { applied, again };
+      }).pipe(Effect.provide(target.database.layer))
+    );
+
+    expect(outcome.applied).toEqual(all.map(each => each.name));
+    expect(outcome.again).toEqual([]);
+  });
 });

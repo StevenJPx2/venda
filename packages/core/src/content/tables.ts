@@ -47,8 +47,8 @@ export const clearProblem = (path: string) =>
     db.delete(contentProblems).where(eq(contentProblems.path, path))
   ]);
 
-/** A collection's model as last indexed, and its stored JSON, if its config was valid. */
-export const indexedModel = (collection: string) =>
+/** A collection's stored model JSON, as written, if it has a row. */
+export const modelJsonOf = (collection: string) =>
   Effect.gen(function* () {
     const db = yield* Database;
     const [row] = yield* db
@@ -56,7 +56,15 @@ export const indexedModel = (collection: string) =>
       .from(contentCollections)
       .where(eq(contentCollections.slug, collection));
 
-    return Option.flatMap(Option.fromNullishOr(row), ({ modelJson }) =>
+    return Option.map(Option.fromNullishOr(row), each => each.modelJson);
+  });
+
+/** A collection's model as last indexed, and its stored JSON, if its config was valid. */
+export const indexedModel = (collection: string) =>
+  Effect.gen(function* () {
+    const found = yield* modelJsonOf(collection);
+
+    return Option.flatMap(found, modelJson =>
       Option.map(
         Option.flatMap(decodeJson(modelJson), json =>
           Result.getSuccess(modelFrom(json))
@@ -127,31 +135,96 @@ export const dropEntry = (path: string) =>
     db.delete(contentEntries).where(eq(contentEntries.path, path))
   ]);
 
-/** The other file already using an entry's slug, if any (`a.md` and `a.mdx`). */
-export const slugOwner = (collection: string, slug: string, path: string) =>
-  Effect.gen(function* () {
-    const db = yield* Database;
-    const others = and(
-      eq(contentEntries.collection, collection),
-      eq(contentEntries.slug, slug),
-      ne(contentEntries.path, path)
-    );
-    const [row] = yield* db
-      .select({ path: contentEntries.path })
+/** Every indexed entry row of a collection, by path. */
+export const indexedEntries = (collection: string) =>
+  Effect.flatMap(Database, db =>
+    db
+      .select({
+        path: contentEntries.path,
+        slug: contentEntries.slug,
+        draft: contentEntries.draft,
+        publishedAt: contentEntries.publishedAt,
+        unpublishAt: contentEntries.unpublishAt,
+        dataJson: contentEntries.dataJson,
+        sha: contentEntries.sha,
+        sortKey: contentEntries.sortKey
+      })
       .from(contentEntries)
-      .where(others);
+      .where(eq(contentEntries.collection, collection))
+  );
 
-    return Option.map(Option.fromNullishOr(row), each => each.path);
-  });
+/** Every recorded problem under a collection folder, by path. */
+export const indexedProblems = (collection: string) =>
+  Effect.flatMap(Database, db =>
+    db
+      .select({
+        path: contentProblems.path,
+        message: contentProblems.message,
+        line: contentProblems.line
+      })
+      .from(contentProblems)
+      .where(
+        and(
+          like(contentProblems.path, collection + '/%'),
+          ne(contentProblems.path, collection + '/config.ts')
+        )
+      )
+  );
 
-/** `publishedAt` in UTC, so the index can compare it as text. */
-const utc = (value: string | undefined) =>
+/** Published and unpublish dates in UTC, so the index can compare them as text; absent stays null. */
+const utc = (value: string | undefined): string | null =>
   Option.getOrNull(
     Option.map(
       Option.flatMap(Option.fromNullishOr(value), text => DateTime.make(text)),
       DateTime.formatIso
     )
   );
+
+/** The index row an entry makes. */
+export interface EntryValues {
+  readonly slug: string;
+  readonly draft: boolean;
+  readonly publishedAt: string | null;
+  readonly unpublishAt: string | null;
+  readonly dataJson: string;
+  readonly sha: string;
+  readonly sortKey: string;
+}
+
+/**
+ * The row saveEntry stores. A date that is present but not a real instant
+ * is a failure here, never a stored null: a null publishedAt reads as
+ * published now, so an impossible date stops the entry as a problem
+ * (reindex.ts turns this failure into one) instead of going live.
+ */
+export const entryValues = (
+  sha: string,
+  entry: Entry,
+  model: CollectionModel
+): Result.Result<EntryValues, string> => {
+  const published = utc(entry.publishedAt);
+  const until = unpublishAtOf(entry);
+  const unpublished = utc(until);
+
+  if (entry.publishedAt !== undefined && published === null)
+    return Result.fail(
+      'publishedAt "' + entry.publishedAt + '" is not a real date and time'
+    );
+  if (until !== undefined && unpublished === null)
+    return Result.fail(
+      'unpublishAt "' + until + '" is not a real date and time'
+    );
+
+  return Result.succeed({
+    slug: entry.slug,
+    draft: entry.draft,
+    publishedAt: published,
+    unpublishAt: unpublished,
+    dataJson: JSON.stringify(entry.data),
+    sha,
+    sortKey: sortKey(model, entry, published)
+  });
+};
 
 export const saveEntry = (
   path: string,
@@ -160,16 +233,8 @@ export const saveEntry = (
   model: CollectionModel
 ) =>
   writes(db => {
-    const publishedAt = utc(entry.publishedAt);
-    const values = {
-      slug: entry.slug,
-      draft: entry.draft,
-      publishedAt,
-      unpublishAt: utc(unpublishAtOf(entry)),
-      dataJson: JSON.stringify(entry.data),
-      sha,
-      sortKey: sortKey(model, entry, publishedAt)
-    };
+    // Callers check entryValues first (reindex.ts); a bad date here is a bug.
+    const values = Result.getOrThrow(entryValues(sha, entry, model));
 
     return [
       db

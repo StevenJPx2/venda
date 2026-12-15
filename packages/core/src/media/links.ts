@@ -14,11 +14,11 @@ import { mediaUploadLinks } from './schema';
 
 const LINK_LIFE = Duration.hours(1);
 
-export const createUploadLink = <A>(
-  user: Named<A, UserId>,
+export const createUploadLink = <U>(
+  user: Named<U, UserId>,
   folder: string,
   origin: string,
-  _proof: CanEditFiles<A>
+  _proof: CanEditFiles<U>
 ) =>
   Effect.gen(function* () {
     const db = yield* Database;

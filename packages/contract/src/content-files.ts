@@ -8,9 +8,10 @@ import {
   Conflict,
   ContentTooLarge,
   EntryTrashed,
-  InvalidContent
+  InvalidContent,
+  WriteBusy
 } from './content-write';
-import { EntriesDoNotFit } from './models';
+import { EntriesDoNotFit, ModelChangeTooLarge } from './models';
 
 const NAME = '[a-z0-9][a-z0-9_-]*';
 
@@ -22,8 +23,12 @@ export const CONTENT_PATH = new RegExp(
   `^(?:site\\.ts|${NAME}/config\\.ts|${NAME}/${NAME}${LOCALE}\\.mdx?)$`
 );
 
-/** At most this many files in one write. */
-export const MAX_FILES_PER_WRITE = 200;
+/**
+ * At most this many files in one write. One entry file costs about seven
+ * statements (guards, its store and revision, and its index rows), so 100
+ * files stay well under D1's 1,000 statements per request.
+ */
+export const MAX_FILES_PER_WRITE = 100;
 
 /** At most this many bytes in one write's request (each file stays within 1 MB). */
 export const MAX_WRITE_BYTES = 25 * 1024 * 1024;
@@ -94,7 +99,9 @@ const writeErrors = [
   Conflict,
   InvalidContent,
   ContentTooLarge,
-  EntriesDoNotFit
+  EntriesDoNotFit,
+  ModelChangeTooLarge,
+  WriteBusy
 ] as const;
 
 export class ContentFilesApi extends HttpApiGroup.make('files')

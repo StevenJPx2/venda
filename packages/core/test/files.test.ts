@@ -1,6 +1,7 @@
 // Writing content files: every write is one batch that lands entirely or not
 // at all, and the index follows the files in that same batch.
 import { name } from '@gdp-ts/core';
+import { MAX_FILES_PER_WRITE } from '@venda/contract';
 import { asc } from 'drizzle-orm';
 import { Effect, Result } from 'effect';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -17,7 +18,7 @@ import {
   textSha,
   type FileChange
 } from '../src/content';
-import { Database } from '../src/database';
+import { AtomicWrites, Database } from '../src/database';
 import { admin, author, BLOG, post, writeHarness } from './write-support';
 
 let h: Awaited<ReturnType<typeof writeHarness>>;
@@ -272,15 +273,21 @@ describe('history', () => {
 });
 
 describe('import', () => {
-  it('takes a full batch of 200 files at once', async () => {
-    const files = Array.from({ length: 200 }, (_, index) => ({
+  it('takes a full batch of a maximum write at once', async () => {
+    const files = Array.from({ length: MAX_FILES_PER_WRITE }, (_, index) => ({
       path: `blog/many-${index}.md`,
       text: post(`Many ${index}`)
     }));
 
-    expect(await importAll(files)).toEqual({ imported: 200, unchanged: 0 });
-    expect(await importAll(files)).toEqual({ imported: 0, unchanged: 200 });
-    expect(await titles()).toHaveLength(202);
+    expect(await importAll(files)).toEqual({
+      imported: MAX_FILES_PER_WRITE,
+      unchanged: 0
+    });
+    expect(await importAll(files)).toEqual({
+      imported: 0,
+      unchanged: MAX_FILES_PER_WRITE
+    });
+    expect(await titles()).toHaveLength(MAX_FILES_PER_WRITE + 2);
   });
 
   it('keeps unreadable files as problems, and adds nothing when run again', async () => {
@@ -296,5 +303,133 @@ describe('import', () => {
     ]);
     expect(await importAll(files)).toEqual({ imported: 0, unchanged: 2 });
     expect(await h.revisions()).toHaveLength(2);
+  });
+});
+
+/** Runs `effect` counting the statements of every atomic batch it runs. */
+const counted = async <A, E>(
+  effect: Effect.Effect<A, E, Database | AtomicWrites>
+) => {
+  const sizes: number[] = [];
+  const value = await h.run(
+    Effect.gen(function* () {
+      const atomic = yield* AtomicWrites;
+
+      return yield* effect.pipe(
+        Effect.provideService(AtomicWrites, {
+          run: statements =>
+            atomic.run(statements).pipe(
+              Effect.tap(() =>
+                Effect.sync(() => {
+                  sizes.push(statements.length);
+                })
+              )
+            )
+        })
+      );
+    })
+  );
+
+  return { value, sizes };
+};
+
+const countedPush = (changes: ReadonlyArray<FileChange>) =>
+  counted(
+    Effect.result(
+      name(admin, user =>
+        Effect.flatMap(canEditFiles(user), proof =>
+          pushFiles(user, 'A change', changes, proof)
+        )
+      )
+    )
+  );
+
+const manyFiles = (count: number) =>
+  Array.from({ length: count }, (_, index) => ({
+    path: 'blog/many-' + index + '.md',
+    text: post('Many ' + index)
+  }));
+
+const importMany = async (count: number) => {
+  const files = manyFiles(count);
+
+  for (let at = 0; at < files.length; at += MAX_FILES_PER_WRITE)
+    await importAll(files.slice(at, at + MAX_FILES_PER_WRITE));
+};
+
+describe('statement budgets', () => {
+  it('runs a largest allowed batch in under 900 batch statements', async () => {
+    const files = manyFiles(MAX_FILES_PER_WRITE);
+    const { sizes } = await counted(
+      name(admin, user =>
+        Effect.flatMap(isAdministrator(user), proof =>
+          importFiles(user, files, proof)
+        )
+      )
+    );
+
+    // The reads around the batch are chunked by collection or by 90 paths,
+    // so the batch is the count that decides the D1 limit.
+    expect(sizes.length).toBeGreaterThan(0);
+    expect(sizes.reduce((total, size) => total + size, 0)).toBeLessThan(900);
+  });
+
+  it('changes a model additively over 600 entries in a handful of statements', async () => {
+    await importMany(600);
+
+    const text = BLOG.replace(
+      "body: { type: 'richtext', required: true }",
+      "body: { type: 'richtext', required: true }, mood: { type: 'text' }"
+    );
+    const { value, sizes } = await countedPush([
+      { path: 'blog/config.ts', text, baseSha: await sha('blog/config.ts') }
+    ]);
+
+    expect(Result.isSuccess(value)).toBe(true);
+    expect(sizes.reduce((total, size) => total + size, 0)).toBeLessThan(100);
+    expect(await titles()).toHaveLength(602);
+  });
+
+  it('refuses a model change moving 600 entries with ModelChangeTooLarge, running no batch', async () => {
+    await importMany(600);
+
+    // Every imported title is longer than the new maximum, so every entry
+    // becomes a problem under the new model.
+    const text = BLOG.replace('max: 40', 'max: 5');
+    const { value, sizes } = await countedPush([
+      { path: 'blog/config.ts', text, baseSha: await sha('blog/config.ts') }
+    ]);
+
+    expect(Result.isFailure(value) && value.failure._tag).toBe(
+      'ModelChangeTooLarge'
+    );
+    expect(sizes).toEqual([]);
+    expect(await titles()).toHaveLength(602);
+  });
+});
+
+describe('impossible dates', () => {
+  const future =
+    '---\ntitle: Future\npublishedAt: "2027-13-01T09:00:00Z"\n---\n\nHi.\n';
+
+  it('refuses an entry whose publishedAt is not a real date', async () => {
+    const written = await push([
+      { path: 'blog/future.md', text: future, baseSha: null }
+    ]);
+
+    expect(Result.isFailure(written) && written.failure._tag).toBe(
+      'InvalidContent'
+    );
+    expect(await h.file('blog/future.md')).toBeUndefined();
+  });
+
+  it('keeps an imported impossible date as a problem, never published now', async () => {
+    expect(await importAll([{ path: 'blog/future.md', text: future }])).toEqual(
+      { imported: 1, unchanged: 0 }
+    );
+    expect((await problems()).map(problem => problem.message)).toEqual([
+      expect.stringMatching(/publishedAt/)
+    ]);
+    expect(await titles()).not.toContain('Future');
   });
 });

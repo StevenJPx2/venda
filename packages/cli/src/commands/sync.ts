@@ -3,7 +3,6 @@
 import { MAX_FILES_PER_WRITE } from '@venda/contract';
 import { request, siteFile } from '../client';
 import { inBatches, plural, report, short, type Context } from '../context';
-import { CliFailure } from '../failure';
 import {
   readFolder,
   readManifest,
@@ -89,30 +88,32 @@ export async function push(context: Context, dir: string, message: string) {
       written: []
     });
 
-  if (pending.length > MAX_FILES_PER_WRITE)
-    throw new CliFailure(
-      'TooManyFiles',
-      `${pending.length} files changed, and a push takes at most ${MAX_FILES_PER_WRITE}: push them in parts`
+  // One write at a time, each within the API limit (MAX_FILES_PER_WRITE
+  // files, chosen so its statements fit one request). The manifest is
+  // saved after each, so a refusal part-way leaves a push to resume:
+  // what landed stays pushed, and the rest keeps its old base SHAs.
+  for (let at = 0; at < pending.length; at += MAX_FILES_PER_WRITE) {
+    const part = pending.slice(at, at + MAX_FILES_PER_WRITE);
+    const written = await request(
+      context.api.files.write({
+        payload: {
+          message,
+          changes: part.map(each => ({
+            path: each.path,
+            text:
+              each.kind === 'deleted' ? null : (files.get(each.path) ?? null),
+            baseSha: each.baseSha
+          }))
+        }
+      })
     );
 
-  const written = await request(
-    context.api.files.write({
-      payload: {
-        message,
-        changes: pending.map(each => ({
-          path: each.path,
-          text: each.kind === 'deleted' ? null : (files.get(each.path) ?? null),
-          baseSha: each.baseSha
-        }))
-      }
-    })
-  );
+    for (const file of written.files)
+      if (file.sha === null) manifest.delete(file.path);
+      else manifest.set(file.path, file.sha);
 
-  for (const file of written.files)
-    if (file.sha === null) manifest.delete(file.path);
-    else manifest.set(file.path, file.sha);
-
-  await writeManifest(dir, context.site, manifest);
+    await writeManifest(dir, context.site, manifest);
+  }
 
   return report(
     [

@@ -10,11 +10,13 @@ import {
   EntriesDoNotFit,
   InvalidContent,
   MAX_CONTENT_BYTES,
+  ModelChangeTooLarge,
+  WriteBusy,
   type UserId
 } from '@venda/contract';
 import { gitBlobSha } from '@venda/content';
 import { inArray, like } from 'drizzle-orm';
-import { DateTime, Effect, Option, Schema } from 'effect';
+import { DateTime, Effect, Option, Schedule, Schema } from 'effect';
 import {
   AtomicWrites,
   Database,
@@ -26,10 +28,10 @@ import { reindex, type FileView } from './reindex';
 import { contentFiles } from './schema';
 import { assertActiveFiles, trashGuards, type Revival } from './files-trash';
 import {
-  checkVersion,
+  fingerprintOf,
   IndexChanged,
-  indexVersion,
-  versionGuard
+  scopeMoved,
+  type Scope
 } from './index-version';
 
 const encoder = new TextEncoder();
@@ -124,6 +126,21 @@ const viewWith = (changes: ReadonlyArray<FileChange>): FileView => {
   const changed = new Map(changes.map(change => [change.path, change.text]));
   // Texts read with a collection's entries, so each is not read again.
   const read = new Map<string, string>();
+  // Fingerprints taken from the same rows as the texts, per collection.
+  const taken = new Map<string, string>();
+
+  const fingerprint = (collection: string) =>
+    Effect.gen(function* () {
+      const cached = taken.get(collection);
+
+      if (cached !== undefined) return cached;
+
+      const text = yield* fingerprintOf(collection);
+
+      taken.set(collection, text);
+
+      return text;
+    });
 
   return {
     read: path => {
@@ -135,19 +152,33 @@ const viewWith = (changes: ReadonlyArray<FileChange>): FileView => {
         Option.getOrUndefined(Option.map(found, file => file.text))
       );
     },
+    fingerprintOf: fingerprint,
     entriesOf: collection =>
       Effect.gen(function* () {
         const db = yield* Database;
         const rows = yield* db
-          .select({ path: contentFiles.path, text: contentFiles.text })
+          .select({
+            path: contentFiles.path,
+            text: contentFiles.text,
+            sha: contentFiles.sha
+          })
           .from(contentFiles)
-          .where(like(contentFiles.path, `${collection}/%`));
+          .where(like(contentFiles.path, collection + '/%'));
         const paths = new Set(rows.map(row => row.path));
 
         for (const row of rows) read.set(row.path, row.text);
 
+        taken.set(
+          collection,
+          rows
+            .filter(row => row.path !== collection + '/config.ts')
+            .sort((a, b) => (a.path < b.path ? -1 : 1))
+            .map(row => row.path + ':' + row.sha)
+            .join(',')
+        );
+
         for (const [path, text] of changed)
-          if (path.startsWith(`${collection}/`))
+          if (path.startsWith(collection + '/'))
             if (text === null) paths.delete(path);
             else paths.add(path);
 
@@ -274,32 +305,57 @@ const readable = (
     : Effect.void;
 };
 
+/** Statements one batch may run: D1 allows 1,000 per request, reads included. */
+const MAX_BATCH_STATEMENTS = 900;
+
 /**
- * After a batch was refused: a file that moved is a conflict; a trashed entry
- * or a newer index version answers as itself; otherwise one of the caller's
- * guards, if it had any; otherwise a working record moved under a model
- * change; otherwise the database failed.
+ * After a batch was refused: a file that moved is a Conflict naming that
+ * file; a trashed entry answers as itself; a collection this write read
+ * beyond its files moving is a fresh reading (IndexChanged, retried by
+ * writeFiles); otherwise one of the caller's guards, if it had any;
+ * otherwise a fresh reading too (its guard may have moved and settled
+ * again before the checks above could see it).
  */
+/** The fresh-reading signal, naming the config carried if there is one. */
+const freshReading = (
+  files: ReadonlyArray<Prepared>,
+  scopes: ReadonlyArray<Scope>
+) => {
+  const config = files.find(file => file.path.endsWith('/config.ts'));
+
+  return new IndexChanged({
+    path: config?.path ?? scopes[0]?.collection ?? files[0]?.path ?? '',
+    sha: config?.baseSha ?? null
+  });
+};
+
 const refusal = (
   files: ReadonlyArray<Prepared>,
   options: WriteOptions,
-  indexedAt: number,
-  followed: boolean,
+  scopes: ReadonlyArray<Scope>,
   error: AtomicWriteError
 ) =>
   Effect.gen(function* () {
     yield* unmoved(files);
     yield* assertActiveFiles(files, options.revival);
-    yield* checkVersion(indexedAt);
+
+    const moved = yield* scopeMoved(scopes);
+
+    if (moved !== undefined)
+      return yield* new IndexChanged({
+        path: moved + '/config.ts',
+        sha: null
+      });
 
     if ((options.guards ?? []).length > 0)
       return yield* new GuardRefused({ cause: error });
 
-    const config = files.find(file => file.path.endsWith('/config.ts'));
-
-    return followed && config
-      ? yield* new Conflict({ path: config.path, sha: config.baseSha })
-      : yield* error;
+    // No caller guard to answer for: the batch failed on a guard of this
+    // write's own (a collection or working record moved, and may have
+    // moved back before the checks above could see it). The files and
+    // trash checks have had their say, so re-read rather than fail: a
+    // fresh attempt either lands or exhausts into WriteBusy.
+    return yield* freshReading(files, scopes);
   });
 
 /** Writes `changes` atomically; resolves to each file's new SHA (null when deleted). */
@@ -309,7 +365,6 @@ const writeAttempt = Effect.fnUntraced(function* (
 ) {
   yield* checked(changes);
   yield* assertActiveFiles(changes, options.revival);
-  const indexedAt = (yield* indexVersion)?.id ?? 0;
 
   // A file that moved is reported before anything else about the write; the
   // batch's own guards still decide, should one move after this look.
@@ -330,39 +385,68 @@ const writeAttempt = Effect.fnUntraced(function* (
 
   const at = DateTime.formatIso(yield* DateTime.now);
   const atomic = yield* AtomicWrites;
+  const statements: SqlWrite[] = [
+    ...files.map(baseGuard),
+    ...trashGuards(changes, options.revival),
+    ...index.guards,
+    ...(options.guards ?? []),
+    ...follow.guards,
+    ...files.flatMap(file => fileStatements(file, options, at)),
+    ...index.writes,
+    ...follow.writes,
+    ...(options.extra ?? []),
+    clearGuards
+  ];
+
+  // Refuse before the batch runs: a config change that moves more entries
+  // than one request can write is ModelChangeTooLarge (the CLI can make
+  // an additive one, whose unchanged entries cost nothing); any other
+  // oversized write is refused whole, asking for smaller writes.
+  if (statements.length > MAX_BATCH_STATEMENTS) {
+    const config = files.find(file => file.path.endsWith('/config.ts'));
+
+    return config
+      ? yield* new ModelChangeTooLarge({
+          entries: index.writes.length + follow.writes.length,
+          limit: MAX_BATCH_STATEMENTS
+        })
+      : yield* new InvalidContent({
+          message:
+            'This write makes about ' +
+            statements.length +
+            ' statements, over the ' +
+            MAX_BATCH_STATEMENTS +
+            ' one request can run. Split it into smaller writes.'
+        });
+  }
 
   yield* atomic
-    .run([
-      ...files.map(baseGuard),
-      ...trashGuards(changes, options.revival),
-      versionGuard(indexedAt),
-      ...(options.guards ?? []),
-      ...follow.guards,
-      ...files.flatMap(file => fileStatements(file, options, at)),
-      ...index.writes,
-      ...follow.writes,
-      ...(options.extra ?? []),
-      clearGuards
-    ])
+    .run(statements)
     .pipe(
       Effect.catchTag('AtomicWriteError', error =>
-        refusal(files, options, indexedAt, follow.guards.length > 0, error)
+        refusal(files, options, index.scopes, error)
       )
     );
 
   return files.map(file => ({ path: file.path, sha: file.sha }));
 });
 
-/** Re-read after a competing content write, at most twice; never retry a stale base. */
+/**
+ * Re-reads after the collections it read moved, at most three times;
+ * never retries a stale base (a moved file is a Conflict from unmoved,
+ * before any retry). The scoped guards make a fresh reading cheap, and
+ * content that keeps moving answers WriteBusy: nothing was written, so
+ * the caller can simply try again.
+ */
+const RETRY = Schedule.recurs(3);
+
 export const writeFiles = (
   changes: ReadonlyArray<FileChange>,
   options: WriteOptions
 ) =>
   writeAttempt(changes, options).pipe(
-    Effect.retry({ times: 2, while: Schema.is(IndexChanged) }),
-    Effect.catchTag('IndexChanged', error =>
-      Effect.fail(new Conflict({ path: error.path, sha: error.sha }))
-    )
+    Effect.retry({ while: Schema.is(IndexChanged), schedule: RETRY }),
+    Effect.catchTag('IndexChanged', () => Effect.fail(new WriteBusy()))
   );
 
 /** A write that changes no collection's model, so it moves no working records. */
@@ -371,5 +455,6 @@ export const writeModelFree = (
   options: WriteOptions
 ) =>
   writeFiles(changes, options).pipe(
-    Effect.catchTag('EntriesDoNotFit', Effect.die)
+    Effect.catchTag('EntriesDoNotFit', Effect.die),
+    Effect.catchTag('ModelChangeTooLarge', Effect.die)
   );

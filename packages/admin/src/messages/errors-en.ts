@@ -28,6 +28,8 @@ export const errorsEn = {
     'Some entries do not fit the new model. Save again to see which.',
   'errors.ModelChangeTooLarge':
     'This change moves more entries than one save can. Make it with the CLI: venda pull, edit config.ts, venda push.',
+  'errors.WriteBusy':
+    'Content is changing fast right now, and nothing was saved. Try again in a moment.',
   'errors.CollectionNotEmpty':
     'This collection still has entries. Delete them, and empty them from Trash, first.',
   'errors.SlugTaken': 'This slug is already used in this collection.',

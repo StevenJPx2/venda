@@ -6,6 +6,7 @@ import {
   EntryTrashed,
   InvalidContent,
   WorkingCopy,
+  WriteBusy,
   UserId,
   type EntryRef
 } from '@venda/contract';
@@ -162,7 +163,9 @@ export const openWork = (ref: EntryRef) =>
       if (row) return row;
     }
 
-    return yield* Effect.die(new Error('The model kept changing'));
+    // The model kept changing under the reading: nothing was stored, and
+    // the caller can simply ask again once it settles.
+    return yield* new WriteBusy();
   });
 
 /** A clean record follows outside changes, but every refresh raises its revision. */

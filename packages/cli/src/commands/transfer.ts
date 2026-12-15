@@ -16,7 +16,7 @@ const encoder = new TextEncoder();
 // JSON escaping can make a file's text longer on the wire than on disk.
 const BATCH_BYTES = Math.floor(MAX_WRITE_BYTES * 0.8);
 
-/** Files grouped into requests the API takes: at most 200 files and 20 MB each. */
+/** Files grouped into requests the API takes: at most MAX_FILES_PER_WRITE files and 20 MB each. */
 export function batchesOf(files: ReadonlyArray<FolderFile>) {
   const batches: FolderFile[][] = [];
   let current: FolderFile[] = [];

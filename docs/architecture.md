@@ -344,6 +344,12 @@ a batch on D1, which has no transactions; a transaction on the tests'
 SQLite), then serves the contract. Recurring work will run as Nitro
 `scheduledTasks` (Cron Triggers on Workers) when a slice needs it.
 
+A rebuild migration (make the new table, copy, drop the old, rename) starts
+with `PRAGMA defer_foreign_keys = on;`: inside a D1 batch
+`PRAGMA foreign_keys=OFF` does nothing, and dropping a table other tables
+reference with foreign keys on would fail or cascade. Migrations are
+recorded by name only, so that rule is for new migrations.
+
 ## Admin and plugins
 
 Plugins are chosen in `venda.config.ts` and bundled into the admin by

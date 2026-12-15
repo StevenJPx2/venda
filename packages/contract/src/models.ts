@@ -5,7 +5,12 @@ import { Schema } from 'effect';
 import { HttpApiEndpoint, HttpApiGroup } from 'effect/http-api';
 import { Authentication, Forbidden } from './auth';
 import { COLLECTION_KINDS, CollectionNotFound } from './content';
-import { Conflict, ContentTooLarge, InvalidContent } from './content-write';
+import {
+  Conflict,
+  ContentTooLarge,
+  InvalidContent,
+  WriteBusy
+} from './content-write';
 
 /** A model as `config.ts` spells it out: name, kind, fields and the rest. */
 const Model = Schema.Record(Schema.String, Schema.Json);
@@ -89,7 +94,8 @@ export class ModelsApi extends HttpApiGroup.make('models')
         InvalidContent,
         EntriesDoNotFit,
         ModelChangeTooLarge,
-        ContentTooLarge
+        ContentTooLarge,
+        WriteBusy
       ]
     }),
     HttpApiEndpoint.post('create', '/admin/models', {
@@ -104,7 +110,8 @@ export class ModelsApi extends HttpApiGroup.make('models')
         CollectionNotFound,
         Conflict,
         InvalidContent,
-        ContentTooLarge
+        ContentTooLarge,
+        WriteBusy
       ]
     }),
     HttpApiEndpoint.delete('delete', '/admin/models/:collection', {
@@ -117,7 +124,8 @@ export class ModelsApi extends HttpApiGroup.make('models')
         Conflict,
         InvalidContent,
         CollectionNotEmpty,
-        ContentTooLarge
+        ContentTooLarge,
+        WriteBusy
       ]
     })
   )
