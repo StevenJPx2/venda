@@ -2,16 +2,16 @@
 // The body without a frame or fixed toolbar: formatting appears on a
 // selection, "/" and "+" insert blocks, and the grip beside each block moves
 // it or opens its menu.
-import type { EditorSuggestionMenuItem, EditorToolbarItem } from '@nuxt/ui';
 import type { Editor } from '@tiptap/vue-3';
-import { useAdminRegistry, useText } from '@venda/admin';
-import { blockItems, LinkPopover, RichTextEditor } from '@venda/editor-kit';
+import { useText } from '@venda/admin';
+import { LinkPopover, RichTextEditor } from '@venda/editor-kit';
 import type { RichTextDoc } from '@venda/richtext';
-import { shallowRef, useTemplateRef } from 'vue';
-import { bodyKey } from './keys';
+import { useTemplateRef } from 'vue';
 import { useBlockMenu } from './useBlockMenu';
 import { useHandleAim } from './useHandleAim';
 import { useTypingHandle } from './useTypingHandle';
+import { useWriterBody } from './useWriterBody';
+import { useWriterItems } from './useWriterItems';
 
 defineProps<{ modelValue: RichTextDoc | null; readonly: boolean }>();
 
@@ -25,8 +25,7 @@ const richText = useTemplateRef<{ editor: () => Editor | undefined }>(
 );
 // Not named like the template ref: in Vue 3.5 a matching binding captures the ref.
 const rootEl = useTemplateRef<HTMLElement>('bodyRoot');
-const linkOpen = shallowRef(false);
-const { t, or } = useText();
+const { t } = useText();
 
 const editor = () => richText.value?.editor();
 const root = () => rootEl.value;
@@ -40,141 +39,11 @@ const aim = useHandleAim({
 const menu = useBlockMenu({ root, hold: aim.hold, letGo: aim.letGo, t });
 const handle = useTypingHandle({ editor, root, pointer: aim.pointer });
 
-const bubbleItems = [
-  [
-    {
-      kind: 'mark',
-      mark: 'bold',
-      icon: 'i-lucide-bold',
-      'aria-label': t('writer.toolbar.bold')
-    },
-    {
-      kind: 'mark',
-      mark: 'italic',
-      icon: 'i-lucide-italic',
-      'aria-label': t('writer.toolbar.italic')
-    }
-  ],
-  [
-    {
-      kind: 'heading',
-      level: 2,
-      icon: 'i-lucide-heading-2',
-      'aria-label': t('writer.block-types.heading2')
-    },
-    {
-      kind: 'blockquote',
-      icon: 'i-lucide-text-quote',
-      'aria-label': t('writer.block-types.blockquote')
-    }
-  ],
-  [{ slot: 'link', icon: 'i-lucide-link' }]
-] satisfies EditorToolbarItem[][];
-
-const cardItems = [
-  [
-    { type: 'label', label: t('writer.cards.text') },
-    {
-      kind: 'paragraph',
-      label: t('writer.cards.paragraph'),
-      icon: 'i-lucide-type'
-    },
-    {
-      kind: 'heading',
-      level: 2,
-      label: t('writer.block-types.heading2'),
-      icon: 'i-lucide-heading-2'
-    },
-    {
-      kind: 'heading',
-      level: 3,
-      label: t('writer.block-types.heading3'),
-      icon: 'i-lucide-heading-3'
-    },
-    {
-      kind: 'bulletList',
-      label: t('writer.block-types.bullet-list'),
-      icon: 'i-lucide-list'
-    },
-    {
-      kind: 'orderedList',
-      label: t('writer.block-types.ordered-list'),
-      icon: 'i-lucide-list-ordered'
-    }
-  ],
-  [
-    { type: 'label', label: t('writer.cards.cards') },
-    {
-      kind: 'blockquote',
-      label: t('writer.block-types.blockquote'),
-      icon: 'i-lucide-text-quote'
-    },
-    {
-      kind: 'codeBlock',
-      label: t('writer.block-types.code-block'),
-      icon: 'i-lucide-square-code'
-    },
-    {
-      kind: 'horizontalRule',
-      label: t('writer.cards.divider'),
-      icon: 'i-lucide-separator-horizontal'
-    }
-  ]
-] satisfies EditorSuggestionMenuItem[][];
-
-// Blocks the installed plugins write, after Venda's own.
-const registry = useAdminRegistry();
-const blockGroup = registry.blocks.length
-  ? [
-      [
-        { type: 'label' as const, label: t('writer.cards.blocks') },
-        ...blockItems(registry.blocks, or)
-      ]
-    ]
-  : [];
-const menuItems = [...cardItems, ...blockGroup];
-
-interface BubbleContext {
-  readonly editor: {
-    readonly isEditable: boolean;
-    isActive: (name: string) => boolean;
-  };
-  readonly view: { hasFocus: () => boolean };
-  readonly state: { selection: { empty: boolean } };
-}
-
-const showBubble = ({ editor: tiptap, view, state }: BubbleContext) =>
-  tiptap.isEditable &&
-  view.hasFocus() &&
-  !state.selection.empty &&
-  !tiptap.isActive('codeBlock');
-
-function focusStart(): void {
-  const tiptap = editor();
-
-  if (!tiptap) return;
-
-  tiptap.commands.focus('start');
-  tiptap.view.focus();
-}
-
-// Linking needs text selected in an editable body.
-const canLink = () => {
-  const tiptap = editor();
-
-  return Boolean(tiptap?.isEditable) && !tiptap?.state.selection.empty;
-};
-
-function onKeydown(event: KeyboardEvent): void {
-  const meaning = bodyKey(event);
-
-  if (meaning === 'typing') emit('typing');
-
-  if (meaning !== 'link' || !canLink()) return;
-
-  event.preventDefault();
-  linkOpen.value = true;
-}
+const { bubbleItems, menuItems } = useWriterItems();
+const { linkOpen, showBubble, focusStart, onKeydown } = useWriterBody({
+  editor,
+  typing: () => emit('typing')
+});
 
 function onKeydownCapture(event: KeyboardEvent): void {
   aim.release();

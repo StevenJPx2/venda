@@ -1,7 +1,7 @@
-import type { LocaleMessages } from '@venda/admin';
-
 // French for the words index.ts and duplicate.ts declare in English: page
 // titles, links, descriptions, the views and the Duplicate action.
+import type { LocaleMessages } from '@venda/admin';
+
 export const settingsMetaFr: LocaleMessages = {
   'pages.content.index.title': 'Contenu',
   'pages.content.index.label': 'Contenu',

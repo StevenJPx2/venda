@@ -21,7 +21,7 @@ same rule: a change made from an old read is refused, never written over.
    autosaved working copies, schedules.
 2. **Content files are data, never code, at runtime.** The server parses
    `config.ts` and entries; it never executes anything from them.
-3. **One contract.** Every wire shape is defined once, in Effect Schema, in
+3. **One contract.** Every type on the wire is defined once, in Effect Schema, in
    `@venda/contract`. The server, admin, Nuxt module, CLI and MCP server all
    use it; no package re-declares an `Entry` type.
 4. **The core knows nothing about its host.** Domain logic depends on Effect
@@ -379,11 +379,10 @@ A plugin contributes to these slots and nothing else:
 | `field` | An input for a field type | date and time, relation |
 | `view` | How a collection is browsed | posts list, records table |
 | `page` | A whole route | media library, analytics |
-| `nav` | A navigation item | Media |
-| `settings` | A settings section | Team, API tokens |
 | `panel` | A section of the editor's sidebar | SEO, "linked from" |
 | `action` | A command on an entry | Duplicate, send as newsletter |
-| `mediaSource` | A place files come from, in the media library's Add menu | From a link, a stock photo search |
+| `mediaSources` | A place files come from, in the media library's Add menu | From a link, a stock photo search |
+| `messages` | The plugin's words by locale, read by `useText()` | A plugin's own screens in English and French |
 
 Rules for plugins:
 

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useText } from '@venda/admin';
+import { useText, type ScreenParams } from '@venda/admin';
 import { computed } from 'vue';
 import { useCollection } from './collection';
 import { collectionHeading } from './collections';
@@ -8,7 +8,7 @@ import SlotNotice from './SlotNotice.vue';
 
 // A collection's screen: its name and description, then whichever view the
 // collection's kind or its config.ts chooses (a list, a table, its one entry).
-const props = defineProps<{ params: Record<string, string> }>();
+const props = defineProps<{ params: ScreenParams }>();
 const { collections, collection, pending, notFound } = useCollection(
   props.params.collection ?? ''
 );

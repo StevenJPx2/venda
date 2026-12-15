@@ -1,3 +1,4 @@
+// French for the content screens' words.
 import type { entriesEn } from './entries-en';
 
 export const entriesFr: Record<keyof typeof entriesEn, string> = {

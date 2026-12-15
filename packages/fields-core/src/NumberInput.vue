@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { numberValue, type FieldProps } from './values';
+import { modelNumber, numberValue, type FieldProps } from './values';
 
 // A number within the model's bounds; empty unsets it.
 defineProps<FieldProps>();
@@ -9,7 +9,7 @@ const emit = defineEmits<{ 'update:modelValue': [value: number | null] }>();
 
 <template>
   <UInput
-    :model-value="typeof modelValue === 'number' ? modelValue : ''"
+    :model-value="modelNumber(modelValue)"
     type="number"
     :min="field.min ?? undefined"
     :max="field.max ?? undefined"

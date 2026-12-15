@@ -1,3 +1,5 @@
+// VendaImage: a media library image at the size the screen shows.
+// VendaImage: a media library image at the size the screen shows.
 import { mediaSrcset, RESPONSIVE_WIDTHS } from '@venda/richtext';
 import { computed, defineComponent, h, type PropType } from 'vue';
 

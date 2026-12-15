@@ -29,6 +29,14 @@ export const MEDIA_KINDS = ['image', 'video', 'audio', 'document'] as const;
 
 export type MediaKind = (typeof MEDIA_KINDS)[number];
 
+/** A file's name as its address's last segment: letters, digits, dots and dashes. */
+export const fileNameOf = (name: string) =>
+  name
+    .normalize('NFKD')
+    .replaceAll(/[^\w.-]+/g, '-')
+    .replaceAll(/^-+|-+$/g, '')
+    .slice(0, 120) || 'file';
+
 /** A folder: lowercase words with hyphens, nested with slashes, like `team/2026`. */
 export const MEDIA_FOLDER =
   /^(?:[a-z0-9]+(?:-[a-z0-9]+)*)(?:\/[a-z0-9]+(?:-[a-z0-9]+)*)*$/;

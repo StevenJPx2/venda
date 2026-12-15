@@ -24,6 +24,7 @@ export {
   type Chosen,
   type CollectionKind,
   type CollectionSlot,
+  type ScreenParams,
   type EntryEdit,
   type FieldValue,
   type NavItem
@@ -46,6 +47,7 @@ export {
   AdminRegistryKey,
   AdminRequestError,
   AdminRuntimeKey,
+  tagOf,
   createAdminRuntime,
   request,
   useAdmin,

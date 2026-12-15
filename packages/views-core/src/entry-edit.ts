@@ -3,6 +3,7 @@
 // Publishing saves first; an outside change keeps the copy until the person
 // chooses to keep theirs or take the file's.
 import {
+  tagOf,
   useAdmin,
   useAdminAction,
   useText,
@@ -12,13 +13,7 @@ import {
 import { EntryRef, type IndexedEntry, type WorkingCopy } from '@venda/contract';
 import { Schema } from 'effect';
 import { computed, reactive, type ComputedRef } from 'vue';
-import {
-  autosave,
-  copyState,
-  tagOf,
-  type CopyState,
-  type Data
-} from './autosave';
+import { autosave, copyState, type CopyState, type Data } from './autosave';
 import { isReadonly } from './edit-status';
 import { entryLifecycle } from './entry-lifecycle';
 

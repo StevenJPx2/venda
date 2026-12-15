@@ -1,3 +1,5 @@
+// Entry lifecycle in the admin: publish, unpublish, trash and restore,
+// each checked against the signed-in person.
 import { name } from '@gdp-ts/core';
 import { CurrentActor, VendaApi } from '@venda/contract';
 import {

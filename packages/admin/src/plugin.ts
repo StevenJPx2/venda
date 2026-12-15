@@ -187,6 +187,13 @@ export interface AdminRegistry {
   readonly messages: ReadonlyArray<PluginMessages>;
 }
 
+/** The named segments a screen's route carries, as the shell passes them to its component. */
+export interface ScreenParams {
+  collection?: string;
+  slug?: string;
+  token?: string;
+}
+
 /** A page's title, link label and description in the admin's language. */
 export const pageWords = (text: AdminText, page: AdminPage) => ({
   title: text.or(`pages.${page.id}.title`, page.title),
@@ -205,16 +212,7 @@ export const forKind = <
   kind: CollectionKind
 ) => items.filter(item => item.kinds?.includes(kind) ?? true);
 
-/** The slug a title suggests: lowercase words joined by hyphens, accents dropped. */
-export const slugOf = (title: string) =>
-  title
-    .normalize('NFKD')
-    .replaceAll(/\p{Mark}/gu, '')
-    .toLowerCase()
-    .replaceAll(/[^a-z0-9]+/g, '-')
-    .replaceAll(/^-+|-+$/g, '')
-    .slice(0, 80)
-    .replace(/-+$/, '');
+export { slugOf } from '@venda/contract';
 
 /** A field's label as config.ts gives it, or its key with a capital. */
 export const fieldLabel = (field: Pick<CollectionField, 'key' | 'label'>) =>
@@ -279,18 +277,29 @@ export function resolvePage(pages: ReadonlyArray<AdminPage>, path: string) {
 
     if (pattern.length !== segments.length) continue;
 
-    const params: Record<string, string> = {};
+    const found: Record<string, string> = {};
 
     const matches = pattern.every((part, index) => {
       const value = segments[index] ?? '';
 
-      if (part.startsWith(':')) params[part.slice(1)] = value;
+      if (part.startsWith(':')) found[part.slice(1)] = value;
 
       return part.startsWith(':') || part === value;
     });
 
-    if (matches) return { page, params };
+    if (matches) return { page, params: screenParamsOf(found) };
   }
+}
+
+/** The parameters a matched route carries, named as ScreenParams names them. */
+function screenParamsOf(found: Record<string, string>): ScreenParams {
+  const params: ScreenParams = {};
+
+  if (found.collection !== undefined) params.collection = found.collection;
+  if (found.slug !== undefined) params.slug = found.slug;
+  if (found.token !== undefined) params.token = found.token;
+
+  return params;
 }
 
 /** Adds an id, refusing one any plugin, page, view or editor already uses. */

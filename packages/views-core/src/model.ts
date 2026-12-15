@@ -8,60 +8,26 @@ import {
   type ModelInput
 } from '@venda/content';
 import type { AdminText } from '@venda/admin';
-import type { ModelChange, ModelDocument } from '@venda/contract';
+import {
+  COLLECTION_KINDS,
+  FIELD_TYPES,
+  LIST_ITEM_TYPES,
+  SUB_FIELD_TYPES,
+  type ModelChange,
+  type ModelDocument
+} from '@venda/contract';
 import { Result, Schema } from 'effect';
 
 export type FieldType = Field['type'];
 
 export type Kind = ModelInput['kind'];
 
-const KINDS: ReadonlyArray<Kind> = [
-  'posts',
-  'pages',
-  'single',
-  'records',
-  'taxonomy',
-  'sections'
-];
-
 /** The kinds a collection can have, for a select. */
 export const kindItems = (t: AdminText['t']) =>
-  KINDS.map(value => ({ label: t(`settings.kinds.${value}`), value }));
-
-const FIELD_TYPES: ReadonlyArray<FieldType> = [
-  'text',
-  'textarea',
-  'richtext',
-  'number',
-  'boolean',
-  'date',
-  'datetime',
-  'tags',
-  'image',
-  'file',
-  'url',
-  'slug',
-  'email',
-  'color',
-  'select',
-  'multiselect',
-  'relation',
-  'json',
-  'group',
-  'list',
-  'menu',
-  'blocks',
-  'seo'
-];
-
-const NOT_INSIDE = new Set<FieldType>([
-  'richtext',
-  'group',
-  'list',
-  'menu',
-  'blocks',
-  'seo'
-]);
+  COLLECTION_KINDS.map(value => ({
+    label: t(`settings.kinds.${value}`),
+    value
+  }));
 
 const itemsOf = (types: ReadonlyArray<FieldType>, t: AdminText['t']) =>
   types.map(value => ({ label: t(`settings.types.${value}`), value }));
@@ -70,18 +36,10 @@ const itemsOf = (types: ReadonlyArray<FieldType>, t: AdminText['t']) =>
 export const typeItems = (t: AdminText['t']) => itemsOf(FIELD_TYPES, t);
 
 /** Types a group's field can have. */
-export const subTypeItems = (t: AdminText['t']) =>
-  itemsOf(
-    FIELD_TYPES.filter(type => !NOT_INSIDE.has(type)),
-    t
-  );
+export const subTypeItems = (t: AdminText['t']) => itemsOf(SUB_FIELD_TYPES, t);
 
 /** Types a list can repeat: a group makes each item a row of fields. */
-export const itemTypeItems = (t: AdminText['t']) =>
-  itemsOf(
-    FIELD_TYPES.filter(type => type === 'group' || !NOT_INSIDE.has(type)),
-    t
-  );
+export const itemTypeItems = (t: AdminText['t']) => itemsOf(LIST_ITEM_TYPES, t);
 
 /** The item a select handed back, if it is one of those it was given. */
 export const picked = <V extends string>(

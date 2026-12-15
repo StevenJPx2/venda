@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { slugText, textOf, textValue, type FieldProps } from './values';
+import { slugWhileTyping } from '@venda/contract';
+import { textOf, textValue, type FieldProps } from './values';
 
 // One line of text: plain text, an address, an email, a date, or a slug
 // (kept lowercase with hyphens as it is typed).
@@ -17,7 +18,7 @@ const KIND = new Map<string, 'url' | 'date' | 'email'>([
 const inputType = computed(() => KIND.get(props.field.type) ?? 'text');
 
 const typed = (text: string) =>
-  textValue(props.field.type === 'slug' ? slugText(text) : text);
+  textValue(props.field.type === 'slug' ? slugWhileTyping(text) : text);
 </script>
 
 <template>

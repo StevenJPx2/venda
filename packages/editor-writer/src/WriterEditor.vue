@@ -2,6 +2,7 @@
 import { useText, type EntryEdit, type FieldValue } from '@venda/admin';
 import type { CollectionSummary } from '@venda/contract';
 import { isRichTextDoc, type RichTextDoc } from '@venda/richtext';
+import { Schema } from 'effect';
 import { computed, shallowRef, useTemplateRef } from 'vue';
 import { coverFieldOf } from './cover';
 import { textOf } from './text';
@@ -52,14 +53,16 @@ function setTitle(value: string): void {
   if (key !== null) props.edit.set(key, value || null);
 }
 
+const toJson = Schema.decodeUnknownSync(Schema.Json);
+
 function setBody(doc: RichTextDoc): void {
   const key = props.collection.bodyField;
 
   if (key === null) return;
 
-  // RichTextDoc types its attrs as unknown, so it reads as wider than JSON;
-  // the round trip is the JSON the entry will save.
-  const value: FieldValue = JSON.parse(JSON.stringify(doc));
+  // RichTextDoc types its attrs as unknown, wider than the JSON an entry
+  // holds; decoding as JSON is the value the entry will save.
+  const value: FieldValue = toJson(doc);
 
   props.edit.set(key, value);
 }

@@ -1,3 +1,4 @@
+// French for the settings screens' words.
 import type { settingsEn } from './settings-en';
 
 export const settingsFr: Record<keyof typeof settingsEn, string> = {

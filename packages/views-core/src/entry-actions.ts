@@ -1,3 +1,5 @@
+// The entry actions a screen offers (discard, unpublish, trash) and
+// whether each is available for the copy being edited.
 import type { AdminText } from '@venda/admin';
 import type { IndexedEntry } from '@venda/contract';
 

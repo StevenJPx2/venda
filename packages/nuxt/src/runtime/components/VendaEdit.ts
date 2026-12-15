@@ -1,3 +1,5 @@
+// VendaEdit: marks editable fields on a preview page and links them to
+// the admin.
 import { defineComponent, h } from 'vue';
 import { useRuntimeConfig, useState } from '#imports';
 import { adminUrlOf, editUrl, EDITING_KEY } from '../utils';

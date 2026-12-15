@@ -51,16 +51,20 @@ export function screenDrafts(
     )
   ];
   const known = new Set(described.map(screen => screen.id));
-  const strays = Object.entries(screens)
-    .filter(([id]) => !known.has(id))
-    .map(([id, text]): ScreenDraft => ({
-      id,
-      title: id,
-      fallback: '',
-      mode: text ? 'own' : 'hidden',
-      text,
-      stray: true
-    }));
+  const strays = Object.entries(screens).flatMap(([id, text]): ScreenDraft[] =>
+    known.has(id)
+      ? []
+      : [
+          {
+            id,
+            title: id,
+            fallback: '',
+            mode: text ? 'own' : 'hidden',
+            text,
+            stray: true
+          }
+        ]
+  );
 
   return [...described.map(screen => draftOf(screen, screens)), ...strays];
 }

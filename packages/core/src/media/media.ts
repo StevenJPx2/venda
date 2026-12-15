@@ -3,6 +3,7 @@
 // unlisted bytes behind, which nothing serves.
 import type { Named } from '@gdp-ts/core';
 import {
+  fileNameOf,
   InvalidMedia,
   MAX_MEDIA_BYTES,
   MEDIA_TYPE,
@@ -25,14 +26,6 @@ import { MediaStore } from './store';
 const PAGE = 60;
 
 export type Row = typeof media.$inferSelect;
-
-/** A file's name as its URL's last segment: letters, digits, dots and dashes. */
-const safeName = (name: string) =>
-  name
-    .normalize('NFKD')
-    .replaceAll(/[^\w.-]+/g, '-')
-    .replaceAll(/^-+|-+$/g, '')
-    .slice(0, 120) || 'file';
 
 const focusOf = (row: Row) =>
   row.focusX === null || row.focusY === null
@@ -118,7 +111,7 @@ export const uploadMedia = <A>(
     const id = (yield* randomSecret).slice(0, 16);
     const row: Row = {
       id,
-      name: safeName(file.name),
+      name: fileNameOf(file.name),
       type: file.type,
       size: file.bytes.byteLength,
       alt: '',

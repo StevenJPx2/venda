@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useText } from '@venda/admin';
+import { useAdminResource, useText } from '@venda/admin';
 import { computed, shallowRef } from 'vue';
 import { useEntrySearch, useEntryTitles } from './entries';
 
@@ -13,15 +13,14 @@ const { admin, titleOf, loadCollections, collectionsWithPages } =
 const { t } = useText();
 
 const PER_COLLECTION = 6;
-const found = shallowRef<ReadonlyArray<{ label: string; value: string }>>([]);
-
-async function find(q: string) {
+const query = shallowRef('');
+const searched = useAdminResource(async () => {
   const pages = await Promise.all(
     collectionsWithPages().map(async collection => {
       const page = await admin.request(
         admin.api.adminContent.entries({
           params: { collection: collection.slug },
-          query: { q }
+          query: { q: query.value }
         })
       );
 
@@ -30,9 +29,15 @@ async function find(q: string) {
         value: `${entry.collection}/${entry.slug}`
       }));
     })
-  ).catch(() => []);
+  );
 
-  found.value = pages.flat();
+  return pages.flat();
+});
+const found = computed(() => searched.data.value ?? []);
+
+async function find(q: string) {
+  query.value = q;
+  await searched.reload();
 }
 
 const items = computed(() => {
@@ -47,17 +52,23 @@ const search = useEntrySearch(loadCollections, find);
 </script>
 
 <template>
-  <USelectMenu
-    v-model:search-term="search"
-    :model-value="modelValue"
-    :items="items"
-    value-key="value"
-    ignore-filter
-    create-item="always"
-    :disabled="readonly"
-    :placeholder="t('fields.menu.link-placeholder')"
-    class="w-full"
-    @update:model-value="(value: string) => emit('update:modelValue', value)"
-    @create="(value: string) => emit('update:modelValue', value.trim())"
-  />
+  <div class="grid gap-1">
+    <USelectMenu
+      v-model:search-term="search"
+      :model-value="modelValue"
+      :items="items"
+      value-key="value"
+      ignore-filter
+      create-item="always"
+      :disabled="readonly"
+      :placeholder="t('fields.menu.link-placeholder')"
+      class="w-full"
+      @update:model-value="(value: string) => emit('update:modelValue', value)"
+      @create="(value: string) => emit('update:modelValue', value.trim())"
+    />
+
+    <p v-if="searched.error.value" role="alert" class="text-sm text-error">
+      {{ searched.error.value }}
+    </p>
+  </div>
 </template>

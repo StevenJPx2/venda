@@ -1,7 +1,7 @@
-import type { LocaleMessages } from '@venda/admin';
-
 // French for the words index.ts declares in English: the media page, the
 // editor's panels, the media source and the field inputs.
+import type { LocaleMessages } from '@venda/admin';
+
 export const metaFr: LocaleMessages = {
   'pages.content.media.title': 'Médias',
   'pages.content.media.label': 'Médias',

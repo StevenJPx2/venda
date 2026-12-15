@@ -1,3 +1,4 @@
+// French for the field inputs' words.
 import type { en } from './fields-en';
 
 export const fr: Record<keyof typeof en, string> = {

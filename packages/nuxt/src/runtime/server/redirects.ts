@@ -1,9 +1,9 @@
+// With `venda.redirects`: a page request whose path site.ts redirects is sent
+// on. The list is read again at most once a minute.
 import { matchRedirect, Redirect } from '@venda/contract';
 import { defineEventHandler, getRequestURL, sendRedirect } from 'h3';
 import { useRuntimeConfig } from '#imports';
 
-// With `venda.redirects`: a page request whose path site.ts redirects is sent
-// on. The list is read again at most once a minute.
 const FRESH_MS = 60_000;
 
 let kept: { at: number; redirects: ReadonlyArray<Redirect> } | undefined;

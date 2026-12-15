@@ -1,183 +1,39 @@
 <script setup lang="ts">
-import {
-  useAdmin,
-  useAdminAction,
-  useAdminResource,
-  useText
-} from '@venda/admin';
-import type { ModelChange, ModelDocument } from '@venda/contract';
-import { computed, onMounted, shallowRef } from 'vue';
-import { tagOf } from './autosave';
+import { useText, type ScreenParams } from '@venda/admin';
 import FieldList from './FieldList.vue';
 import FieldSheet from './FieldSheet.vue';
-import {
-  draftProblem,
-  loadedDraft,
-  modelJson,
-  newField,
-  renamesOf,
-  reviewLines,
-  type FieldDraft,
-  type ModelDraft
-} from './model';
 import ModelReview from './ModelReview.vue';
 import ModelSettings from './ModelSettings.vue';
+import { useModelView } from './model-edit';
 
 // One collection's model. Saving first shows what the change does to the
 // entries (a preview), then writes config.ts and every entry it moves at once.
 // A change made elsewhere since loading is reported, never overwritten.
-const props = defineProps<{ params: Record<string, string> }>();
+const props = defineProps<{ params: ScreenParams }>();
 const collection = props.params.collection ?? '';
-const admin = useAdmin();
-const action = useAdminAction();
-const text = useText();
-const { t, or } = text;
-const document = useAdminResource(() =>
-  admin.request(admin.api.models.get({ params: { collection } }))
-);
-const draft = shallowRef<ModelDraft>();
-const saved = shallowRef<ReadonlyArray<FieldDraft>>([]);
-const unreadable = shallowRef('');
-const conflict = shallowRef(false);
-const done = shallowRef(false);
-
-const sheet = shallowRef<FieldDraft>(newField());
-const sheetAt = shallowRef<number>();
-const sheetOpen = shallowRef(false);
-const change = shallowRef<ModelChange>();
-const reviewOpen = shallowRef(false);
-const removeOpen = shallowRef(false);
-
-function fill(model: ModelDocument) {
-  const read = loadedDraft(model);
-
-  document.data.value = model;
-  conflict.value = false;
-  unreadable.value = read.unreadable;
-  draft.value = read.draft;
-  saved.value = read.fields;
-}
-
-async function load() {
-  await document.reload();
-
-  if (document.data.value) fill(document.data.value);
-}
-
-onMounted(load);
-
-function edit(index: number | undefined) {
-  sheetAt.value = index;
-  sheet.value =
-    index === undefined
-      ? newField()
-      : (draft.value?.fields[index] ?? newField());
-  sheetOpen.value = true;
-}
-
-function keep() {
-  const current = draft.value;
-  const at = sheetAt.value;
-
-  if (!current) return;
-
-  draft.value = {
-    ...current,
-    fields:
-      at === undefined
-        ? [...current.fields, sheet.value]
-        : current.fields.map((field, index) =>
-            index === at ? sheet.value : field
-          )
-  };
-  sheetOpen.value = false;
-}
-
-const send = (preview: boolean) => {
-  const model = document.data.value;
-  const current = draft.value;
-
-  if (!model || !current)
-    return Promise.reject(new Error(t('settings.model.nothing-loaded')));
-
-  return admin
-    .request(
-      admin.api.models.save({
-        params: { collection },
-        payload: {
-          model: modelJson(current),
-          baseSha: model.sha,
-          renames: renamesOf(current),
-          preview
-        }
-      })
-    )
-    .catch((cause: unknown) => {
-      conflict.value = tagOf(cause) === 'Conflict';
-
-      throw cause;
-    });
-};
-
-const review = () =>
-  action.perform(async () => {
-    done.value = false;
-
-    const problem = draft.value && draftProblem(draft.value, t);
-
-    if (problem) throw new Error(problem);
-
-    change.value = await send(true);
-    reviewOpen.value = true;
-  });
-
-const confirm = () =>
-  action.perform(async () => {
-    await send(false);
-    reviewOpen.value = false;
-    await load();
-    done.value = true;
-  });
-
-const remove = () =>
-  action.perform(async () => {
-    const model = document.data.value;
-
-    if (!model) return;
-
-    await admin.request(
-      admin.api.models.delete({
-        params: { collection },
-        payload: { baseSha: model.sha }
-      })
-    );
-    removeOpen.value = false;
-    await admin.navigate('/settings/collections');
-  });
-
-const lines = computed(() =>
-  change.value && document.data.value && draft.value
-    ? reviewLines(
-        change.value,
-        document.data.value,
-        saved.value,
-        draft.value,
-        text
-      )
-    : []
-);
-const counts = computed(() => {
-  const model = document.data.value;
-
-  return model
-    ? t('settings.model.counts', {
-        folder: collection,
-        entries: String(model.entries),
-        saved: String(model.saved),
-        trashed: String(model.trashed)
-      })
-    : undefined;
-});
+const { t, or } = useText();
+const {
+  document,
+  draft,
+  unreadable,
+  conflict,
+  done,
+  sheet,
+  sheetAt,
+  sheetOpen,
+  change,
+  reviewOpen,
+  removeOpen,
+  action,
+  load,
+  edit,
+  keep,
+  review,
+  confirm,
+  remove,
+  lines,
+  counts
+} = useModelView(collection);
 </script>
 
 <template>

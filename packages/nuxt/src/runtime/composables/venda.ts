@@ -1,3 +1,5 @@
+// The site composables: reading collections and entries, previews and
+// readers' comments.
 import { toValue, type MaybeRefOrGetter } from 'vue';
 import {
   useAsyncData,
@@ -25,7 +27,7 @@ import {
   entryQuery,
   optionsKey,
   isNotFound,
-  shapeEntries
+  sortAndLimit
 } from '../utils';
 
 function useApiBase(): string {
@@ -90,7 +92,7 @@ export function useVendaCollection<TData = Record<string, unknown>>(
   return useAsyncData(
     () => collectionKey(toValue(collection), options),
     async () =>
-      shapeEntries(await list<TData>(toValue(collection), options), options),
+      sortAndLimit(await list<TData>(toValue(collection), options), options),
     { default: () => [] as VendaEntry<TData>[] }
   );
 }
