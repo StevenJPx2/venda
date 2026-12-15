@@ -32,14 +32,9 @@ export const groupOf = (
 ): Readonly<Record<string, FieldValue>> =>
   isGroup(value) && !Array.isArray(value) ? value : {};
 
-/** Text as a slug while it is typed: lowercase, with hyphens for spaces and symbols. */
-export const slugText = (text: string) =>
-  text
-    .toLowerCase()
-    .normalize('NFKD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-/, '');
+/** A number field's value as its input shows it: the number, or empty. */
+export const modelNumber = (value: FieldValue | null) =>
+  Predicate.isNumber(value) ? value : '';
 
 /** A typed number, or null when the input is empty or not a number. */
 export function numberValue(text: string | number): number | null {

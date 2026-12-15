@@ -1,17 +1,19 @@
 import { awkwardText, holds, matching, oneOf } from '@venda/testing';
 import { Arbitrary, Predicate, Schema } from 'effect';
 import { expect, it } from 'vitest';
+import { slugOf } from '@venda/contract';
 import {
   cellText,
   dayText,
   entryTitle,
   fieldText,
   rowStatus,
-  slugOf,
   stateLabel
 } from '../src/text';
 
 const json = Arbitrary.schema(Schema.Json);
+
+const t = (key: string) => key;
 
 const word = matching(/^[a-z0-9]{1,8}$/);
 
@@ -50,15 +52,15 @@ it('shows text as written, a list of text as a list, and anything else as JSON t
 });
 
 it('leaves a missing cell blank, tells a switch apart, and shows the rest as fieldText does', () => {
-  expect(cellText(undefined)).toBe('');
-  expect(cellText(null)).toBe('');
-  expect(cellText(true)).not.toBe(cellText(false));
-  expect(cellText(true)).not.toBe('');
-  expect(cellText(false)).not.toBe('');
+  expect(cellText(undefined, t)).toBe('');
+  expect(cellText(null, t)).toBe('');
+  expect(cellText(true, t)).not.toBe(cellText(false, t));
+  expect(cellText(true, t)).not.toBe('');
+  expect(cellText(false, t)).not.toBe('');
 
   holds(json, value => {
     if (value !== null && !Predicate.isBoolean(value))
-      expect(cellText(value)).toBe(fieldText(value));
+      expect(cellText(value, t)).toBe(fieldText(value));
   });
 });
 
@@ -83,7 +85,7 @@ it('suggests a slug of lowercase words joined by hyphens, accents dropped', () =
 
 it("names each state differently, and puts unpublished work before the file's state", () => {
   const states = ['published', 'draft', 'future'] as const;
-  const labels = states.map(stateLabel);
+  const labels = states.map(state => stateLabel(state, t));
 
   expect(new Set(labels).size).toBe(states.length);
   expect(labels.every(label => label !== '')).toBe(true);
@@ -91,16 +93,16 @@ it("names each state differently, and puts unpublished work before the file's st
   holds(
     Arbitrary.all([oneOf(states), oneOf(['none', 'new', 'changes'])]),
     ([state, copy]) => {
-      const row = rowStatus({ state, copy });
+      const row = rowStatus({ state, copy }, t);
 
       expect(row.state).toBe(copy === 'none' ? state : 'draft');
 
-      if (copy === 'none') expect(row.label).toBe(stateLabel(state));
+      if (copy === 'none') expect(row.label).toBe(stateLabel(state, t));
       else expect(labels).not.toContain(row.label);
     }
   );
-  expect(rowStatus({ state: 'draft', copy: 'new' }).label).not.toBe(
-    rowStatus({ state: 'draft', copy: 'changes' }).label
+  expect(rowStatus({ state: 'draft', copy: 'new' }, t).label).not.toBe(
+    rowStatus({ state: 'draft', copy: 'changes' }, t).label
   );
 });
 

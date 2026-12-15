@@ -1,7 +1,11 @@
 // The site's API through the typed contract client, with the API token as a
 // bearer credential. A failed call becomes a CliFailure that says what to do.
-import { VendaApi } from '@venda/contract';
-import { Effect, Predicate, Result } from 'effect';
+import {
+  failureFields,
+  VendaApi,
+  type ApiFailureFields
+} from '@venda/contract';
+import { Effect, Result } from 'effect';
 import { FetchHttpClient, HttpClient, HttpClientRequest } from 'effect/http';
 import { HttpApiClient } from 'effect/http-api';
 import { CliFailure } from './failure';
@@ -40,17 +44,19 @@ const HINTS = new Map<string, (path: string, sha?: string) => string>([
 ]);
 
 /** The failure a call ended with, in words. */
-function failureOf<E>(error: E): CliFailure {
-  if (!Predicate.isObject(error) || !Predicate.isString(error._tag))
+function failureOf(fields: ApiFailureFields): CliFailure {
+  if (fields.tag === undefined)
     return new CliFailure('Unavailable', 'The site could not be reached');
 
-  const tag = error._tag;
-  const path = Predicate.isString(error.path) ? error.path : '';
-  const sha = Predicate.isString(error.sha) ? error.sha : undefined;
-  const own = [error.reason, error.message].find(Predicate.isString);
-  const hint = HINTS.get(tag)?.(path, sha);
+  const tag = fields.tag;
+  const path = fields.path ?? '';
+  const hint = HINTS.get(tag)?.(path, fields.sha);
 
-  return new CliFailure(tag, hint ?? own ?? tag, path || null);
+  return new CliFailure(
+    tag,
+    hint ?? fields.reason ?? fields.message ?? tag,
+    path || null
+  );
 }
 
 /** Runs a client call; its failure is thrown as a CliFailure. */
@@ -59,7 +65,7 @@ export async function request<A, E>(effect: Effect.Effect<A, E>): Promise<A> {
 
   if (Result.isSuccess(result)) return result.success;
 
-  throw failureOf(result.failure);
+  throw failureOf(failureFields(result.failure));
 }
 
 /** A file's text and SHA on the site, or null when it does not exist. */

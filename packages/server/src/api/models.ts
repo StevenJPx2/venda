@@ -1,3 +1,5 @@
+// Settings → Collections: reading, saving, adding and deleting a
+// collection's model, for administrators.
 import { VendaApi } from '@venda/contract';
 import {
   createModel,

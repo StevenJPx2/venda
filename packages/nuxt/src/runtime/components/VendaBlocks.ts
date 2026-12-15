@@ -1,3 +1,4 @@
+// VendaBlocks: a blocks field rendered block by block.
 import {
   defineComponent,
   Fragment,

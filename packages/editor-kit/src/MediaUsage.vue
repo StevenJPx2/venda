@@ -1,24 +1,22 @@
 <script setup lang="ts">
-import { useAdmin, useText } from '@venda/admin';
+import { useAdmin, useAdminResource, useText } from '@venda/admin';
 import type { IndexedEntry, MediaItem } from '@venda/contract';
 import { Predicate } from 'effect';
-import { onMounted, shallowRef } from 'vue';
+import { onMounted, watch } from 'vue';
 
 // The entries that use a file, by its address in their file or saved edits.
 const props = defineProps<{ item: MediaItem }>();
 const used = defineModel<ReadonlyArray<IndexedEntry>>({ required: true });
 const admin = useAdmin();
 const { t } = useText();
-const failed = shallowRef(false);
+const usage = useAdminResource(() =>
+  admin.request(admin.api.media.usage({ params: { id: props.item.id } }))
+);
 
-onMounted(async () => {
-  used.value = await admin
-    .request(admin.api.media.usage({ params: { id: props.item.id } }))
-    .catch(() => {
-      failed.value = true;
+onMounted(usage.reload);
 
-      return [];
-    });
+watch(usage.data, entries => {
+  if (entries) used.value = entries;
 });
 
 const titleOf = (entry: IndexedEntry) => {
@@ -32,8 +30,8 @@ const titleOf = (entry: IndexedEntry) => {
   <section class="grid gap-1" :aria-label="t('kit.usage.title')">
     <h3 class="text-sm font-medium">{{ t('kit.usage.title') }}</h3>
 
-    <p v-if="failed" class="text-sm text-muted">
-      {{ t('kit.usage.failed') }}
+    <p v-if="usage.error.value" role="alert" class="text-sm text-error">
+      {{ usage.error.value }}
     </p>
 
     <p v-else-if="used.length === 0" class="text-sm text-muted">

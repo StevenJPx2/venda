@@ -1,3 +1,4 @@
+// French for the writer's words.
 import type { writerEn } from './writer-en';
 
 export const writerFr: Record<keyof typeof writerEn, string> = {

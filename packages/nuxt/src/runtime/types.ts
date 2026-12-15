@@ -1,3 +1,5 @@
+// The types a site writes against: Venda entries, settings, menus and
+// comments as the API sends them.
 import type {
   EntryReference,
   PublicEntry,

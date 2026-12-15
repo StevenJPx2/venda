@@ -1,3 +1,5 @@
+// The admin's reads over the index: collections, entries, search and
+// content problems.
 import type { Named } from '@gdp-ts/core';
 import {
   CollectionNotFound,

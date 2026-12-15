@@ -1,3 +1,4 @@
+// VendaContent: a rich-text field rendered as safe HTML.
 import {
   isEmptyDoc,
   isRichTextDoc,

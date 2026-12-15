@@ -4,7 +4,7 @@ import {
   collectionKey,
   contentUrl,
   isNotFound,
-  shapeEntries
+  sortAndLimit
 } from '../src/runtime/utils';
 
 function entry(slug: string, data: Record<string, unknown>): VendaEntry {
@@ -35,7 +35,7 @@ describe('contentUrl', () => {
   });
 });
 
-describe('shapeEntries', () => {
+describe('sortAndLimit', () => {
   const entries = [
     entry('b', { order: 2 }),
     entry('none', {}),
@@ -44,7 +44,7 @@ describe('shapeEntries', () => {
   ];
 
   it('keeps API order when no sort is given', () => {
-    expect(shapeEntries(entries).map(e => e.slug)).toEqual([
+    expect(sortAndLimit(entries).map(e => e.slug)).toEqual([
       'b',
       'none',
       'a',
@@ -53,21 +53,21 @@ describe('shapeEntries', () => {
   });
 
   it('sorts numerically, ascending by default, missing values last', () => {
-    expect(shapeEntries(entries, { sortBy: 'order' }).map(e => e.slug)).toEqual(
+    expect(sortAndLimit(entries, { sortBy: 'order' }).map(e => e.slug)).toEqual(
       ['a', 'b', 'c', 'none']
     );
   });
 
   it('sorts descending but still puts missing values last', () => {
     expect(
-      shapeEntries(entries, { sortBy: 'order', order: 'desc' }).map(e => e.slug)
+      sortAndLimit(entries, { sortBy: 'order', order: 'desc' }).map(e => e.slug)
     ).toEqual(['c', 'b', 'a', 'none']);
   });
 
   it('limits after sorting without mutating the input', () => {
     const before = entries.map(e => e.slug);
     expect(
-      shapeEntries(entries, { sortBy: 'order', limit: 2 }).map(e => e.slug)
+      sortAndLimit(entries, { sortBy: 'order', limit: 2 }).map(e => e.slug)
     ).toEqual(['a', 'b']);
     expect(entries.map(e => e.slug)).toEqual(before);
   });

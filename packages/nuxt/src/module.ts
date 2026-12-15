@@ -1,3 +1,5 @@
+// The Nuxt module: what a site installs to read Venda content, with
+// preview and editing links for its pages.
 import {
   addComponent,
   addImports,

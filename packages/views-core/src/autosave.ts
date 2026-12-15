@@ -1,11 +1,7 @@
 // A working copy's state in the browser, and the loop that saves it: after a
 // pause in typing, one save at a time, each from the revision the copy is at.
 // Another person's save stops autosave until the newer copy is loaded.
-import {
-  AdminRequestError,
-  type AdminText,
-  type FieldValue
-} from '@venda/admin';
+import { tagOf, type AdminText, type FieldValue } from '@venda/admin';
 import type { WorkingCopy } from '@venda/contract';
 import { ref, shallowRef } from 'vue';
 
@@ -42,9 +38,6 @@ export function copyState() {
     error: ref('')
   };
 }
-
-export const tagOf = (cause: unknown) =>
-  cause instanceof AdminRequestError ? cause.tag : undefined;
 
 type Translate = AdminText['t'];
 

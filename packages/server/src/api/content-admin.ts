@@ -1,3 +1,5 @@
+// The admin's content reads: collections, entries, search and content
+// problems, for the people signed in.
 import { name } from '@gdp-ts/core';
 import { CurrentActor, VendaApi } from '@venda/contract';
 import { canBrowseContent, isAdministrator } from '@venda/core/auth';

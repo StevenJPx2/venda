@@ -1,3 +1,4 @@
+// Addresses, cache keys and the client-side sorting a site's reads apply.
 import type {
   VendaCollectionOptions,
   VendaEntry,
@@ -67,16 +68,16 @@ function compare(a: unknown, b: unknown): number {
 }
 
 /** Applies client-side sorting and limiting; the API itself returns newest-first. */
-export function shapeEntries<TData>(
+export function sortAndLimit<TData>(
   entries: VendaEntry<TData>[],
   options: VendaCollectionOptions<TData> = {}
 ): VendaEntry<TData>[] {
   const { sortBy, order = 'asc', limit } = options;
-  let shaped = [...entries];
+  let sorted = [...entries];
 
   if (sortBy) {
     const direction = order === 'desc' ? -1 : 1;
-    shaped.sort((a, b) => {
+    sorted.sort((a, b) => {
       const result = compare(a.data[sortBy], b.data[sortBy]);
       // Entries missing the field always sort last, whatever the direction.
       const aMissing = a.data[sortBy] === undefined || a.data[sortBy] === null;
@@ -85,9 +86,9 @@ export function shapeEntries<TData>(
     });
   }
 
-  if (typeof limit === 'number' && limit >= 0) shaped = shaped.slice(0, limit);
+  if (typeof limit === 'number' && limit >= 0) sorted = sorted.slice(0, limit);
 
-  return shaped;
+  return sorted;
 }
 
 /** Stable, option-aware cache key so SSR payloads and client hydration match. */

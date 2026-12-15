@@ -50,6 +50,49 @@ const COMMENTS_PREFLIGHT = {
   'Access-Control-Max-Age': '86400'
 };
 
+/** What one request needs, bound to this isolate's runtime. */
+interface FetchDeps {
+  readonly media: (request: Request) => Promise<Response | undefined>;
+  readonly siteFile: (request: Request) => Promise<Response | undefined>;
+  readonly cached: (
+    request: Request,
+    answer: () => Promise<Response>
+  ) => Promise<Response>;
+  readonly handler: (request: Request) => Promise<Response>;
+}
+
+/** One request: a media file or site file first, then the bounded, cached API. */
+async function fetchApp(request: Request, deps: FetchDeps): Promise<Response> {
+  const served = await deps.media(request);
+
+  if (served) return served;
+
+  if (
+    request.method === 'OPTIONS' &&
+    COMMENTS.test(new URL(request.url).pathname)
+  )
+    return new Response(null, { status: 204, headers: COMMENTS_PREFLIGHT });
+
+  const file = await deps.siteFile(request);
+
+  if (file) return file;
+
+  const bounded = await limitContentRequest(request);
+
+  if (bounded instanceof Response) return bounded;
+
+  const response = await deps.cached(bounded, () => deps.handler(bounded));
+  const path = new URL(request.url).pathname;
+
+  if (PUBLIC_READ.test(path))
+    // Sites on other origins read these from the browser; no cookies.
+    response.headers.set('Access-Control-Allow-Origin', '*');
+  if (response.ok && path.startsWith('/api/content/'))
+    response.headers.set('Cache-Control', PUBLIC_CACHE);
+
+  return response;
+}
+
 async function build(
   target: Target,
   hosted: Mounts,
@@ -92,41 +135,17 @@ async function build(
   const api = toApiHandler(services);
   const cached = readCache(mounts.reads, () => runtime.runPromise(readStamp));
 
+  const deps: FetchDeps = {
+    media: request =>
+      mediaResponse(request, effect => runtime.runPromise(effect)),
+    siteFile: request =>
+      siteFileResponse(request, effect => runtime.runPromise(effect)),
+    cached,
+    handler: request => api.handler(request)
+  };
+
   return {
-    async fetch(request) {
-      const served = await mediaResponse(request, effect =>
-        runtime.runPromise(effect)
-      );
-
-      if (served) return served;
-
-      if (
-        request.method === 'OPTIONS' &&
-        COMMENTS.test(new URL(request.url).pathname)
-      )
-        return new Response(null, { status: 204, headers: COMMENTS_PREFLIGHT });
-
-      const file = await siteFileResponse(request, effect =>
-        runtime.runPromise(effect)
-      );
-
-      if (file) return file;
-
-      const bounded = await limitContentRequest(request);
-
-      if (bounded instanceof Response) return bounded;
-
-      const response = await cached(bounded, () => api.handler(bounded));
-      const path = new URL(request.url).pathname;
-
-      if (PUBLIC_READ.test(path))
-        // Sites on other origins read these from the browser; no cookies.
-        response.headers.set('Access-Control-Allow-Origin', '*');
-      if (response.ok && path.startsWith('/api/content/'))
-        response.headers.set('Cache-Control', PUBLIC_CACHE);
-
-      return response;
-    },
+    fetch: request => fetchApp(request, deps),
     purgeTrash: () => runtime.runPromise(purgeOldTrash),
     async close() {
       await Promise.all([runtime.dispose(), api.dispose()]);
@@ -156,7 +175,7 @@ export function appLoader(
   const load = () => {
     pending ??= Promise.resolve()
       .then(() => build(target, mounts(), readEnv()))
-      .catch((error: Error) => {
+      .catch(error => {
         pending = undefined;
         throw error;
       });

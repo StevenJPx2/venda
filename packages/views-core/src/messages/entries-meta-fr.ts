@@ -1,7 +1,7 @@
-import type { LocaleMessages } from '@venda/admin';
-
 // French for the words index.ts declares in English for the content screens:
 // page titles, links and descriptions, the views and the Duplicate action.
+import type { LocaleMessages } from '@venda/admin';
+
 export const entriesMetaFr: LocaleMessages = {
   'pages.content.index.title': 'Contenu',
   'pages.content.index.label': 'Contenu',

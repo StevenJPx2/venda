@@ -1,3 +1,4 @@
+// French for the shared editor kit's words.
 import type { kitEn } from './kit-en';
 
 export const kitFr: Record<keyof typeof kitEn, string> = {

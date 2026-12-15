@@ -131,7 +131,7 @@ Public:
 - `?locale=fr` on list and get: each entry as its published translation (`<slug>.fr.md`) where it has one, with `locale` saying which language came. The site lists its `locales` in `site.ts`.
 - `GET /api/preview/:token`: an entry's latest saved edits, for a preview link. Tokens last an hour; an old or unknown one is `PreviewNotFound` (404).
   - These and `/api/site` allow any origin (`Access-Control-Allow-Origin: *`), so sites can read them from the browser.
-- `GET /api/media/:id/:name`: an uploaded file. Cached for a year, since an address never changes what it shows.
+- `GET /api/media/:id/:name`: an uploaded file. Cached for an hour (`Cache-Control: public, max-age=3600`), since a file can be replaced under its address; its ETag changes with each replacement.
 - `GET /api/join/:token` and `POST /api/join/:token` (`{ name, password }`): see and accept an invitation.
 - `POST /api/auth/sign-in` (`{ email, password }`): sets the `venda_session` cookie.
 
@@ -207,6 +207,13 @@ Answers:
   - `actions`: commands in an entry's ⋯ menu.
   - `panels`: sections of the editor's sidebar.
   - `blocks`: rich-text blocks, written in files as block tags like `<Callout tone="info">`.
+  - `mediaSources`: a place files come from, in the media library's Add menu.
+  - `messages`: the plugin's words by locale, read by `useText()`.
+- Screens can use four components the host app (apps/admin) provides. Nuxt registers them, so a plugin writes them without importing:
+  - `AdminConfirm`: props `title`, `description`, `label`, and optional `busy` and `error`; binds `open` with `v-model:open`; emits `confirm`.
+  - `AdminFeedback`: props optional `busy`, `error`, `empty`, `title` and `description`; emits `retry`. It shows the error, a loading line, or the empty text.
+  - `AdminScreenHeader`: props `title`, optional `description`, `back` (an object with `to` and `label`) and `pending`; screen actions go in its default slot.
+  - `AdminSecret`: props `value`, `title` and `description`. It shows a secret once, with a copy button.
 - Components load when first shown. Icons are named literally (`i-lucide-…`) so the build can bundle them.
 - Words a screen shows come from `useText()`: `t('my-plugin.save')` reads the plugin's `messages`, by locale (`{ en: {…}, fr: {…} }`), in the admin's language, English when it has none.
   - Page titles, links and action labels stay English in the plugin. Their translations are messages keyed `pages.<id>.title`, `pages.<id>.label`, `pages.<id>.description` or `actions.<id>.label`.
@@ -310,7 +317,7 @@ pnpm try        # start it and open http://localhost:8794 to try each slice by h
   - Only changed code runs again. `pnpm mutate --raise` lifts the floors.
   - `pnpm mutate --force` runs everything and records each package's seconds in `mutation.json`.
   - Shards: `--shard 2/4 --counts out.json`, sized by those seconds, then added up with `--merge`.
-- Prettier formats everything (`.prettierrc.json`, 80 columns). Markdown, content fixtures and generated files keep their own shape (`.prettierignore`).
+- Prettier formats everything (`.prettierrc.json`, 80 columns). Markdown, content fixtures and generated files keep their own formatting (`.prettierignore`).
 - ESLint (flat config) handles code rules and blank lines. `eslint-config-prettier` stops it from disagreeing with Prettier.
   - Shared rules live in `eslint.config.shared.mjs`.
   - The Nuxt apps extend `@nuxt/eslint`'s `withNuxt()`. The other packages use `typescript-eslint`.

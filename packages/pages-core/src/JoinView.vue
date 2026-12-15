@@ -3,11 +3,12 @@ import {
   useAdmin,
   useAdminAction,
   useAdminResource,
-  useText
+  useText,
+  type ScreenParams
 } from '@venda/admin';
 import { onMounted, ref } from 'vue';
 
-const props = defineProps<{ params: Record<string, string> }>();
+const props = defineProps<{ params: ScreenParams }>();
 const admin = useAdmin();
 const { t } = useText();
 const invitation = useAdminResource(() =>

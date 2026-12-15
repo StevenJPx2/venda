@@ -1,9 +1,13 @@
 // A settings screen that edits site.ts: it loads the file, saves from the SHA
 // it was read at, and reports a change made elsewhere instead of overwriting it.
-import { useAdmin, useAdminAction, useAdminResource } from '@venda/admin';
+import {
+  tagOf,
+  useAdmin,
+  useAdminAction,
+  useAdminResource
+} from '@venda/admin';
 import type { SiteDocument } from '@venda/contract';
 import { onMounted, shallowRef } from 'vue';
-import { tagOf } from './autosave';
 
 export function useSiteFile(fill: (site: SiteDocument) => void) {
   const admin = useAdmin();

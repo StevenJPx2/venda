@@ -14,6 +14,78 @@ export const COLLECTION_KINDS = [
 
 export type CollectionKind = (typeof COLLECTION_KINDS)[number];
 
+/** Every type a collection's field can have, in the order menus offer them. */
+export const FIELD_TYPES = [
+  'text',
+  'textarea',
+  'richtext',
+  'number',
+  'boolean',
+  'date',
+  'datetime',
+  'tags',
+  'image',
+  'file',
+  'url',
+  'slug',
+  'email',
+  'color',
+  'select',
+  'multiselect',
+  'relation',
+  'json',
+  'group',
+  'list',
+  'menu',
+  'blocks',
+  'seo'
+] as const;
+
+export type FieldType = (typeof FIELD_TYPES)[number];
+
+/** Types a group's field can have: one value each, held inside the group. */
+export const SUB_FIELD_TYPES = [
+  'text',
+  'textarea',
+  'number',
+  'boolean',
+  'date',
+  'datetime',
+  'tags',
+  'image',
+  'file',
+  'url',
+  'slug',
+  'email',
+  'color',
+  'select',
+  'multiselect',
+  'relation',
+  'json'
+] as const;
+
+/** Types a list can repeat: a sub-field type, or a group of them. */
+export const LIST_ITEM_TYPES = [
+  'text',
+  'textarea',
+  'number',
+  'boolean',
+  'date',
+  'datetime',
+  'tags',
+  'image',
+  'file',
+  'url',
+  'slug',
+  'email',
+  'color',
+  'select',
+  'multiselect',
+  'relation',
+  'json',
+  'group'
+] as const;
+
 const entryFields = {
   collection: Schema.String,
   slug: Schema.String,

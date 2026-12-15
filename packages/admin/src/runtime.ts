@@ -1,5 +1,12 @@
-import { VendaApi, type SiteSettings, type User } from '@venda/contract';
-import { Effect, Predicate, Result } from 'effect';
+// The browser SDK: the typed contract client, the failures it answers with
+// in the admin's words, and the reactive state a screen loads through.
+import {
+  failureFields,
+  VendaApi,
+  type SiteSettings,
+  type User
+} from '@venda/contract';
+import { Effect, Result } from 'effect';
 import { FetchHttpClient } from 'effect/http';
 import { HttpApiClient } from 'effect/http-api';
 import { inject, ref, type InjectionKey, type Ref } from 'vue';
@@ -30,25 +37,20 @@ export class AdminRequestError extends Error {
   }
 }
 
+/** The tag of an AdminRequestError, when the failure is one. */
+export const tagOf = (cause: unknown) =>
+  cause instanceof AdminRequestError ? cause.tag : undefined;
+
 /** Run a contract client call; errors stay typed until this browser boundary. */
 export async function request<A, E>(effect: Effect.Effect<A, E>): Promise<A> {
   const result = await Effect.runPromise(Effect.result(effect));
 
   if (Result.isSuccess(result)) return result.success;
 
-  const error = result.failure;
-  const tag =
-    Predicate.isObject(error) && Predicate.isString(error._tag)
-      ? error._tag
-      : 'Unavailable';
+  const fields = failureFields(result.failure);
+  const tag = fields.tag ?? 'Unavailable';
   const reason =
-    Predicate.isObject(error) && Predicate.isString(error.reason)
-      ? error.reason
-      : Predicate.isObject(error) &&
-          OWN_MESSAGE.has(tag) &&
-          Predicate.isString(error.message)
-        ? error.message
-        : undefined;
+    fields.reason ?? (OWN_MESSAGE.has(tag) ? fields.message : undefined);
 
   throw new AdminRequestError(
     tag,

@@ -1,12 +1,17 @@
 <script setup lang="ts">
-import { useAdmin, useAdminResource, useText } from '@venda/admin';
+import {
+  useAdmin,
+  useAdminResource,
+  useText,
+  type ScreenParams
+} from '@venda/admin';
 import { computed, onMounted } from 'vue';
 import { useCollection } from './collection';
 import EntryEditing from './EntryEditing.vue';
 
 // One entry's screen: the way back, then the entry being edited in whichever
 // editor the collection's kind or its config.ts chooses.
-const props = defineProps<{ params: Record<string, string> }>();
+const props = defineProps<{ params: ScreenParams }>();
 const admin = useAdmin();
 const { t } = useText();
 const collectionSlug = props.params.collection ?? '';

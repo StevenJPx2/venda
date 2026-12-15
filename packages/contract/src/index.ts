@@ -28,10 +28,18 @@ export * from './redirects';
 
 export * from './comments';
 
+export { failureFields, type ApiFailureFields } from './failure';
+
+export { slugOf, slugWhileTyping } from './slug';
+
 export {
   CannotExpand,
   CannotFilter,
   COLLECTION_KINDS,
+  FIELD_TYPES,
+  LIST_ITEM_TYPES,
+  SUB_FIELD_TYPES,
+  type FieldType,
   type CollectionKind,
   CollectionNotFound,
   ContentApi,

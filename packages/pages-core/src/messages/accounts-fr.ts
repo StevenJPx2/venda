@@ -1,3 +1,4 @@
+// French for the account screens' words.
 import type { accountsEn } from './accounts-en';
 
 export const accountsFr: Record<keyof typeof accountsEn, string> = {
