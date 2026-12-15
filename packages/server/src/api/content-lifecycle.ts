@@ -1,5 +1,4 @@
-import { name } from '@gdp-ts/core';
-import { CurrentActor, VendaApi } from '@venda/contract';
+import { VendaApi } from '@venda/contract';
 import {
   canBrowseContent,
   canPublishEntry,
@@ -15,7 +14,7 @@ import {
 import { Effect } from 'effect';
 import { HttpApiBuilder } from 'effect/http-api';
 import { domainRunner } from '../infrastructure';
-import { forEntry } from './entry-action';
+import { withNamedProof, withProof } from './proofs';
 
 export const ContentLifecycleHandlers = HttpApiBuilder.group(
   VendaApi,
@@ -25,50 +24,28 @@ export const ContentLifecycleHandlers = HttpApiBuilder.group(
 
     return handlers.handleAll({
       unpublish: ({ params, payload }) =>
-        forEntry(run, params, (user, entry) =>
-          Effect.flatMap(canPublishEntry(user, entry), proof =>
-            setEntryVisibility(user, entry, payload, 'draft', proof)
-          )
+        withNamedProof(run, params, canPublishEntry, (user, entry, proof) =>
+          setEntryVisibility(user, entry, payload, 'draft', proof)
         ),
       republish: ({ params, payload }) =>
-        forEntry(run, params, (user, entry) =>
-          Effect.flatMap(canPublishEntry(user, entry), proof =>
-            setEntryVisibility(user, entry, payload, 'published', proof)
-          )
+        withNamedProof(run, params, canPublishEntry, (user, entry, proof) =>
+          setEntryVisibility(user, entry, payload, 'published', proof)
         ),
       trash: ({ params, payload }) =>
-        forEntry(run, params, (user, entry) =>
-          Effect.flatMap(canPublishEntry(user, entry), proof =>
-            trashEntry(user, entry, payload, proof)
-          )
+        withNamedProof(run, params, canPublishEntry, (user, entry, proof) =>
+          trashEntry(user, entry, payload, proof)
         ),
       restore: ({ params, payload }) =>
-        forEntry(run, params, (user, entry) =>
-          Effect.flatMap(canPublishEntry(user, entry), proof =>
-            restoreEntry(user, entry, payload.revision, proof)
-          )
+        withNamedProof(run, params, canPublishEntry, (user, entry, proof) =>
+          restoreEntry(user, entry, payload.revision, proof)
         ),
       listTrash: ({ query }) =>
-        Effect.flatMap(CurrentActor, actor =>
-          run(
-            name(actor.userId, user =>
-              Effect.flatMap(canBrowseContent(user), proof =>
-                listTrash(user, query.cursor, proof)
-              )
-            )
-          )
+        withProof(run, canBrowseContent, (user, proof) =>
+          listTrash(user, query.cursor, proof)
         ),
       emptyTrash: ({ payload }) =>
-        Effect.flatMap(CurrentActor, actor =>
-          run(
-            name(actor.userId, admin =>
-              Effect.flatMap(isAdministrator(admin), proof =>
-                Effect.map(emptyTrash(payload.before, proof), purged => ({
-                  purged
-                }))
-              )
-            )
-          )
+        withProof(run, isAdministrator, (_user, proof) =>
+          Effect.map(emptyTrash(payload.before, proof), purged => ({ purged }))
         )
     });
   })

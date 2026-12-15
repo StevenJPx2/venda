@@ -38,6 +38,8 @@ import { Duration, Effect, Layer, Redacted } from 'effect';
 import { HttpServerRequest } from 'effect/http';
 import { HttpApiBuilder } from 'effect/http-api';
 import { domainRunner } from '../infrastructure';
+import { clientAddress } from './address';
+import { withActor, withNamedProof, withProof } from './proofs';
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
@@ -114,8 +116,12 @@ export const AuthHandlers = HttpApiBuilder.group(
     return handlers.handleAll({
       signIn: ({ payload }) =>
         Effect.gen(function* () {
+          // Like every cookie write, a sign-in from another site is refused.
+          yield* sameOrigin;
+
+          const from = yield* clientAddress;
           const { user, secret } = yield* run(
-            signIn(payload.email, payload.password)
+            signIn(payload.email, payload.password, from)
           );
 
           yield* setSession(secret);
@@ -132,27 +138,20 @@ export const AuthHandlers = HttpApiBuilder.group(
 
           yield* clearSession;
         }),
-      me: () =>
-        Effect.flatMap(CurrentActor, actor =>
-          run(name(actor.userId, user => me(user)))
-        ),
+      me: () => withActor(run, user => me(user)),
       changePassword: ({ payload }) =>
         Effect.gen(function* () {
-          const actor = yield* CurrentActor;
+          const secret = yield* withActor(run, (user, actor) =>
+            Effect.gen(function* () {
+              const inPerson = yield* signedInInPerson(user, actor);
+              const confirmed = yield* passwordConfirmed(
+                user,
+                payload.current,
+                inPerson
+              );
 
-          const secret = yield* run(
-            name(actor.userId, user =>
-              Effect.gen(function* () {
-                const inPerson = yield* signedInInPerson(user, actor);
-                const confirmed = yield* passwordConfirmed(
-                  user,
-                  payload.current,
-                  inPerson
-                );
-
-                return yield* changePassword(user, payload.next, confirmed);
-              })
-            )
+              return yield* changePassword(user, payload.next, confirmed);
+            })
           );
 
           yield* setSession(secret);
@@ -169,22 +168,10 @@ export const UsersHandlers = HttpApiBuilder.group(
 
     return handlers.handleAll({
       list: () =>
-        Effect.flatMap(CurrentActor, actor =>
-          run(
-            name(actor.userId, admin =>
-              Effect.flatMap(isAdministrator(admin), listUsers)
-            )
-          )
-        ),
+        withProof(run, isAdministrator, (_admin, proof) => listUsers(proof)),
       update: ({ params, payload }) =>
-        Effect.flatMap(CurrentActor, actor =>
-          run(
-            name(actor.userId, params.id, (admin, target) =>
-              Effect.flatMap(isAdministrator(admin), proof =>
-                updateUser(target, payload, proof)
-              )
-            )
-          )
+        withProof(run, isAdministrator, (_admin, proof) =>
+          name(params.id, target => updateUser(target, payload, proof))
         )
     });
   })
@@ -198,32 +185,16 @@ export const InvitationsHandlers = HttpApiBuilder.group(
 
     return handlers.handleAll({
       list: () =>
-        Effect.flatMap(CurrentActor, actor =>
-          run(
-            name(actor.userId, admin =>
-              Effect.flatMap(isAdministrator(admin), listInvitations)
-            )
-          )
+        withProof(run, isAdministrator, (_admin, proof) =>
+          listInvitations(proof)
         ),
       create: ({ payload }) =>
-        Effect.flatMap(CurrentActor, actor =>
-          run(
-            name(actor.userId, admin =>
-              Effect.flatMap(isAdministrator(admin), proof =>
-                createInvitation(admin, payload, proof)
-              )
-            )
-          )
+        withProof(run, isAdministrator, (admin, proof) =>
+          createInvitation(admin, payload, proof)
         ),
       revoke: ({ params }) =>
-        Effect.flatMap(CurrentActor, actor =>
-          run(
-            name(actor.userId, admin =>
-              Effect.flatMap(isAdministrator(admin), proof =>
-                revokeInvitation(params.id, proof)
-              )
-            )
-          )
+        withProof(run, isAdministrator, (_admin, proof) =>
+          revokeInvitation(params.id, proof)
         ),
       preview: ({ params }) =>
         run(
@@ -252,29 +223,17 @@ export const TokensHandlers = HttpApiBuilder.group(
     const run = yield* domainRunner;
 
     return handlers.handleAll({
-      list: () =>
-        Effect.flatMap(CurrentActor, actor =>
-          run(name(actor.userId, user => listTokens(user)))
-        ),
+      list: () => withActor(run, user => listTokens(user)),
       create: ({ payload }) =>
-        Effect.flatMap(CurrentActor, actor =>
-          run(
-            name(actor.userId, user =>
-              Effect.flatMap(signedInInPerson(user, actor), proof =>
-                createToken(user, payload.name, proof)
-              )
-            )
-          )
+        withProof(
+          run,
+          (user, actor) => signedInInPerson(user, actor),
+          (user, proof) =>
+            createToken(user, payload.name, proof, payload.expiresInDays)
         ),
       revoke: ({ params }) =>
-        Effect.flatMap(CurrentActor, actor =>
-          run(
-            name(actor.userId, params.id, (user, token) =>
-              Effect.flatMap(ownsToken(user, token), proof =>
-                revokeToken(token, proof)
-              )
-            )
-          )
+        withNamedProof(run, params.id, ownsToken, (_user, token, proof) =>
+          revokeToken(token, proof)
         )
     });
   })

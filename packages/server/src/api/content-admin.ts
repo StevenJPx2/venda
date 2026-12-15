@@ -1,5 +1,4 @@
-import { name } from '@gdp-ts/core';
-import { CurrentActor, VendaApi } from '@venda/contract';
+import { VendaApi } from '@venda/contract';
 import { canBrowseContent, isAdministrator } from '@venda/core/auth';
 import {
   getIndexedEntry,
@@ -12,6 +11,7 @@ import {
 import { Effect } from 'effect';
 import { HttpApiBuilder } from 'effect/http-api';
 import { domainRunner } from '../infrastructure';
+import { withProof } from './proofs';
 
 export const AdminContentHandlers = HttpApiBuilder.group(
   VendaApi,
@@ -21,65 +21,28 @@ export const AdminContentHandlers = HttpApiBuilder.group(
 
     return handlers.handleAll({
       collections: () =>
-        Effect.flatMap(CurrentActor, actor =>
-          run(
-            name(actor.userId, user =>
-              Effect.flatMap(canBrowseContent(user), listCollections)
-            )
-          )
+        withProof(run, canBrowseContent, (_user, proof) =>
+          listCollections(proof)
         ),
       entries: ({ params, query }) =>
-        Effect.flatMap(CurrentActor, actor =>
-          run(
-            name(actor.userId, user =>
-              Effect.flatMap(canBrowseContent(user), proof =>
-                listIndexedEntries(user, params.collection, query, proof)
-              )
-            )
-          )
+        withProof(run, canBrowseContent, (user, proof) =>
+          listIndexedEntries(user, params.collection, query, proof)
         ),
       search: ({ query }) =>
-        Effect.flatMap(CurrentActor, actor =>
-          run(
-            name(actor.userId, user =>
-              Effect.flatMap(canBrowseContent(user), proof =>
-                searchIndexedEntries(user, query.q, proof)
-              )
-            )
-          )
+        withProof(run, canBrowseContent, (user, proof) =>
+          searchIndexedEntries(user, query.q, proof)
         ),
       problems: () =>
-        Effect.flatMap(CurrentActor, actor =>
-          run(
-            name(actor.userId, user =>
-              Effect.flatMap(isAdministrator(user), listContentProblems)
-            )
-          )
+        withProof(run, isAdministrator, (_user, proof) =>
+          listContentProblems(proof)
         ),
       entry: ({ params }) =>
-        Effect.flatMap(CurrentActor, actor =>
-          run(
-            name(actor.userId, user =>
-              Effect.flatMap(canBrowseContent(user), proof =>
-                getIndexedEntry(user, params.collection, params.slug, proof)
-              )
-            )
-          )
+        withProof(run, canBrowseContent, (user, proof) =>
+          getIndexedEntry(user, params.collection, params.slug, proof)
         ),
       references: ({ params }) =>
-        Effect.flatMap(CurrentActor, actor =>
-          run(
-            name(actor.userId, user =>
-              Effect.flatMap(canBrowseContent(user), proof =>
-                listIndexedReferences(
-                  user,
-                  params.collection,
-                  params.slug,
-                  proof
-                )
-              )
-            )
-          )
+        withProof(run, canBrowseContent, (user, proof) =>
+          listIndexedReferences(user, params.collection, params.slug, proof)
         )
     });
   })
