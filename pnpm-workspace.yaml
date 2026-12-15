@@ -4,3 +4,12 @@ packages:
   # The tour video installs on its own (its own lockfile): Remotion brings
   # React and other peers that would change how the apps' packages resolve.
   - '!apps/video'
+
+# One Vue: the compiler packages Nuxt pulls in must match the app's vue.
+overrides:
+  '@vue/compiler-core': '3.5.43'
+  '@vue/compiler-dom': '3.5.43'
+  '@vue/compiler-sfc': '3.5.43'
+  '@vue/compiler-ssr': '3.5.43'
+  '@vue/server-renderer': '3.5.43'
+  '@vue/shared': '3.5.43'
