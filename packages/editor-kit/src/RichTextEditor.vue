@@ -46,8 +46,12 @@ function load(editor: Editor) {
   const doc = props.modelValue ?? emptyDoc();
 
   emitted = JSON.stringify(props.modelValue);
+  // Through the editor's schema: a document object, never text, which the
+  // editor would show as written.
   editor.commands.setContent(
-    JSON.stringify(keepUnknown(toEditor(doc), schemaOf(editor))),
+    editor.schema
+      .nodeFromJSON(keepUnknown(toEditor(doc), schemaOf(editor)))
+      .toJSON(),
     { emitUpdate: false }
   );
 
