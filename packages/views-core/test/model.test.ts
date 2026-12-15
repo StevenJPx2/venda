@@ -10,6 +10,7 @@ import {
   reviewLines,
   type ModelDraft
 } from '../src/model';
+import { fakeText } from './fake-text';
 
 const document = (model: ModelDocument['model'], hasComments = false) =>
   new ModelDocument({
@@ -75,14 +76,19 @@ it('finds keys that are blank, taken twice or refused by the model', () => {
 
   if (!title) throw new Error('The journal has a title');
 
-  expect(draftProblem(draft)).toBeUndefined();
-  expect(draftProblem({ ...draft, fields: [...rest, newField()] })).toBe(
-    'Every field needs a key.'
-  );
+  expect(draftProblem(draft, fakeText.t)).toBeUndefined();
   expect(
-    draftProblem({ ...draft, fields: [...draft.fields, { ...title, id: 99 }] })
+    draftProblem({ ...draft, fields: [...rest, newField()] }, fakeText.t)
+  ).toBe('Every field needs a key.');
+  expect(
+    draftProblem(
+      { ...draft, fields: [...draft.fields, { ...title, id: 99 }] },
+      fakeText.t
+    )
   ).toBe('Two fields have the key "title".');
-  expect(draftProblem({ ...draft, fields: rest })).toContain('title field');
+  expect(draftProblem({ ...draft, fields: rest }, fakeText.t)).toContain(
+    'title field'
+  );
 });
 
 it('moves an item, and ignores a move out of range', () => {
@@ -108,7 +114,7 @@ it('describes a save in plain words', () => {
     })
   };
 
-  expect(reviewLines(change, journal, draft.fields, next)).toEqual([
+  expect(reviewLines(change, journal, draft.fields, next, fakeText)).toEqual([
     'Renames mood to feeling.',
     "Removes body and every entry's body text with it.",
     'Writes 1 entry file again.',
@@ -121,7 +127,8 @@ it('describes a save in plain words', () => {
       new ModelChange({ ...change, entries: [], saved: 0, trashed: 0 }),
       document(journal.model),
       draft.fields,
-      draft
+      draft,
+      fakeText
     )
   ).toEqual(['Changes no entry files.']);
 });

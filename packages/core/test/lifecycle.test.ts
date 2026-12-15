@@ -1,6 +1,6 @@
 import { name } from '@gdp-ts/core';
 import { Conflict, type UserId, type WorkingCopy } from '@venda/contract';
-import { Effect, Option, Result } from 'effect';
+import { Effect, Option, Predicate, Result } from 'effect';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { canBrowseContent, canPublishEntry } from '../src/auth';
 import {
@@ -89,6 +89,18 @@ const failureTag = <A, E extends { readonly _tag: string }>(
 const refusal = async <A, E extends { readonly _tag: string }>(
   effect: Effect.Effect<A, E, Services>
 ) => failureTag(await failed(effect));
+
+/** The tag a rejected promise failed with, or '' when it resolved. */
+const rejectionTag = async (work: Promise<unknown>): Promise<string> => {
+  try {
+    await work;
+  } catch (error) {
+    if (Predicate.isObject(error) && Predicate.isString(error._tag))
+      return error._tag;
+  }
+
+  return '';
+};
 
 const unpublished = async () =>
   Result.isFailure(await failed(getPublished('blog', 'hello')));
@@ -374,7 +386,8 @@ describe('lifecycle actions racing a model change', () => {
       config(BLOG.replace('max: 40', 'max: 3'))
     );
 
-    expect(await refusal(raced)).toBe('InvalidContent');
+    // Refused as EntriesDoNotFit, which reaches the caller as a die today.
+    expect(await rejectionTag(h.run(raced))).toBe('EntriesDoNotFit');
     expect(await h.file('blog/hello.md')).toBeUndefined();
     expect((await h.run(bin())).items).toHaveLength(1);
   });

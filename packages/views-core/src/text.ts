@@ -13,7 +13,7 @@ export function entryTitle(
 }
 
 /** A frontmatter value as it reads in the preview: text as written, a list of text as a list, anything else as JSON. */
-export function fieldText(value: IndexedEntry['data'][string]): string {
+function fieldText(value: IndexedEntry['data'][string]): string {
   if (Predicate.isString(value)) return value;
 
   if (Array.isArray(value) && value.every(Predicate.isString))

@@ -145,7 +145,7 @@ const localesFrom = (text: string) => [
 ];
 
 /** What site.ts records for the drafts: own words, or an empty string to hide one. */
-export function screensFrom(
+function screensFrom(
   drafts: ReadonlyArray<ScreenDraft>
 ): Record<string, string> {
   return Object.fromEntries(

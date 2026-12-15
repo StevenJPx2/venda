@@ -30,7 +30,8 @@ const emit = defineEmits<{ 'update:modelValue': [value: string | null] }>();
           :model-value="textOf(modelValue) || '#000000'"
           class="p-2"
           @update:model-value="
-            value => emit('update:modelValue', textValue(String(value ?? '')))
+            (value: string | undefined) =>
+              emit('update:modelValue', textValue(String(value ?? '')))
           "
         />
       </template>
@@ -42,7 +43,7 @@ const emit = defineEmits<{ 'update:modelValue': [value: string | null] }>();
       :readonly="readonly"
       class="flex-1 font-mono"
       @update:model-value="
-        value => emit('update:modelValue', textValue(String(value)))
+        (value: string) => emit('update:modelValue', textValue(String(value)))
       "
     />
   </div>

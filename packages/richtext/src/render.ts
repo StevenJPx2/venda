@@ -1,6 +1,8 @@
+import { Predicate } from 'effect';
 import { mediaSrcset } from './media';
 import {
   MAX_DEPTH,
+  type Json,
   type RichTextDoc,
   type RichTextMark,
   type RichTextNode
@@ -19,22 +21,23 @@ const SAFE_LINK = /^(https?:|mailto:|tel:|\/|#)/i;
 const SAFE_IMAGE = /^(https?:|\/)/i;
 
 /** A URL safe to place in an attribute, or null (e.g. `javascript:` links). */
-function safeUrl(value: unknown, pattern: RegExp): string | null {
-  if (typeof value !== 'string') return null;
+function safeUrl(value: Json | undefined, pattern: RegExp): string | null {
+  if (!Predicate.isString(value)) return null;
 
   const url = value.trim();
+
   return pattern.test(url) ? url : null;
 }
 
-const MARK_TAGS: Record<string, string> = {
-  bold: 'strong',
-  italic: 'em',
-  strike: 's',
-  underline: 'u',
-  code: 'code',
-  superscript: 'sup',
-  subscript: 'sub'
-};
+const MARK_TAGS = new Map<string, string>([
+  ['bold', 'strong'],
+  ['italic', 'em'],
+  ['strike', 's'],
+  ['underline', 'u'],
+  ['code', 'code'],
+  ['superscript', 'sup'],
+  ['subscript', 'sub']
+]);
 
 function openMark(mark: RichTextMark): [string, string] {
   if (mark.type === 'link') {
@@ -43,13 +46,15 @@ function openMark(mark: RichTextMark): [string, string] {
     if (!href) return ['', ''];
 
     const external = /^https?:/i.test(href);
+
     return [
       `<a href="${escapeHtml(href)}"${external ? ' rel="noopener noreferrer"' : ''}>`,
       '</a>'
     ];
   }
 
-  const tag = MARK_TAGS[mark.type];
+  const tag = MARK_TAGS.get(mark.type);
+
   return tag ? [`<${tag}>`, `</${tag}>`] : ['', ''];
 }
 
@@ -67,6 +72,7 @@ function renderText(node: RichTextNode): string {
 
 function headingLevel(node: RichTextNode): number {
   const level = Number(node.attrs?.level);
+
   return Number.isInteger(level) && level >= 1 && level <= 6 ? level : 2;
 }
 
@@ -75,11 +81,10 @@ function renderImage(node: RichTextNode): string {
 
   if (!src) return '';
 
-  const alt = typeof node.attrs?.alt === 'string' ? node.attrs.alt : '';
-  const title =
-    typeof node.attrs?.title === 'string'
-      ? ` title="${escapeHtml(node.attrs.title)}"`
-      : '';
+  const alt = Predicate.isString(node.attrs?.alt) ? node.attrs.alt : '';
+  const title = Predicate.isString(node.attrs?.title)
+    ? ` title="${escapeHtml(node.attrs.title)}"`
+    : '';
   const srcset = mediaSrcset(src);
   const responsive = srcset
     ? ` srcset="${escapeHtml(srcset)}" sizes="(min-width: 48rem) 48rem, 100vw"`
@@ -87,6 +92,24 @@ function renderImage(node: RichTextNode): string {
 
   return `<img src="${escapeHtml(src)}"${responsive} alt="${escapeHtml(alt)}"${title} loading="lazy">`;
 }
+
+const orderedList = (node: RichTextNode, inner: string): string => {
+  const start = Number(node.attrs?.start);
+
+  return Number.isInteger(start) && start > 1
+    ? `<ol start="${start}">${inner}</ol>`
+    : `<ol>${inner}</ol>`;
+};
+
+const codeBlock = (node: RichTextNode, inner: string): string => {
+  const language =
+    Predicate.isString(node.attrs?.language) &&
+    /^[\w+-]{1,32}$/.test(node.attrs.language)
+      ? ` class="language-${node.attrs.language}"`
+      : '';
+
+  return `<pre><code${language}>${inner}</code></pre>`;
+};
 
 function wrap(node: RichTextNode, inner: string): string {
   switch (node.type) {
@@ -98,25 +121,12 @@ function wrap(node: RichTextNode, inner: string): string {
       return `<blockquote>${inner}</blockquote>`;
     case 'bulletList':
       return `<ul>${inner}</ul>`;
-
-    case 'orderedList': {
-      const start = Number(node.attrs?.start);
-      return Number.isInteger(start) && start > 1
-        ? `<ol start="${start}">${inner}</ol>`
-        : `<ol>${inner}</ol>`;
-    }
-
+    case 'orderedList':
+      return orderedList(node, inner);
     case 'listItem':
       return `<li>${inner}</li>`;
-
-    case 'codeBlock': {
-      const language =
-        typeof node.attrs?.language === 'string' &&
-        /^[\w+-]{1,32}$/.test(node.attrs.language)
-          ? ` class="language-${node.attrs.language}"`
-          : '';
-      return `<pre><code${language}>${inner}</code></pre>`;
-    }
+    case 'codeBlock':
+      return codeBlock(node, inner);
 
     // Unknown node types (e.g. from plugins) render their children only.
     default:

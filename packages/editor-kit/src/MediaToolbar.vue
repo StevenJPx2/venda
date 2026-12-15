@@ -49,7 +49,7 @@ function picked(event: Event) {
       :placeholder="t('kit.toolbar.search')"
       :aria-label="t('kit.toolbar.search-label')"
       class="min-w-56 flex-1"
-      @update:model-value="value => library.bySearch(String(value))"
+      @update:model-value="(value: string) => library.bySearch(String(value))"
     />
 
     <USelect

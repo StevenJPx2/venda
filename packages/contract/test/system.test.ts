@@ -37,10 +37,11 @@ describe('VendaApi', () => {
     })
   );
 
-  // Open to anyone: the health check, what a site reads, signing in, and
-  // accepting an invitation.
+  // Open to anyone: the health check, what a site reads (entries, their
+  // comments, redirects and previews), signing in, accepting an invitation,
+  // and putting a file through an upload link.
   const OPEN =
-    /^\/api\/(health|site|redirects|preview|media\/uploads|content\/|auth\/sign-in|join\/)/;
+    /^\/api\/(health|site|content\/|redirects|preview\/|media\/uploads\/|auth\/sign-in|join\/)/;
 
   it('serves every path under /api', () => {
     expect(operations.length).toBeGreaterThan(0);

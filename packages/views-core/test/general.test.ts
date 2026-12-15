@@ -1,7 +1,7 @@
 import type { AdminPage } from '@venda/admin';
 import { SiteSettings } from '@venda/contract';
 import { expect, it } from 'vitest';
-import { screenDrafts, screensFrom, siteRequest } from '../src/general';
+import { blankForm, screenDrafts, siteRequest } from '../src/general';
 
 const page = (id: string, description?: string): AdminPage => {
   const base: AdminPage = {
@@ -57,13 +57,16 @@ it('records own words and hidden screens, and leaves defaults and blank words ou
       : draft
   );
 
-  expect(screensFrom(drafts)).toEqual({
+  expect(
+    siteRequest('abc', { ...blankForm(), name: 'Hill Notes' }, drafts).payload
+      .screens
+  ).toEqual({
     people: 'Our writers.',
     tokens: '',
     peeple: 'Typo.'
   });
   expect(
-    siteRequest('abc', 'Hill Notes', '', '', drafts).payload
+    siteRequest('abc', { ...blankForm(), name: 'Hill Notes' }, drafts).payload
   ).toMatchObject({
     baseSha: 'abc',
     name: 'Hill Notes',

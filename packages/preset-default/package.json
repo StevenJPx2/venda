@@ -13,5 +13,12 @@
     "@venda/fields-core": "workspace:*",
     "@venda/pages-core": "workspace:*",
     "@venda/views-core": "workspace:*"
+  },
+  "scripts": {
+    "typecheck": "vue-tsc --noEmit"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3",
+    "vue-tsc": "3.3.12"
   }
 }

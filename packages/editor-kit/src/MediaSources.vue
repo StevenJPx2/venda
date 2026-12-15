@@ -51,7 +51,7 @@ function added() {
   <UModal
     :open="chosen !== undefined"
     :title="chosen ? labelOf(chosen) : ''"
-    @update:open="open => (open ? undefined : (chosen = undefined))"
+    @update:open="(open: boolean) => (open ? undefined : (chosen = undefined))"
   >
     <template #body>
       <component :is="component" :folder="folder" @added="added" />

@@ -35,7 +35,7 @@
       const writeFile = (name, text) =>
         call('PUT', `/files/journal/${name}`, { body: text });
 
-      // The problems the sync recorded, as the owner sees them in the admin.
+      // The problems recorded for a file, as the owner sees them in the admin.
       async function problems() {
         await call('POST', '/api/auth/sign-in', {
           as: 'owner',
@@ -145,7 +145,7 @@
         {
           title: 'Drafts and broken files stay private',
           description:
-            'The draft and the file missing its required title answer 404. The problems the sync recorded are listed with their file and reason, for administrators only.',
+            'The draft and the file missing its required title answer 404. The problems recorded for the broken file are listed with their file and reason, for administrators only.',
           async run({ log }) {
             const draft = await call('GET', '/api/content/journal/next-week');
             const broken = await call(

@@ -49,7 +49,7 @@ function choose(item: MediaItem) {
         :readonly="readonly"
         class="flex-1"
         @update:model-value="
-          value => emit('update:modelValue', textValue(String(value)))
+          (value: string) => emit('update:modelValue', textValue(String(value)))
         "
       />
 

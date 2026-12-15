@@ -17,10 +17,10 @@ const { packages } = JSON.parse(
 const inScope = path =>
   packages.some(dir => path === dir || path.startsWith(`${dir}/`));
 
-function analyse(command) {
+function analyse(command, extra = []) {
   try {
     return JSON.parse(
-      execFileSync('npx', ['fallow', command, '--format', 'json'], {
+      execFileSync('npx', ['fallow', command, '--format', 'json', ...extra], {
         encoding: 'utf8',
         maxBuffer: 64 * 1024 * 1024
       })
@@ -33,7 +33,8 @@ function analyse(command) {
   }
 }
 
-// Every finding object that names a path (`path` or `file`), wherever it sits in the report.
+// Every finding object that names a path (`path`, `file` or, for boundary
+// violations, `from_path`), wherever it sits in the report.
 function findings(node, section, out) {
   if (Array.isArray(node)) {
     for (const item of node) findings(item, section, out);
@@ -42,7 +43,7 @@ function findings(node, section, out) {
 
   if (node === null || typeof node !== 'object') return out;
 
-  const path = node.path ?? node.file;
+  const path = node.path ?? node.file ?? node.from_path;
 
   if (typeof path === 'string' && inScope(path))
     out.push({
@@ -50,6 +51,7 @@ function findings(node, section, out) {
       path,
       line: node.line,
       what:
+        node.to_path ??
         node.export_name ??
         node.package_name ??
         node.name ??
@@ -70,19 +72,31 @@ const {
   workspace_diagnostics: _diagnostics,
   next_steps: _nextSteps,
   ...deadCode
-} = analyse('dead-code');
+} = analyse('dead-code', ['--production']);
+// --production: exports used only by tests are not production findings, so
+// dead production exports cannot hide behind test imports. Test-only
+// boundary crossings (the DST harness driving the CLI) are likewise out.
 const reports = {
   dead_code: deadCode,
   health: analyse('health').findings,
   duplication: analyse('dupes').clone_groups
 };
 const problems = findings(reports, undefined, []);
+const seen = new Set();
+const uniqueProblems = problems.filter(problem => {
+  const key = `${problem.section}:${problem.path}:${problem.line ?? ''}:${problem.what}`;
 
-if (problems.length) {
-  for (const { section, path, line, what } of problems)
+  if (seen.has(key)) return false;
+
+  seen.add(key);
+  return true;
+});
+
+if (uniqueProblems.length) {
+  for (const { section, path, line, what } of uniqueProblems)
     console.error(`${section}: ${path}${line ? `:${line}` : ''} ${what}`);
   console.error(
-    `fallow: ${problems.length} finding(s) in ${packages.join(', ')}`
+    `fallow: ${uniqueProblems.length} finding(s) in ${packages.join(', ')}`
   );
   process.exit(1);
 }

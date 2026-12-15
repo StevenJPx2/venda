@@ -302,8 +302,8 @@ pnpm test
 pnpm build
 pnpm dst        # simulation: seeds 1-500 of many editors, scripts and isolates at once
 pnpm dst --seed 81234   # replay one seed and print every step
-pnpm mutate     # mutation tests: each package's unit tests must catch small code changes
-pnpm mutate core --force  # one package, every change again
+pnpm mutate:paused  # mutation tests (paused): each package's unit tests must catch small code changes
+pnpm mutate:paused core --force  # one package, every change again
 pnpm fallow     # dead code, complexity and duplication in the gated packages
 pnpm check      # lint + fallow + typecheck + dst in one go
 pnpm try        # start it and open http://localhost:8794 to try each slice by hand (--fresh: wipe its data)
@@ -311,13 +311,13 @@ pnpm try        # start it and open http://localhost:8794 to try each slice by h
 
 - `pnpm lint:fix` formats and fixes what it can in one pass.
 - The simulation (`packages/server/test/dst/`) runs the real app on two instances sharing one database, with editor tabs, scripts, the real `venda` CLI, an administrator and a reader working at once. A seeded scheduler interleaves every query, and the shared state is checked after every step: no lost or missing writes, the index is a fresh reading of the files, readers see only what was published. A failing seed replays exactly; add it to `seeds.ts`.
-- Unit tests and mutation tests are paused: `pnpm check` and CI skip them, and they will be cleaned up later. `pnpm test` and `pnpm mutate` still run by hand.
+- Unit tests and mutation tests are paused: `pnpm check` and CI skip them, and they will be cleaned up later. `pnpm test` and `pnpm mutate:paused` still run by hand.
 - Unit tests check behavior, not wording.
   - Rules are checked against generated inputs (`packages/testing`). Runs use seed 1. `VENDA_SEED=<n>` tries others.
   - Printers are checked by round trip, errors by their tag.
 - Mutation tests (Stryker) change the code a little at a time. Each package's score must stay at or above its floor in `mutation.json`.
-  - Only changed code runs again. `pnpm mutate --raise` lifts the floors.
-  - `pnpm mutate --force` runs everything and records each package's seconds in `mutation.json`.
+  - Only changed code runs again. `pnpm mutate:paused --raise` lifts the floors.
+  - `pnpm mutate:paused --force` runs everything and records each package's seconds in `mutation.json`.
   - Shards: `--shard 2/4 --counts out.json`, sized by those seconds, then added up with `--merge`.
 - Prettier formats everything (`.prettierrc.json`, 80 columns). Markdown, content fixtures and generated files keep their own formatting (`.prettierignore`).
 - ESLint (flat config) handles code rules and blank lines. `eslint-config-prettier` stops it from disagreeing with Prettier.

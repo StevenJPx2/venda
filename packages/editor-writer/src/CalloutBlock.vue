@@ -37,7 +37,7 @@ function choose(value: string) {
       size="xs"
       :disabled="readonly"
       :aria-label="t('writer.callout.tone')"
-      @update:model-value="value => choose(String(value))"
+      @update:model-value="(value: string) => choose(String(value))"
     />
   </div>
 </template>

@@ -124,7 +124,9 @@ const write = () =>
           :items="STATUS_ITEMS"
           :aria-label="t('settings.redirects.status')"
           class="w-56 shrink-0"
-          @update:model-value="value => (row.status = statusOf(value))"
+          @update:model-value="
+            (value: string | number) => (row.status = statusOf(value))
+          "
         />
 
         <UButton

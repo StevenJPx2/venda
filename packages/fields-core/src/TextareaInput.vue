@@ -15,7 +15,7 @@ const emit = defineEmits<{ 'update:modelValue': [value: string | null] }>();
     autoresize
     class="w-full"
     @update:model-value="
-      value => emit('update:modelValue', textValue(String(value)))
+      (value: string) => emit('update:modelValue', textValue(String(value)))
     "
   />
 </template>

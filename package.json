@@ -6,7 +6,7 @@
   "scripts": {
     "build": "pnpm --filter @venda/nuxt build && pnpm --filter @venda/landing build && pnpm --filter @venda/server build",
     "test": "node --test scripts/*.test.mjs && pnpm -r --filter @venda/richtext --filter @venda/content --filter @venda/contract --filter @venda/core --filter @venda/server --filter @venda/cli --filter @venda/admin --filter @venda/views-core --filter @venda/fields-core --filter @venda/editor-writer --filter @venda/admin-app --filter @venda/nuxt run test",
-    "typecheck": "pnpm -r --filter @venda/richtext --filter @venda/content --filter @venda/contract --filter @venda/core --filter @venda/server --filter @venda/cli --filter @venda/nuxt --filter @venda/admin --filter @venda/admin-app --filter @venda/landing run typecheck",
+    "typecheck": "pnpm -r --filter @venda/richtext --filter @venda/content --filter @venda/contract --filter @venda/core --filter @venda/server --filter @venda/cli --filter @venda/nuxt --filter @venda/admin --filter @venda/views-core --filter @venda/pages-core --filter @venda/fields-core --filter @venda/editor-kit --filter @venda/editor-form --filter @venda/editor-writer --filter @venda/preset-default --filter @venda/testing --filter @venda/admin-app --filter @venda/landing run typecheck",
     "format": "prettier --write .",
     "lint": "prettier --check . && pnpm --filter \"./apps/*\" --filter \"./packages/*\" run lint && eslint . && oxlint --deny-warnings",
     "lint:fix": "prettier --write . && pnpm --filter \"./apps/*\" --filter \"./packages/*\" run lint:fix && eslint . --fix && oxlint --fix && prettier --write .",
@@ -16,7 +16,7 @@
     "venda": "pnpm --filter @venda/cli build > /dev/null && node packages/cli/dist/venda.mjs",
     "dst": "node scripts/dst.mjs",
     "deploy:site": "node scripts/deploy.mjs",
-    "mutate": "node scripts/mutate.mjs"
+    "mutate:paused": "node scripts/mutate.mjs"
   },
   "devDependencies": {
     "@effect/language-service": "0.87.3",
@@ -25,13 +25,13 @@
     "@stryker-mutator/core": "10.1.1",
     "@stryker-mutator/vitest-runner": "10.1.1",
     "@stylistic/eslint-plugin": "5.10.0",
-    "eslint": "^10.11.0",
+    "eslint": "10.11.0",
     "eslint-config-prettier": "10.1.8",
     "fallow": "3.31.0",
-    "globals": "^17.12.0",
+    "globals": "17.12.0",
     "oxlint": "1.86.0",
     "prettier": "3.9.9",
     "typescript": "5.9.3",
-    "typescript-eslint": "^8.70.1"
+    "typescript-eslint": "8.70.1"
   }
 }

@@ -13,7 +13,8 @@ const emit = defineEmits<{ 'update:modelValue': [value: string[] | null] }>();
     :disabled="readonly"
     class="w-full"
     @update:model-value="
-      tags => emit('update:modelValue', tags.length ? tags.map(String) : null)
+      (tags: string[]) =>
+        emit('update:modelValue', tags.length ? tags.map(String) : null)
     "
   />
 </template>

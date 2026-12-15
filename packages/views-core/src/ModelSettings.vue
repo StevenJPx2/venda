@@ -66,7 +66,7 @@ function chooseKind(value: string) {
     <UInput
       :model-value="draft.name"
       class="w-full"
-      @update:model-value="value => set({ name: String(value) })"
+      @update:model-value="(value: string) => set({ name: String(value) })"
     />
   </UFormField>
 
@@ -79,7 +79,9 @@ function chooseKind(value: string) {
       maxlength="300"
       autoresize
       class="w-full"
-      @update:model-value="value => set({ description: String(value) })"
+      @update:model-value="
+        (value: string) => set({ description: String(value) })
+      "
     />
   </UFormField>
 
@@ -91,7 +93,7 @@ function chooseKind(value: string) {
       :model-value="draft.path"
       placeholder="/journal/:slug"
       class="w-full font-mono"
-      @update:model-value="value => set({ path: String(value) })"
+      @update:model-value="(value: string) => set({ path: String(value) })"
     />
   </UFormField>
 
@@ -108,7 +110,9 @@ function chooseKind(value: string) {
       :model-value="draft.previewUrl"
       type="url"
       class="w-full"
-      @update:model-value="value => set({ previewUrl: String(value) })"
+      @update:model-value="
+        (value: string) => set({ previewUrl: String(value) })
+      "
     />
   </UFormField>
 
@@ -116,7 +120,7 @@ function chooseKind(value: string) {
     :model-value="draft.comments"
     :label="t('settings.collection.comments')"
     :description="t('settings.collection.comments-help')"
-    @update:model-value="value => set({ comments: value === true })"
+    @update:model-value="(value: boolean) => set({ comments: value === true })"
   />
 
   <div class="grid gap-4 sm:grid-cols-2">
@@ -125,7 +129,7 @@ function chooseKind(value: string) {
         :model-value="draft.kind"
         :items="kinds"
         class="w-full"
-        @update:model-value="value => chooseKind(String(value))"
+        @update:model-value="(value: string) => chooseKind(String(value))"
       />
     </UFormField>
 
@@ -135,7 +139,7 @@ function chooseKind(value: string) {
         :items="titles"
         class="w-full"
         @update:model-value="
-          value => set({ titleField: chosen(titles, String(value)) })
+          (value: string) => set({ titleField: chosen(titles, String(value)) })
         "
       />
     </UFormField>
@@ -149,7 +153,7 @@ function chooseKind(value: string) {
         :items="views"
         class="w-full"
         @update:model-value="
-          value => set({ view: chosen(views, String(value)) })
+          (value: string) => set({ view: chosen(views, String(value)) })
         "
       />
     </UFormField>
@@ -163,7 +167,7 @@ function chooseKind(value: string) {
         :items="editors"
         class="w-full"
         @update:model-value="
-          value => set({ editor: chosen(editors, String(value)) })
+          (value: string) => set({ editor: chosen(editors, String(value)) })
         "
       />
     </UFormField>

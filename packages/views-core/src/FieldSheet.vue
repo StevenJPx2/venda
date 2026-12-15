@@ -108,7 +108,7 @@ function keepSub() {
       <UInput
         :model-value="field.key"
         class="w-full font-mono"
-        @update:model-value="value => set({ key: String(value) })"
+        @update:model-value="(value: string) => set({ key: String(value) })"
       />
     </UFormField>
 
@@ -117,7 +117,7 @@ function keepSub() {
         :model-value="field.type"
         :items="typeItems"
         class="w-full"
-        @update:model-value="value => chooseType(String(value))"
+        @update:model-value="(value: string) => chooseType(String(value))"
       />
     </UFormField>
 
@@ -130,7 +130,7 @@ function keepSub() {
         :model-value="field.of"
         :items="itemItems"
         class="w-full"
-        @update:model-value="value => chooseItem(String(value))"
+        @update:model-value="(value: string) => chooseItem(String(value))"
       />
     </UFormField>
 
@@ -141,7 +141,7 @@ function keepSub() {
       <UInput
         :model-value="field.label"
         class="w-full"
-        @update:model-value="value => set({ label: String(value) })"
+        @update:model-value="(value: string) => set({ label: String(value) })"
       />
     </UFormField>
 
@@ -152,14 +152,16 @@ function keepSub() {
       <UInput
         :model-value="field.help"
         class="w-full"
-        @update:model-value="value => set({ help: String(value) })"
+        @update:model-value="(value: string) => set({ help: String(value) })"
       />
     </UFormField>
 
     <USwitch
       :model-value="field.required"
       :label="t('settings.field.required')"
-      @update:model-value="value => set({ required: value === true })"
+      @update:model-value="
+        (value: boolean) => set({ required: value === true })
+      "
     />
 
     <UFormField v-if="shown === 'number'" :label="t('settings.field.min')">
@@ -167,7 +169,7 @@ function keepSub() {
         :model-value="field.min"
         inputmode="decimal"
         class="w-full"
-        @update:model-value="value => set({ min: String(value) })"
+        @update:model-value="(value: string) => set({ min: String(value) })"
       />
     </UFormField>
 
@@ -183,7 +185,7 @@ function keepSub() {
         :model-value="field.max"
         inputmode="decimal"
         class="w-full"
-        @update:model-value="value => set({ max: String(value) })"
+        @update:model-value="(value: string) => set({ max: String(value) })"
       />
     </UFormField>
 
@@ -196,7 +198,7 @@ function keepSub() {
         :model-value="field.options"
         autoresize
         class="w-full"
-        @update:model-value="value => set({ options: String(value) })"
+        @update:model-value="(value: string) => set({ options: String(value) })"
       />
     </UFormField>
 
@@ -208,7 +210,7 @@ function keepSub() {
       <UInput
         :model-value="field.to"
         class="w-full"
-        @update:model-value="value => set({ to: String(value) })"
+        @update:model-value="(value: string) => set({ to: String(value) })"
       />
     </UFormField>
 
@@ -217,7 +219,7 @@ function keepSub() {
       :model-value="field.many"
       :label="t('settings.field.many')"
       :description="t('settings.field.many-help')"
-      @update:model-value="value => set({ many: value === true })"
+      @update:model-value="(value: boolean) => set({ many: value === true })"
     />
 
     <BlockTypes

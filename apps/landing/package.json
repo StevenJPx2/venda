@@ -15,17 +15,17 @@
   "dependencies": {
     "@nuxt/ui": "4.11.2",
     "@venda/nuxt": "workspace:*",
-    "@vue/shared": "3.5.43",
     "nuxt": "4.6.0",
     "tailwindcss": "4.3.3",
     "vue": "3.5.43",
     "@venda/richtext": "workspace:*"
   },
   "devDependencies": {
-    "@nuxt/eslint": "^1.17.0",
-    "@types/node": "latest",
+    "@nuxt/eslint": "1.17.0",
+    "@types/node": "26.6.3",
     "typescript": "5.9.3",
-    "vue-tsc": "latest",
-    "wrangler": "latest"
+    "vue-tsc": "3.3.12",
+    "wrangler": "4.136.3",
+    "@vue/compiler-sfc": "3.5.43"
   }
 }

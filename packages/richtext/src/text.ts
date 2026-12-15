@@ -12,7 +12,7 @@ const BLOCK_SEPARATED = new Set([
 export function toPlainText(doc: RichTextDoc): string {
   const parts: string[] = [];
 
-  const walk = (nodes: RichTextNode[]) => {
+  const walk = (nodes: ReadonlyArray<RichTextNode>) => {
     for (const node of nodes) {
       if (node.type === 'text') parts.push(node.text ?? '');
       else if (node.type === 'hardBreak') parts.push('\n');
@@ -25,6 +25,7 @@ export function toPlainText(doc: RichTextDoc): string {
   };
 
   walk(doc.content);
+
   return parts
     .join('')
     .replace(/\n{2,}/g, '\n')
@@ -33,10 +34,11 @@ export function toPlainText(doc: RichTextDoc): string {
 
 export function wordCount(doc: RichTextDoc): number {
   const text = toPlainText(doc).trim();
+
   return text ? text.split(/\s+/).length : 0;
 }
 
-function hasMedia(nodes: RichTextNode[]): boolean {
+function hasMedia(nodes: ReadonlyArray<RichTextNode>): boolean {
   return nodes.some(
     node =>
       node.type === 'image' ||
@@ -68,7 +70,9 @@ function isEmptyParagraph(node: RichTextNode): boolean {
 /** Drops the empty trailing paragraphs editors keep for the cursor. */
 export function trimTrailingEmpty(doc: RichTextDoc): RichTextDoc {
   const content = [...doc.content];
+
   while (content.length && isEmptyParagraph(content[content.length - 1]!))
     content.pop();
+
   return { type: 'doc', content };
 }

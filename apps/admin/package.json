@@ -16,22 +16,21 @@
     "@nuxt/ui": "4.11.2",
     "@nuxtjs/i18n": "10.8.0",
     "@venda/admin": "workspace:*",
-    "@venda/contract": "workspace:*",
     "@venda/preset-default": "workspace:*",
-    "@venda/richtext": "workspace:*",
-    "@vue/shared": "3.5.43",
     "nuxt": "4.6.0",
     "tailwindcss": "4.3.3",
     "venda-plugin-example": "github:StevenJPx2/venda-plugin-example#7043ef9b149c8930da4ba45849641f1e09043ead",
-    "vue": "latest"
+    "vue": "3.5.43"
   },
   "devDependencies": {
     "@iconify-json/lucide": "1.2.140",
-    "@nuxt/eslint": "^1.17.0",
+    "@nuxt/eslint": "1.17.0",
     "@tiptap/vue-3": "3.31.3",
-    "@types/node": "latest",
+    "@types/node": "26.6.3",
     "typescript": "5.9.3",
-    "vitest": "latest",
-    "vue-tsc": "latest"
+    "vitest": "5.0.2",
+    "vue-tsc": "3.3.12",
+    "@venda/contract": "workspace:*",
+    "@vue/compiler-sfc": "3.5.43"
   }
 }

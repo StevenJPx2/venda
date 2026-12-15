@@ -43,7 +43,7 @@ function split(pair: string) {
 }
 
 /** The fields to set: `markdown` maps each field to its file's Markdown, already read. */
-export function fieldValues(
+function fieldValues(
   assignments: Assignments,
   markdown: ReadonlyMap<string, string>
 ) {

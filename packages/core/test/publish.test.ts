@@ -1,4 +1,4 @@
-import { Effect, Result } from 'effect';
+import { Effect, Predicate, Result } from 'effect';
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import { AtomicWrites, AtomicWriteError } from '../src/database';
 import { getPublished } from '../src/content';
@@ -25,6 +25,18 @@ afterEach(() => h.close());
 
 const failed = async <A, E>(work: Promise<Result.Result<A, E>>) =>
   Result.isFailure(await work);
+
+/** The tag a rejected promise failed with, or '' when it resolved. */
+const refusalTag = async (work: Promise<unknown>): Promise<string> => {
+  try {
+    await work;
+  } catch (error) {
+    if (Predicate.isObject(error) && Predicate.isString(error._tag))
+      return error._tag;
+  }
+
+  return '';
+};
 
 it('publishes canonical bytes, keeps unknown frontmatter, indexes them and records a revision', async () => {
   const copy = await h.run(readCopy());
@@ -136,17 +148,18 @@ it('one copy published twice at once makes one revision; the other is told it wa
   expect((await h.entry('blog/hello.md')).data.title).toBe('Pressed twice');
 });
 
-it('publishes against the model as it is now: a stricter model refuses it', async () => {
+it('a stricter model that saved work no longer fits refuses the change', async () => {
   const copy = await h.run(readCopy());
-  const saved = await h.run(
-    saveCopy(copy.revision, { ...copy.data, title: 'Long title' })
-  );
 
-  await h.outside('blog/config.ts', BLOG.replace('max: 40', 'max: 3'));
+  await h.run(saveCopy(copy.revision, { ...copy.data, title: 'Long title' }));
 
-  expect(await failed(h.run(Effect.result(publishCopy(saved.revision))))).toBe(
-    true
-  );
+  // The model change itself is refused, and neither file is touched.
+  expect(
+    await refusalTag(
+      h.outside('blog/config.ts', BLOG.replace('max: 40', 'max: 3'))
+    )
+  ).toBe('EntriesDoNotFit');
+  expect(await h.file('blog/config.ts')).toBe(BLOG);
   expect(await h.file('blog/hello.md')).toBe(post('Hello'));
 });
 

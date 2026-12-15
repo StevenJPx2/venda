@@ -88,7 +88,7 @@ const create = () =>
             :model-value="kind"
             :items="kinds"
             class="w-full"
-            @update:model-value="value => chooseKind(String(value))"
+            @update:model-value="(value: string) => chooseKind(String(value))"
           />
         </UFormField>
 

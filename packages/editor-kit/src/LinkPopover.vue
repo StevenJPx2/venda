@@ -1,4 +1,7 @@
 <script setup lang="ts">
+// The link mark's commands (setLink/unsetLink) come from its extension's
+// types; Nuxt UI's editor registers the extension itself.
+import type {} from '@tiptap/extension-link';
 import type { Editor } from '@tiptap/vue-3';
 import { useText } from '@venda/admin';
 import { computed, shallowRef, watch } from 'vue';

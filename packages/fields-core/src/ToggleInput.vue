@@ -11,6 +11,8 @@ const emit = defineEmits<{ 'update:modelValue': [value: boolean] }>();
   <USwitch
     :model-value="modelValue === true"
     :disabled="readonly"
-    @update:model-value="value => emit('update:modelValue', value === true)"
+    @update:model-value="
+      (value: boolean) => emit('update:modelValue', value === true)
+    "
   />
 </template>

@@ -6,7 +6,7 @@ import type { WorkingCopy } from '@venda/contract';
 import { ref, shallowRef } from 'vue';
 
 // Long enough to skip a request per keystroke, short enough that little is at stake.
-export const SAVE_PAUSE_MS = 800;
+const SAVE_PAUSE_MS = 800;
 
 // Navigation and publication wait for a settled save, never forever.
 const FLUSH_WAIT_MS = 10_000;
