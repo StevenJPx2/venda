@@ -55,7 +55,7 @@ function rejected(source: string, path?: string) {
 }
 
 const DATETIME =
-  /^20[0-9]{2}-(?:0[1-9]|1[0-2])-[0-2][1-9]T[01][0-9]:[0-5][0-9](?::[0-5][0-9])?(?:Z|[+-]0[0-9]:00)$/;
+  /^20[0-9]{2}-(?:0[1-9]|1[0-2])-(?:0[1-9]|1[0-9]|2[0-8])T[01][0-9]:[0-5][0-9](?::[0-5][0-9])?(?:Z|[+-]0[0-9]:00)$/;
 
 const json: Arbitrary.Arbitrary<Schema.Json> = Arbitrary.schema(Schema.Json);
 
@@ -74,7 +74,9 @@ const fields = Arbitrary.all({
     )
   ),
   tone: maybe(oneOf(['calm', 'loud'])),
-  day: maybe(matching(/^20[0-9]{2}-(?:0[1-9]|1[0-2])-[0-2][1-9]$/)),
+  day: maybe(
+    matching(/^20[0-9]{2}-(?:0[1-9]|1[0-2])-(?:0[1-9]|1[0-9]|2[0-8])$/)
+  ),
   at: maybe(matching(DATETIME)),
   pinned: maybe(Arbitrary.schema(Schema.Boolean)),
   meta: maybe(json),
@@ -283,4 +285,36 @@ it('takes null for any field: a cleared value', () => {
       ).toBe(true);
     }
   );
+});
+
+it('refuses dates that do not exist, in publishedAt, unpublishAt and datetime fields', () => {
+  const impossible = [
+    '2027-13-01T09:00:00Z',
+    '2027-01-01T25:00:00Z',
+    '2027-01-01T09:00:00+99:00',
+    '2027-02-30T09:00:00Z',
+    '2027-02-29T09:00:00Z'
+  ];
+
+  for (const when of impossible) {
+    expect(
+      Result.isFailure(
+        read('---\ntitle: Hi\npublishedAt: "' + when + '"\n---\n\nBody.\n')
+      )
+    ).toBe(true);
+    expect(
+      Result.isFailure(
+        read('---\ntitle: Hi\nunpublishAt: "' + when + '"\n---\n\nBody.\n')
+      )
+    ).toBe(true);
+    expect(Result.isFailure(checkEntryData(model, {}, when))).toBe(true);
+  }
+
+  expect(
+    Result.isSuccess(
+      read(
+        '---\ntitle: Hi\npublishedAt: "2028-02-29T09:00:00Z"\n---\n\nBody.\n'
+      )
+    )
+  ).toBe(true);
 });
