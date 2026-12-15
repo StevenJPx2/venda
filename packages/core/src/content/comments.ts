@@ -11,7 +11,8 @@ import {
   type NewComment
 } from '@venda/contract';
 import { and, asc, desc, eq, lt } from 'drizzle-orm';
-import { DateTime, Effect, Option, Schema } from 'effect';
+import { DateTime, Effect, Option } from 'effect';
+import { addressBucket } from '../address';
 import type { CanModerateComments } from '../auth/proofs/can-moderate-comments';
 import { KeyValue } from '../auth/services';
 import { Database } from '../database';
@@ -22,6 +23,10 @@ import { modelOf } from './tables';
 // A reader's address may post this many comments in the window.
 const POSTS_PER_WINDOW = 5;
 const WINDOW_SECONDS = 10 * 60;
+// Pending comments one entry may wait with; past this, posting is refused
+// until a moderator clears the queue. This is the hard cap behind the
+// best-effort KV counter above.
+const PENDING_PER_ENTRY = 500;
 // Comments an entry shows at most, oldest first; a moderator page's size.
 const SHOWN = 500;
 const PAGE = 100;
@@ -30,8 +35,6 @@ interface EntryAt {
   readonly collection: string;
   readonly slug: string;
 }
-
-const decodeCount = Schema.decodeUnknownOption(Schema.NumberFromString);
 
 /** Fails unless the entry is published and its collection takes comments. */
 const requireOpen = (entry: EntryAt) =>
@@ -84,19 +87,41 @@ export const listPublicComments = (entry: EntryAt) =>
     );
   });
 
-/** Counts a post from `address`; fails past the window's limit. */
+/**
+ * Counts a post from `address`'s bucket; fails past the window's limit.
+ * The KV increment is one read and one write in this isolate, but KV has
+ * no atomic counter and reads may be cached across locations, so a racing
+ * burst can still overshoot a little. The per-entry pending cap below is
+ * the durable backstop.
+ */
 const countPost = (address: string) =>
   Effect.gen(function* () {
     const kv = yield* KeyValue;
-    const key = `comment-posts:${address}`;
-    const posts = Option.getOrElse(
-      Option.flatMap(yield* kv.get(key), decodeCount),
-      () => 0
+    const posts = yield* kv.increment(
+      `comment-posts:${addressBucket(address)}`,
+      WINDOW_SECONDS
     );
 
-    if (posts >= POSTS_PER_WINDOW) return yield* new TooManyComments();
+    if (posts > POSTS_PER_WINDOW) return yield* new TooManyComments();
+  });
 
-    yield* kv.set(key, String(posts + 1), WINDOW_SECONDS);
+/** Fails when the entry already waits with the most pending comments. */
+const requireRoom = (entry: EntryAt) =>
+  Effect.gen(function* () {
+    const db = yield* Database;
+    const waiting = yield* db
+      .select({ id: contentComments.id })
+      .from(contentComments)
+      .where(
+        and(
+          eq(contentComments.collection, entry.collection),
+          eq(contentComments.slug, entry.slug),
+          eq(contentComments.status, 'pending')
+        )
+      )
+      .limit(PENDING_PER_ENTRY + 1);
+
+    if (waiting.length > PENDING_PER_ENTRY) return yield* new TooManyComments();
   });
 
 /** Takes a reader's comment, pending; one a bot filled the hidden field of is dropped. */
@@ -110,6 +135,8 @@ export const postComment = (
     yield* countPost(address);
 
     if (input.website) return { status: 'pending' as const };
+
+    yield* requireRoom(entry);
 
     const db = yield* Database;
 

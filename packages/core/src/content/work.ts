@@ -16,7 +16,7 @@ import type { CanEditEntry } from '../auth/proofs/can-edit-entry';
 import type { CanAssignOwner } from '../auth/proofs/can-assign-owner';
 import { Database } from '../database';
 import { users } from '../auth/schema';
-import { contentWork } from './schema';
+import { contentPreviews, contentWork } from './schema';
 import { indexedModel, sameModel } from './tables';
 import {
   currentSha,
@@ -270,6 +270,17 @@ export const assignEntryOwner = <U, E>(
       .returning();
 
     if (!saved) return yield* failedUpdate(entry.value);
+
+    // Preview links were made for the previous owner; a new owner starts fresh.
+    if (row.ownerId !== ownerId)
+      yield* db
+        .delete(contentPreviews)
+        .where(
+          and(
+            eq(contentPreviews.collection, entry.value.collection),
+            eq(contentPreviews.slug, entry.value.slug)
+          )
+        );
 
     const publish = yield* Effect.result(canPublishEntry(user, entry));
 

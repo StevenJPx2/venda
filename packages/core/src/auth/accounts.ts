@@ -17,7 +17,7 @@ import {
   UserNotFound
 } from '@venda/contract';
 import { and, asc, eq, gt, isNull, ne, or, sql } from 'drizzle-orm';
-import { DateTime, Duration, Effect } from 'effect';
+import { DateTime, Duration, Effect, Option } from 'effect';
 import { Database } from '../database';
 import { digest, hashPassword, randomSecret } from './crypto';
 import type { InvitationIsOpen } from './proofs/invitation-is-open';
@@ -31,8 +31,9 @@ import {
   toToken,
   toUser
 } from './rows';
+import { KeyValue } from './services';
 import { apiTokens, invitations, users } from './schema';
-import { startSession } from './sessions';
+import { startSession, tokenExpiryKey } from './sessions';
 
 const INVITATION_LIFETIME = Duration.days(7);
 
@@ -280,23 +281,49 @@ export const changePassword = <U>(
 export const listTokens = <U>(user: Named<U, UserId>) =>
   Effect.gen(function* () {
     const db = yield* Database;
-
-    return (yield* db
+    const kv = yield* KeyValue;
+    const rows = yield* db
       .select()
       .from(apiTokens)
       .where(eq(apiTokens.userId, user.value))
-      .orderBy(asc(apiTokens.createdAt))).map(toToken);
+      .orderBy(asc(apiTokens.createdAt));
+
+    return yield* Effect.forEach(rows, row =>
+      Effect.map(kv.get(tokenExpiryKey(row.id)), expiry =>
+        toToken(
+          row,
+          Option.getOrElse(expiry, () => null)
+        )
+      )
+    );
   });
 
-/** Creates an API token acting as this person; the secret is returned once and stored only as its hash. */
+/**
+ * Creates an API token acting as this person; the secret is returned once
+ * and stored only as its hash. A token acts with its owner's full rights
+ * (there are no scopes), so `expiresInDays` is worth setting. The expiry
+ * date is kept in the key-value store under the token's id, alongside the
+ * sessions; a token with none there does not expire.
+ */
 export const createToken = <U>(
   user: Named<U, UserId>,
   name: string,
-  _inPerson: SignedInInPerson<U>
+  _inPerson: SignedInInPerson<U>,
+  expiresInDays?: number
 ) =>
   Effect.gen(function* () {
     const db = yield* Database;
     const secret = yield* randomSecret;
+    const at = yield* now;
+    const expiresAt =
+      expiresInDays === undefined
+        ? null
+        : DateTime.formatIso(
+            DateTime.addDuration(
+              yield* DateTime.now,
+              Duration.days(expiresInDays)
+            )
+          );
     const [row] = yield* db
       .insert(apiTokens)
       .values({
@@ -304,21 +331,33 @@ export const createToken = <U>(
         userId: user.value,
         name: name.trim(),
         secretHash: yield* digest(secret),
-        createdAt: yield* now,
+        createdAt: at,
         lastUsedAt: null
       })
       .returning();
+    const created = yield* Effect.orDie(Effect.fromNullishOr(row));
 
-    return new CreatedToken({
-      token: toToken(yield* Effect.orDie(Effect.fromNullishOr(row))),
-      secret
-    });
+    if (expiresAt !== null && expiresInDays !== undefined)
+      yield* Effect.flatMap(KeyValue, kv =>
+        kv.set(
+          tokenExpiryKey(created.id),
+          expiresAt,
+          expiresInDays * 24 * 60 * 60
+        )
+      );
+
+    return new CreatedToken({ token: toToken(created, expiresAt), secret });
   });
 
 export const revokeToken = <U, K>(
   token: Named<K, TokenId>,
   _owns: OwnsToken<U, K>
 ) =>
-  Effect.flatMap(Database, db =>
-    Effect.asVoid(db.delete(apiTokens).where(eq(apiTokens.id, token.value)))
-  );
+  Effect.gen(function* () {
+    const db = yield* Database;
+
+    yield* db.delete(apiTokens).where(eq(apiTokens.id, token.value));
+    yield* Effect.flatMap(KeyValue, kv =>
+      kv.remove(tokenExpiryKey(token.value))
+    );
+  });

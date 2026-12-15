@@ -35,12 +35,16 @@ export const toInvitation = (row: typeof invitations.$inferSelect) =>
     expiresAt: row.expiresAt
   });
 
-export const toToken = (row: typeof apiTokens.$inferSelect) =>
+export const toToken = (
+  row: typeof apiTokens.$inferSelect,
+  expiresAt: string | null
+) =>
   new ApiToken({
     id: asTokenId(row.id),
     name: row.name,
     createdAt: row.createdAt,
-    lastUsedAt: row.lastUsedAt
+    lastUsedAt: row.lastUsedAt,
+    expiresAt
   });
 
 /** Emails compare case-insensitively and without surrounding spaces. */

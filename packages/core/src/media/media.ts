@@ -15,6 +15,7 @@ import {
 import { and, desc, eq, like, lt, or, sql } from 'drizzle-orm';
 import { DateTime, Effect, Option } from 'effect';
 import { randomSecret } from '../auth/crypto';
+import type { CanBrowseContent } from '../auth/proofs/can-browse-content';
 import type { CanEditFiles } from '../auth/proofs/can-edit-files';
 import { Database } from '../database';
 import { folderOf } from './folder';
@@ -168,7 +169,11 @@ export interface MediaQuery {
   readonly kind?: MediaKind | undefined;
 }
 
-export const listMedia = (query: MediaQuery, origin: string) =>
+export const listMedia = <A>(
+  query: MediaQuery,
+  origin: string,
+  _proof: CanBrowseContent<A>
+) =>
   Effect.gen(function* () {
     const db = yield* Database;
     const search = query.q?.trim().toLowerCase();

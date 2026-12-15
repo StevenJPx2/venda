@@ -143,6 +143,7 @@ Signed in, with the session cookie or `Authorization: Bearer <API token>`:
 - `GET /api/tokens`, `POST /api/tokens` (`{ name }`) and `DELETE /api/tokens/:id`: your own tokens.
   - The secret is shown once, when the token is made.
   - Making a token needs a signed-in session, not a token.
+  - A token may carry `expiresInDays` (1 to 365); without it, it does not expire. A token acts with its owner's full rights, so set one.
 - `GET /api/admin/collections`, `GET /api/admin/collections/:collection/entries` (paged; `?q=` searches) and `GET /api/admin/collections/:collection/entries/:slug`: what the admin shows.
   - Administrators and editors also see drafts and future-dated entries.
   - Authors and contributors see published entries only.
@@ -173,6 +174,7 @@ Collections' models, for administrators:
 Media, kept in R2:
 
 - `POST /api/admin/media?name=&type=` with the file as the body: anyone signed in. Images, PDFs, audio and video, up to 25 MB (`InvalidMedia`). Answers the file with its `url`.
+- `POST /api/admin/media/import` (`{ url, folder? }`): fetches a file into the library, as an upload would. Administrators and editors only, since the server fetches the address. Only public http(s) addresses are fetched; private, loopback and link-local ones are refused (`InvalidMedia`), including after a redirect.
 - `GET /api/admin/media?q=&cursor=`: files, newest first, 60 a page, searched by name.
 - `PATCH /api/admin/media/:id` (`{ alt }`) and `DELETE /api/admin/media/:id`: administrators and editors.
   - Deleting a file leaves entries that use its address as they are.

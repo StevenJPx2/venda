@@ -94,7 +94,9 @@ export class ApiToken extends Schema.Class<ApiToken>('venda/contract/ApiToken')(
     id: TokenId,
     name: Schema.String,
     createdAt: Schema.String,
-    lastUsedAt: Schema.NullOr(Schema.String)
+    lastUsedAt: Schema.NullOr(Schema.String),
+    // When the token stops working; absent or null for one that does not expire.
+    expiresAt: Schema.optional(Schema.NullOr(Schema.String))
   }
 ) {}
 
@@ -208,7 +210,7 @@ export class AuthApi extends HttpApiGroup.make('auth')
     HttpApiEndpoint.post('signIn', '/auth/sign-in', {
       payload: Credentials,
       success: User,
-      error: [InvalidCredentials, TooManyAttempts]
+      error: [InvalidCredentials, TooManyAttempts, Forbidden]
     })
   )
   .add(
@@ -289,7 +291,11 @@ export class TokensApi extends HttpApiGroup.make('tokens')
   .add(
     HttpApiEndpoint.post('create', '/tokens', {
       payload: Schema.Struct({
-        name: DisplayName.pipe(Schema.check(Schema.isMinLength(1)))
+        name: DisplayName.pipe(Schema.check(Schema.isMinLength(1))),
+        // How long the token lives, in days (1 to 365); without it, it does not expire.
+        expiresInDays: Schema.optional(
+          Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 365 }))
+        )
       }),
       success: CreatedToken
     })

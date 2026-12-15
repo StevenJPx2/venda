@@ -4,6 +4,7 @@
 import { MediaFolder, type MediaFocus } from '@venda/contract';
 import { asc, eq, inArray, sql } from 'drizzle-orm';
 import { Effect } from 'effect';
+import type { CanBrowseContent } from '../auth/proofs/can-browse-content';
 import type { CanEditFiles } from '../auth/proofs/can-edit-files';
 import { Database } from '../database';
 import { folderOf } from './folder';
@@ -110,13 +111,16 @@ export const bulkMedia = <A>(
   });
 
 /** Every folder that holds files, with how many are directly in it. */
-export const listFolders = Effect.gen(function* () {
-  const rows = yield* (yield* Database)
-    .select({ name: media.folder, count: sql<number>`count(*)` })
-    .from(media)
-    .where(sql`${media.folder} <> ''`)
-    .groupBy(media.folder)
-    .orderBy(asc(media.folder));
+export const listFolders = <A>(_proof: CanBrowseContent<A>) =>
+  Effect.gen(function* () {
+    const rows = yield* (yield* Database)
+      .select({ name: media.folder, count: sql<number>`count(*)` })
+      .from(media)
+      .where(sql`${media.folder} <> ''`)
+      .groupBy(media.folder)
+      .orderBy(asc(media.folder));
 
-  return rows.map(row => new MediaFolder({ name: row.name, count: row.count }));
-});
+    return rows.map(
+      row => new MediaFolder({ name: row.name, count: row.count })
+    );
+  });
