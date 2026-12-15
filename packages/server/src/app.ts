@@ -55,16 +55,12 @@ async function build(
   hosted: Mounts,
   env: RawEnv
 ): Promise<VendaApp> {
-  const {
-    VENDA_VERSION,
-    VENDA_OWNER_EMAIL,
-    VENDA_OWNER_PASSWORD,
-    VENDA_STORAGE
-  } = decodeServerEnv(env);
-  const mounts = withStorage(hosted, VENDA_STORAGE);
+  const decoded = decodeServerEnv(env);
+  const version = decoded.VENDA_VERSION ?? 'dev';
+  const mounts = withStorage(hosted, decoded.VENDA_STORAGE);
   const owner = Layer.succeed(Owner, {
-    email: VENDA_OWNER_EMAIL,
-    password: Redacted.make(VENDA_OWNER_PASSWORD)
+    email: decoded.VENDA_OWNER_EMAIL,
+    password: Redacted.make(decoded.VENDA_OWNER_PASSWORD)
   });
   const runtime = ManagedRuntime.make(
     Layer.mergeAll(
@@ -86,11 +82,15 @@ async function build(
 
   const domain = await runtime.runPromise(Effect.context<DomainServices>());
   const services = Layer.mergeAll(
-    Layer.succeed(BuildInfo, { version: VENDA_VERSION ?? 'dev' }),
+    Layer.succeed(BuildInfo, { version }),
     Layer.succeedContext(domain)
   );
   const api = toApiHandler(services);
-  const cached = readCache(mounts.reads, () => runtime.runPromise(readStamp));
+  const cached = readCache(
+    mounts.reads,
+    () => runtime.runPromise(readStamp),
+    version
+  );
 
   return {
     async fetch(request) {

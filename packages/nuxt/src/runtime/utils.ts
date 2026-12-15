@@ -1,7 +1,8 @@
 import type {
   VendaCollectionOptions,
   VendaEntry,
-  VendaEntryOptions
+  VendaEntryOptions,
+  VendaListOptions
 } from './types';
 
 /** `useState` key: true while a preview link's entry is shown. */
@@ -43,13 +44,17 @@ const whereText = (where: Record<string, string> | undefined) =>
 export const entryQuery = ({
   expand,
   locale,
-  where
-}: VendaEntryOptions): Record<string, string> =>
+  where,
+  limit,
+  cursor
+}: VendaListOptions): Record<string, string> =>
   Object.fromEntries(
     [
       ['expand', expand?.join(',') ?? ''],
       ['locale', locale ?? ''],
-      ['where', whereText(where)]
+      ['where', whereText(where)],
+      ['limit', limit === undefined ? '' : String(limit)],
+      ['cursor', cursor ?? '']
     ].filter(([, value]) => value)
   );
 
@@ -101,6 +106,7 @@ export function collectionKey<TData>(
     options.sortBy ?? '',
     options.order ?? '',
     options.limit ?? '',
+    options.cursor ?? '',
     optionsKey(options)
   ].join(':');
 }

@@ -59,6 +59,12 @@ if (!post.value) throw createError({ statusCode: 404, statusMessage: 'Post not f
 
 `<VendaContent>` renders a rich-text field, server-side included. Rich text is a structured document; the component renders it with Venda's safe renderer, which emits only known tags, escaped text and http(s)/mailto/tel/relative URLs. It adds a `venda-content` class for styling and renders nothing when the field is empty.
 
+### Paging a long list
+
+- `GET /api/content/:collection` returns at most 100 entries when asked for no `limit`, and at most 500 with one (`?limit=20`).
+- The next page asks with `?cursor=<publishedAt>|<slug>`, built from the last entry received (an empty date for an undated entry): entries after it, newest first.
+- `useVendaCollection('blog', { limit: 20, cursor })` sends both to the API. With `sortBy`, the composable reads up to 500 entries, sorts them here, and then keeps `limit`.
+
 For fetching outside components (plugins, custom `useAsyncData`), use the underlying client:
 
 ```ts
@@ -166,14 +172,14 @@ const { data: post } = await useVendaPreview(() => route.query.token);
 
 | Export | Returns |
 | --- | --- |
-| `useVendaCollection<T>(collection, { sortBy?, order?, limit?, expand?, locale? })` | `useAsyncData` result with `VendaEntry<T>[]` |
+| `useVendaCollection<T>(collection, { sortBy?, order?, limit?, cursor?, expand?, locale? })` | `useAsyncData` result with `VendaEntry<T>[]` |
 | `useVendaEntry<T>(collection, slug, { expand?, locale? })` | `useAsyncData` result with `VendaEntry<T> \| null` |
 | `useVendaPreview<T>(token)` | The entry's latest saved edits for a preview link's token, or `null` |
 | `useVenda()` | `{ list, get, references, preview }` promise-based fetchers |
 | `<VendaContent :content as?>` | Rendered rich-text document |
 | `<VendaImage :src alt? sizes? widths?>`, `mediaSrcset(src, widths?)` | Responsive images from the media library |
 | `<VendaEdit :collection :slug :field as?>` | A field marked for editing while a preview is shown |
-| `VendaEntry<T>`, `VendaReference<T>`, `VendaCollectionOptions<T>`, `VendaEntryOptions`, `RichTextDoc` | Types, importable from `@venda/nuxt` |
+| `VendaEntry<T>`, `VendaReference<T>`, `VendaCollectionOptions<T>`, `VendaListOptions`, `VendaEntryOptions`, `RichTextDoc` | Types, importable from `@venda/nuxt` |
 
 `collection` and `slug` accept refs or getters, so a changing route param refetches automatically.
 

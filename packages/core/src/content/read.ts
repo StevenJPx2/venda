@@ -18,6 +18,7 @@ import {
   gt,
   inArray,
   isNull,
+  lt,
   lte,
   or,
   sql
@@ -99,7 +100,16 @@ interface ReadOptions {
   readonly where?: string | undefined;
   /** A widget's own read, whose entries' widgets stay empty. */
   readonly widget?: boolean;
+  /** Lists only: at most this many entries. */
+  readonly limit?: number | undefined;
+  /** Lists only: entries after this cursor (see listCursor below). */
+  readonly cursor?: string | undefined;
 }
+
+/** What a list without `limit` returns at most, so one read stays bounded. */
+const LIST_LIMIT_DEFAULT = 100;
+
+const LIST_LIMIT_MAX = 500;
 
 interface Language {
   readonly locale: string;
@@ -340,6 +350,45 @@ const prepared = Effect.fnUntraced(function* (
   };
 });
 
+/** How many a list returns: the ask, clamped, or the default. */
+const listLimit = (limit: number | undefined) =>
+  limit !== undefined && Number.isFinite(limit)
+    ? Math.min(LIST_LIMIT_MAX, Math.max(1, Math.floor(limit)))
+    : LIST_LIMIT_DEFAULT;
+
+// A list cursor names its last entry: "<publishedAt>|<slug>", with an empty
+// date for an undated entry. Clients build the next page's cursor from the
+// last entry they received, so date then slug order needs no wrapper type.
+const listCursor = (text: string | undefined) => {
+  if (!text) return undefined;
+
+  const at = text.lastIndexOf('|');
+  const slug = at >= 0 ? text.slice(at + 1) : '';
+
+  return slug ? { at: text.slice(0, at), slug } : undefined;
+};
+
+/** Entries after the cursor in newest-first order, undated ones last. */
+const afterListCursor = (text: string | undefined) => {
+  const cursor = listCursor(text);
+
+  if (!cursor) return undefined;
+
+  return cursor.at
+    ? or(
+        isNull(contentEntries.publishedAt),
+        lt(contentEntries.publishedAt, cursor.at),
+        and(
+          eq(contentEntries.publishedAt, cursor.at),
+          gt(contentEntries.slug, cursor.slug)
+        )
+      )
+    : and(
+        isNull(contentEntries.publishedAt),
+        gt(contentEntries.slug, cursor.slug)
+      );
+};
+
 /** Published entries, newest first; undated ones after, by slug. */
 export const listPublished = Effect.fnUntraced(function* (
   collection: string,
@@ -358,10 +407,12 @@ export const listPublished = Effect.fnUntraced(function* (
       and(
         published(collection, now),
         untranslated,
-        yield* whereCondition(collection, options.where)
+        yield* whereCondition(collection, options.where),
+        afterListCursor(options.cursor)
       )
     )
-    .orderBy(...newestFirst);
+    .orderBy(...newestFirst)
+    .limit(listLimit(options.limit));
   const entries = yield* Effect.forEach(rows, relatedEntry);
 
   return yield* served(

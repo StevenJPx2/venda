@@ -14,6 +14,7 @@ import type {
   VendaNewComment,
   VendaEntry,
   VendaEntryOptions,
+  VendaListOptions,
   VendaReference,
   VendaSeo,
   VendaSite
@@ -49,7 +50,7 @@ export function useVenda() {
   return {
     list: <TData = Record<string, unknown>>(
       collection: string,
-      options: VendaEntryOptions = {}
+      options: VendaListOptions = {}
     ) =>
       $fetch<VendaEntry<TData>[]>(contentUrl(apiBase, collection), {
         query: entryQuery(options)
@@ -89,8 +90,21 @@ export function useVendaCollection<TData = Record<string, unknown>>(
 
   return useAsyncData(
     () => collectionKey(toValue(collection), options),
-    async () =>
-      shapeEntries(await list<TData>(toValue(collection), options), options),
+    async () => {
+      // Sorting happens here, after the read, so a sorted list asks the API
+      // for its widest page (500, the contract maximum) and keeps the
+      // limit's worth after sorting. Without a sort, the limit and cursor
+      // go to the API as asked.
+      const fetched = await list<TData>(toValue(collection), {
+        expand: options.expand,
+        locale: options.locale,
+        where: options.where,
+        cursor: options.cursor,
+        limit: options.sortBy ? 500 : options.limit
+      });
+
+      return shapeEntries(fetched, options);
+    },
     { default: () => [] as VendaEntry<TData>[] }
   );
 }

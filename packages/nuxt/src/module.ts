@@ -28,6 +28,7 @@ export type {
   VendaEntriesBlock,
   VendaEntry,
   VendaEntryOptions,
+  VendaListOptions,
   VendaMenuItem,
   VendaReference,
   VendaComment,

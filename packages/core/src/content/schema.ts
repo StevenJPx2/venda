@@ -43,7 +43,11 @@ export const contentEntries = sqliteTable(
       table.collection,
       table.sortKey,
       table.slug
-    )
+    ),
+    // The read stamp's next scheduled moments (read-stamp.ts): each seeks
+    // straight to the first date after now instead of scanning every entry.
+    index('content_entries_published_at').on(table.publishedAt),
+    index('content_entries_unpublish_at').on(table.unpublishAt)
   ]
 );
 

@@ -1,7 +1,9 @@
 // What every public read depends on, in two values: the latest revision (any
 // file written moves it, the site's settings and models too) and the next
 // moment a scheduled publish or unpublish date passes. A read kept under the
-// same stamp is still right.
+// same stamp is still right. Each value is one indexed seek (the revision
+// primary key, and the published_at / unpublish_at indexes in schema.ts),
+// so asking costs a few rows however large the index grows.
 import { gt, max, min } from 'drizzle-orm';
 import { DateTime, Effect } from 'effect';
 import { Database } from '../database';
