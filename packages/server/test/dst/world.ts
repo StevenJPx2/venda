@@ -323,6 +323,26 @@ export class World {
       this.#serve(this.sim.random.int(this.instances.length), request);
   }
 
+  /** Sets the app's clock, as time passing does between steps. */
+  setNow(at: number): void {
+    this.sim.now = at;
+    this.sim.onTime(at);
+  }
+
+  /** Moves the app's clock on, where a wait is the point: a kept key-value read gone stale, an upload link lapsing. */
+  advance(by: number): void {
+    this.setNow(this.sim.now + by);
+  }
+
+  /** The daily task, on one instance: empties entries 30 days in the trash. */
+  async purgeTrash(): Promise<number> {
+    const loader = this.instances[0];
+
+    if (loader === undefined) throw new Error('No instance 0');
+
+    return (await loader.load()).purgeTrash();
+  }
+
   /** An empty folder for the current actor, removed when the world closes. */
   async folder(): Promise<string> {
     const made = await this.sim.busy(
