@@ -39,7 +39,8 @@ describe('VendaApi', () => {
 
   // Open to anyone: the health check, what a site reads, signing in, and
   // accepting an invitation.
-  const OPEN = /^\/api\/(health|site|content\/|auth\/sign-in|join\/)/;
+  const OPEN =
+    /^\/api\/(health|site|redirects|preview|media\/uploads|content\/|auth\/sign-in|join\/)/;
 
   it('serves every path under /api', () => {
     expect(operations.length).toBeGreaterThan(0);

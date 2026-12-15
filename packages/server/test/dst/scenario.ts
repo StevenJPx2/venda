@@ -1028,6 +1028,23 @@ class Tab {
 
     if (shown.status === 200 && read(Hit, shown).slug !== copy.slug)
       this.#scenario.sim.fail(`a preview of ${copy.slug} showed another entry`);
+
+    // Sometimes the entry is then trashed: its preview links go with it.
+    if (shown.status !== 200 || this.#scenario.sim.random.int(2) !== 0) return;
+
+    const trashed = await this.#call(`${entry(copy.slug)}/trash`, 'POST', {
+      revision: copy.revision,
+      sha: copy.currentSha ?? ''
+    });
+
+    if (trashed.status !== 200) return;
+
+    this.#copies.delete(copy.slug);
+
+    const gone = await this.#scenario.call([200, 404], `/preview/${token}`, {});
+
+    if (gone.status === 200)
+      this.#scenario.sim.fail(`a preview of trashed ${copy.slug} still worked`);
   }
 
   /** An uploaded file is served as it was sent, until it is deleted. */
@@ -1206,10 +1223,15 @@ class Tab {
       `https://files.test/${slug}.txt`,
       'https://files.test/missing',
       `ftp://files.test/${slug}.png`,
-      'not an address'
+      'not an address',
+      // Private and local addresses are refused even for editors.
+      `http://127.0.0.1/${slug}.png`,
+      `http://10.0.0.5/${slug}.png`,
+      `http://[::1]/${slug}.png`,
+      `https://localhost/${slug}.png`
     ]);
     const answer = await this.#scenario.call(
-      [200, 400, 401],
+      [200, 400, 401, 403],
       '/admin/media/import',
       {
         method: 'POST',
@@ -1220,7 +1242,8 @@ class Tab {
     );
     const fits = url === `https://files.test/${slug}.png`;
 
-    if (answer.status === 401) return;
+    // Importing fetches an address for the server: editors only.
+    if (answer.status === 401 || answer.status === 403) return;
 
     if ((answer.status === 200) !== fits)
       sim.fail(`importing ${url} answered ${answer.status}`);
@@ -1466,6 +1489,29 @@ export class Scenario {
 
   async #setup() {
     const owner = await this.#signIn(OWNER.email, OWNER.password);
+
+    // A stranger's failed attempts lock only their own address out: the
+    // owner still signs in from another address afterwards.
+    let locked = false;
+
+    for (let attempt = 0; attempt < 40 && !locked; attempt++) {
+      const failed = await this.call([401, 429], '/auth/sign-in', {
+        method: 'POST',
+        ip: '198.51.100.7',
+        body: { email: OWNER.email, password: 'not the password' }
+      });
+
+      locked = failed.status === 429;
+    }
+
+    if (!locked)
+      this.sim.fail('repeated failures from one address never locked it out');
+
+    await this.call([200], '/auth/sign-in', {
+      method: 'POST',
+      ip: '198.51.100.8',
+      body: { email: OWNER.email, password: OWNER.password }
+    });
 
     await this.call([200], '/admin/import', {
       method: 'POST',

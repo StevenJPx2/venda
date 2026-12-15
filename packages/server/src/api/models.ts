@@ -1,6 +1,7 @@
 // Settings → Collections: reading, saving, adding and deleting a
 // collection's model, for administrators.
 import { VendaApi } from '@venda/contract';
+import { isAdministrator } from '@venda/core/auth';
 import {
   createModel,
   deleteModel,
@@ -10,7 +11,7 @@ import {
 import { Effect } from 'effect';
 import { HttpApiBuilder } from 'effect/http-api';
 import { domainRunner } from '../infrastructure';
-import { asAdministrator } from './content-write';
+import { withProof } from './proofs';
 
 export const ModelsHandlers = HttpApiBuilder.group(
   VendaApi,
@@ -20,19 +21,19 @@ export const ModelsHandlers = HttpApiBuilder.group(
 
     return handlers.handleAll({
       get: ({ params }) =>
-        asAdministrator(run, (_user, admin) =>
+        withProof(run, isAdministrator, (_user, admin) =>
           getModel(params.collection, admin)
         ),
       save: ({ params, payload }) =>
-        asAdministrator(run, (user, admin) =>
+        withProof(run, isAdministrator, (user, admin) =>
           saveModel(user, params.collection, payload, admin)
         ),
       create: ({ payload }) =>
-        asAdministrator(run, (user, admin) =>
+        withProof(run, isAdministrator, (user, admin) =>
           createModel(user, payload, admin)
         ),
       delete: ({ params, payload }) =>
-        asAdministrator(run, (user, admin) =>
+        withProof(run, isAdministrator, (user, admin) =>
           deleteModel(user, params.collection, payload.baseSha, admin)
         )
     });

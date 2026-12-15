@@ -11,7 +11,12 @@ export { createUploadLink, uploadByLink } from './links';
 
 export { bulkMedia, listFolders, updateMedia } from './organise';
 
-export { importMedia, RemoteFiles, type RemoteFile } from './remote';
+export {
+  importMedia,
+  isPublicHttpUrl,
+  RemoteFiles,
+  type RemoteFile
+} from './remote';
 
 export { replaceMedia } from './replace';
 

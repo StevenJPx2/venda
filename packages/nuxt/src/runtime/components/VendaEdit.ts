@@ -34,9 +34,11 @@ export default defineComponent({
     function open(event: MouseEvent) {
       event.preventDefault();
       event.stopPropagation();
+      // noopener: the page must not keep a handle to the admin window.
       window.open(
         editUrl(adminUrl, props.collection, props.slug, props.field),
-        'venda-admin'
+        'venda-admin',
+        'noopener'
       );
     }
 

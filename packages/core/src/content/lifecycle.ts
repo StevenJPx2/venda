@@ -132,6 +132,11 @@ export const trashEntry = <U, E>(
             row.slug,
             row.revision
           ]
+        },
+        // A trashed entry's preview links stop working with it.
+        {
+          sql: 'DELETE FROM content_previews WHERE collection = ? AND slug = ?',
+          params: [row.collection, row.slug]
         }
       ]
     }).pipe(

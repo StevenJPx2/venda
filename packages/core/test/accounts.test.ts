@@ -122,16 +122,47 @@ describe('signing in', () => {
     );
   });
 
-  it('locks an email after ten failures, even for the right password', async () => {
-    for (let attempt = 0; attempt < 10; attempt++)
-      await outcome(signIn(OWNER.email, 'wrong'));
+  it('locks an email at one address after ten failures, not everywhere', async () => {
+    const from = '203.0.113.7';
 
-    expect(await outcome(signIn(OWNER.email, OWNER.password))).toBe(
+    for (let attempt = 0; attempt < 10; attempt++)
+      await outcome(signIn(OWNER.email, 'wrong', from));
+
+    expect(await outcome(signIn(OWNER.email, OWNER.password, from))).toBe(
       'TooManyAttempts'
     );
-    expect(await outcome(signIn('other@venda.test', 'wrong'))).toBe(
+    // The same account from another address is not locked out.
+    expect(
+      await outcome(signIn(OWNER.email, OWNER.password, '198.51.100.9'))
+    ).toBe('ok');
+    expect(await outcome(signIn('other@venda.test', 'wrong', from))).toBe(
       'InvalidCredentials'
     );
+  });
+
+  it('locks out an address spraying many emails', async () => {
+    const from = '203.0.113.99';
+
+    for (let attempt = 0; attempt < 30; attempt++)
+      await outcome(signIn(`spray${attempt}@venda.test`, 'wrong', from));
+
+    expect(await outcome(signIn('fresh@venda.test', 'wrong', from))).toBe(
+      'TooManyAttempts'
+    );
+    expect(
+      await outcome(signIn('fresh@venda.test', 'wrong', '198.51.100.1'))
+    ).toBe('InvalidCredentials');
+  });
+
+  it('buckets IPv6 addresses by their /64', async () => {
+    const network = '2001:db8:1:2';
+
+    for (let attempt = 0; attempt < 10; attempt++)
+      await outcome(signIn(OWNER.email, 'wrong', `${network}:${attempt}:1`));
+
+    expect(
+      await outcome(signIn(OWNER.email, OWNER.password, `${network}:9:9`))
+    ).toBe('TooManyAttempts');
   });
 
   it('ends a session on sign-out', async () => {
@@ -360,6 +391,34 @@ describe('tokens', () => {
 
     expect(await revoke(owner, created.token.id)).toBe('TokenNotFound');
     expect(await revoke(ann.actor, created.token.id)).toBe('ok');
+    expect(await outcome(actorFromToken(created.secret))).toBe(
+      'Unauthenticated'
+    );
+  });
+
+  it('expires a token once its day comes', async () => {
+    const { actor: owner } = await signInOwner();
+    const created = await run(
+      name(owner.userId, user =>
+        Effect.flatMap(signedInInPerson(user, owner), proof =>
+          createToken(user, 'CI', proof, 30)
+        )
+      )
+    );
+
+    expect(created.token.expiresAt).toBeTypeOf('string');
+    expect(await outcome(actorFromToken(created.secret))).toBe('ok');
+
+    await run(
+      Effect.flatMap(KeyValue, kv =>
+        kv.set(
+          `token-expiry:${created.token.id}`,
+          '2000-01-01T00:00:00.000Z',
+          3600
+        )
+      )
+    );
+
     expect(await outcome(actorFromToken(created.secret))).toBe(
       'Unauthenticated'
     );

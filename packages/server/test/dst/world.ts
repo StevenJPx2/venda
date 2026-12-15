@@ -52,7 +52,10 @@ function headersOf(call: Call) {
     ['range', call.range],
     ['if-none-match', call.ifNoneMatch],
     ['authorization', call.bearer && `Bearer ${call.bearer}`],
-    ['cf-connecting-ip', call.ip]
+    ['cf-connecting-ip', call.ip],
+    // The simulated deployment sits behind a proxy, which forwards the
+    // reader's address; off Workers that is the header counted by.
+    ['x-forwarded-for', call.ip]
   ] as const;
 
   for (const [header, value] of values)

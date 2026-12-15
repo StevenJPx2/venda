@@ -116,10 +116,12 @@ export class MediaApi extends HttpApiGroup.make('media')
         folder: Schema.optional(Schema.String),
         kind: Schema.optional(Schema.Literals(MEDIA_KINDS))
       },
-      success: MediaPage
+      success: MediaPage,
+      error: Forbidden
     }),
     HttpApiEndpoint.get('folders', '/admin/media/folders', {
-      success: Schema.Array(MediaFolder)
+      success: Schema.Array(MediaFolder),
+      error: Forbidden
     }),
     HttpApiEndpoint.post('bulk', '/admin/media/bulk', {
       payload: Schema.Struct({
@@ -142,7 +144,7 @@ export class MediaApi extends HttpApiGroup.make('media')
       },
       payload: Schema.Uint8Array.pipe(HttpApiSchema.asUint8Array()),
       success: MediaItem,
-      error: InvalidMedia
+      error: [Forbidden, InvalidMedia]
     }),
     HttpApiEndpoint.patch('update', '/admin/media/:id', {
       params,
@@ -176,13 +178,14 @@ export class MediaApi extends HttpApiGroup.make('media')
       error: [Forbidden, MediaNotFound, InvalidMedia]
     }),
     // A file fetched from an address on the web, as an upload of it would be.
+    // Administrators and editors only: the server fetches the address.
     HttpApiEndpoint.post('import', '/admin/media/import', {
       payload: Schema.Struct({
         url: Schema.String,
         folder: Schema.optional(Schema.String)
       }),
       success: MediaItem,
-      error: InvalidMedia
+      error: [Forbidden, InvalidMedia]
     }),
     HttpApiEndpoint.post('uploadLink', '/admin/media/upload-links', {
       payload: Schema.Struct({ folder: Schema.optional(Schema.String) }),
